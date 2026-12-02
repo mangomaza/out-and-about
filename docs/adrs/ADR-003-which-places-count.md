@@ -1,0 +1,19 @@
+# ADR-003: Which places count
+
+## Status
+
+Accepted (decided 8 Nov 2026, the walks part on 2 Dec 2026)
+
+## Context
+
+Slice 1 is parks, walks, lookouts and beaches. OpenStreetMap has 2,223 named parks between Joondalup and Rockingham, and most of them are small suburban reserves. Only 203 have a Wikipedia or Wikidata link. There's also no single tag for a walk. On 2 Dec 2026 the same area had 45 named walking route relations, 238 nature reserves and 1,140 named path segments.
+
+## Decision
+
+Parks are `leisure=park` with a name, and one stays in if it's bigger than about 2 hectares (worked out from its outline) or has a Wikipedia or Wikidata link. The threshold gets tuned in P2 against parks I know. Lookouts are `tourism=viewpoint` and beaches are `natural=beach`. Walks are named route relations tagged `hiking`, `foot` or `walking`. The pull keeps each park's outer outline, joined into closed rings, so the filter can work out the size at build time. Holes are ignored, so a park with a lake in it comes out a little bigger than it is, which doesn't matter for a threshold.
+
+## Consequences
+
+The picks should be places worth the trip instead of patches of grass, but size is only a stand-in for "good", and a big park can still be dull. A Wikipedia link on its own would miss good local parks, and a hand-picked list would need keeping up forever.
+
+Route relations are a small, mostly hand-made set, but they miss bushland reserves like Bold Park that people go to for a walk. If the picks feel thin, nature reserves can come in as walks with the same size filter as parks. Named paths were too broken up and too suburban to use. A few route relations aren't walks at all ("Bibbulmun Track camp sites" and a snorkel trail on the first pull), and P2 deals with those.
