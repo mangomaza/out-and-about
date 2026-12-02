@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest'
+import type { Point } from '../src/place.ts'
+import {
+  joinRings,
+  toJsonLines,
+  toPlaces,
+  type OverpassElement,
+} from './places.ts'
+
+const square: Point[] = [
+  [-31.9, 115.8],
+  [-31.9, 115.81],
+  [-31.91, 115.81],
+  [-31.91, 115.8],
+  [-31.9, 115.8],
+]
+
+describe('toPlaces', () => {
+  it('turns a named viewpoint into a lookout at its own position', () => {
+    const places = toPlaces([
+      {
+        type: 'node',
+        id: 1,
+        lat: -31.96,
+        lon: 115.84,
+        tags: { tourism: 'viewpoint', name: 'Kings Park Lookout' },
+      },
+    ])
+    expect(places).toEqual([
+      {
+        id: 'node/1',
+        kind: 'lookout',
+        name: 'Kings Park Lookout',
+        lat: -31.96,
+        lon: 115.84,
+      },
+    ])
+  })
+
+  it('places a walk trail at the centre Overpass gives it', () => {
+    const [walk] = toPlaces([
+      {
+        type: 'relation',
+        id: 2,
+        center: { lat: -32.01, lon: 115.75 },
+        tags: { route: 'hiking', name: 'Coast Walk' },
+      },
+    ])
+    expect(walk).toMatchObject({ kind: 'walk', lat: -32.01, lon: 115.75 })
+  })
+
+  it('keeps a park outline and puts the park in the middle of its bounds', () => {
+    const [park] = toPlaces([
+      {
+        type: 'way',
+        id: 3,
+        bounds: {
+          minlat: -31.91,
+          minlon: 115.8,
+          maxlat: -31.9,
+          maxlon: 115.81,
+        },
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: { leisure: 'park', name: 'Square Park', wikidata: 'Q1' },
+      },
+    ])
+    expect(park).toMatchObject({
+      kind: 'park',
+      lat: -31.905,
+      lon: 115.805,
+      wikidata: 'Q1',
+      outline: [square],
+    })
+  })
+
+  it('builds a multipolygon park outline from its outer ways and skips the holes', () => {
+    const toLatLon = (points: Point[]) =>
+      points.map(([lat, lon]) => ({ lat, lon }))
+    const [park] = toPlaces([
+      {
+        type: 'relation',
+        id: 4,
+        bounds: {
+          minlat: -31.91,
+          minlon: 115.8,
+          maxlat: -31.9,
+          maxlon: 115.81,
+        },
+        members: [
+          {
+            type: 'way',
+            role: 'outer',
+            geometry: toLatLon(square.slice(0, 3)),
+          },
+          { type: 'way', role: 'outer', geometry: toLatLon(square.slice(2)) },
+          { type: 'way', role: 'inner', geometry: toLatLon(square) },
+        ],
+        tags: { leisure: 'park', name: 'Split Park' },
+      },
+    ])
+    expect(park.outline).toEqual([square])
+  })
+
+  it('leaves out anything that is not a park, walk, lookout or beach', () => {
+    const elements: OverpassElement[] = [
+      {
+        type: 'node',
+        id: 5,
+        lat: 0,
+        lon: 0,
+        tags: { amenity: 'cafe', name: 'Cafe' },
+      },
+      { type: 'node', id: 6, lat: 0, lon: 0, tags: { natural: 'beach' } },
+    ]
+    expect(toPlaces(elements)).toEqual([])
+  })
+
+  it('rounds positions to 5 decimal places', () => {
+    const [beach] = toPlaces([
+      {
+        type: 'node',
+        id: 7,
+        lat: -31.123456789,
+        lon: 115.987654321,
+        tags: { natural: 'beach', name: 'Long Beach' },
+      },
+    ])
+    expect(beach).toMatchObject({ lat: -31.12346, lon: 115.98765 })
+  })
+})
+
+describe('joinRings', () => {
+  it('joins ways that run in opposite directions into one closed ring', () => {
+    const first = square.slice(0, 3)
+    const secondBackwards = square.slice(2).reverse()
+    expect(joinRings([first, secondBackwards])).toEqual([square])
+  })
+
+  it('drops an edge that never closes', () => {
+    expect(joinRings([square.slice(0, 3)])).toEqual([])
+  })
+})
+
+describe('toJsonLines', () => {
+  it('writes valid JSON with one place per line', () => {
+    const places = toPlaces([
+      {
+        type: 'node',
+        id: 1,
+        lat: 1,
+        lon: 1,
+        tags: { natural: 'beach', name: 'A' },
+      },
+      {
+        type: 'node',
+        id: 2,
+        lat: 2,
+        lon: 2,
+        tags: { natural: 'beach', name: 'B' },
+      },
+    ])
+    const text = toJsonLines(places, '2026-12-02')
+    expect(JSON.parse(text).places).toEqual(places)
+    expect(text.split('\n')).toHaveLength(5)
+  })
+})
