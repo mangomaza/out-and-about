@@ -1,0 +1,19 @@
+# ADR-001: A static site with no server
+
+## Status
+
+Accepted (decided 8 Nov 2026, built 2 Dec 2026)
+
+## Context
+
+The app needs the good places near wherever you're standing. For slice 1 that's parks, lookouts, walks and beaches in Perth, which barely change from week to week. The whole Perth metro area is small as data goes. On 8 Nov 2026 every named place of every kind came to 3,729 places and 65 KB gzipped. Hosting should cost nothing, and someone's location is about the most personal thing a phone knows.
+
+## Decision
+
+There's no server. The places ship as one JSON file with the app on GitHub Pages, and the ranking runs in the browser.
+
+## Consequences
+
+It's free, there's nothing to keep running, and your location never leaves the phone. The cost is that the whole file downloads on the first visit, and the data can be up to a week old. The file is 290 KB gzipped right now because parks carry their outlines, and it drops back once the park filter runs in the build (ADR-003).
+
+A Node API with PostGIS was the other real option. It would give proper geo queries, but it's a database for a file under 100 KB, it costs money to host, and it means sending the location to a server. Calling Overpass straight from the browser was out too, because a Perth query takes close to a minute and Overpass's usage policy isn't meant for an app's every visitor. A backend comes in with events in slice 2, which need API keys kept off the phone.
