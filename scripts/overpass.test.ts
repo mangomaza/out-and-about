@@ -12,6 +12,9 @@ const answers =
   }
 
 const ok = () => new Response(JSON.stringify({ elements: [element] }))
+const busy = () =>
+  new Response('busy', { status: 502, statusText: 'Bad Gateway' })
+const noPause = async () => undefined
 
 describe('fetchFromAny', () => {
   beforeEach(() => {
@@ -51,13 +54,34 @@ describe('fetchFromAny', () => {
     ).resolves.toEqual([element])
   })
 
-  it("gives up with every server's reason when none answer", async () => {
-    const fetcher = answers({
-      a: new Response('busy', { status: 502, statusText: 'Bad Gateway' }),
-      b: new Response(JSON.stringify({ remark: 'out of memory' })),
-    })
-    await expect(fetchFromAny('query', ['a', 'b'], fetcher)).rejects.toThrow(
-      /a: .*502.*\n.*b: .*out of memory/s,
-    )
+  it('asks every server once more after a pause when none answer', async () => {
+    const asked: string[] = []
+    const fetcher = async (url: string | URL | Request) => {
+      asked.push(String(url))
+      return asked.length > 2 ? ok() : busy()
+    }
+    const pauses: number[] = []
+    const pause = async (ms: number) => {
+      pauses.push(ms)
+    }
+    await expect(
+      fetchFromAny('query', ['a', 'b'], fetcher, pause),
+    ).resolves.toEqual([element])
+    expect(asked).toEqual(['a', 'b', 'a'])
+    expect(pauses).toEqual([120_000])
+  })
+
+  it("gives up with every server's reason after the second go", async () => {
+    let calls = 0
+    const fetcher = async (url: string | URL | Request) => {
+      calls++
+      return String(url) === 'a'
+        ? busy()
+        : new Response(JSON.stringify({ remark: 'out of memory' }))
+    }
+    await expect(
+      fetchFromAny('query', ['a', 'b'], fetcher, noPause),
+    ).rejects.toThrow(/a: .*502.*\n.*b: .*out of memory/s)
+    expect(calls).toBe(4)
   })
 })
