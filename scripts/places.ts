@@ -35,8 +35,8 @@ export interface OverpassElement {
 
 export function buildQuery(bbox: typeof PERTH_BBOX): string {
   const box = `${bbox.south},${bbox.west},${bbox.north},${bbox.east}`
-  // Parks and nature reserves come out with their full outline for the size filter,
-  // everything else just needs a point
+  // Parks and nature reserves come out with their full outline for the size filter, and zoos
+  // for the zoo rule. Everything else just needs a point.
   return `[out:json][timeout:180][bbox:${box}];
 (way[leisure=park][name];relation[leisure=park][name];
 way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];

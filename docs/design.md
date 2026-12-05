@@ -67,14 +67,14 @@ My position stays in the page. Nothing records it or sends it anywhere.
 
 ## What it says when there are no picks
 
-| Situation                                             | What it shows                                                                                         |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Places loading or finding where you are               | Finding where you are...                                                                              |
-| Location turned off or denied                         | How to turn it on (Settings, then Privacy & Security, then Location Services), and a Try again button |
-| No fix in time, or the browser has no location at all | Couldn't find where you are, and Try again                                                            |
-| `places.json` didn't load                             | Couldn't load the places, and Try again                                                               |
-| Nothing within 2 km on Walk                           | Nothing within 2 km, try Drive                                                                        |
-| Nothing within 15 km on Drive                         | Nothing within 15 km, and that it only covers Perth for now                                           |
+| Situation                                             | What it shows                                                                                                                                                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Places loading or finding where you are               | Finding where you are...                                                                                                                                                    |
+| Location turned off or denied                         | How to turn it on (Settings, then Privacy & Security, then Location Services, then Safari Websites, which is the switch a home screen app uses too), and a Try again button |
+| No fix in time, or the browser has no location at all | Couldn't find where you are, and Try again                                                                                                                                  |
+| `places.json` didn't load                             | Couldn't load the places, and Try again                                                                                                                                     |
+| Nothing within 2 km on Walk                           | Nothing within 2 km, try Drive                                                                                                                                              |
+| Nothing within 15 km on Drive                         | Nothing within 15 km, and that it only covers Perth for now                                                                                                                 |
 
 Shuffle only shows when there's more than one round, so it's hidden when there are no picks and when everything in range already fits on one screen.
 

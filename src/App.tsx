@@ -31,7 +31,7 @@ function Body({ location, places, mode }: BodyProps) {
   if (location.status === 'denied') {
     return (
       <Problem
-        text="Out and About needs your location to find places near you. Turn it on in Settings, then Privacy & Security, then Location Services."
+        text="Out and About needs your location to find places near you. Turn it on in Settings, then Privacy & Security, then Location Services, then Safari Websites."
         retry={location.retry}
       />
     )
