@@ -38,7 +38,8 @@ export function buildQuery(bbox: typeof PERTH_BBOX): string {
   // everything else just needs a point
   return `[out:json][timeout:180][bbox:${box}];
 (way[leisure=park][name];relation[leisure=park][name];
-way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];);
+way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];
+way[tourism=zoo];relation[tourism=zoo];);
 out geom;
 (node[tourism=viewpoint][name];
 node[natural=beach][name];way[natural=beach][name];relation[natural=beach][name];
@@ -127,10 +128,32 @@ export function toPlace(element: OverpassElement): Place | undefined {
   return place
 }
 
+// Ray casting: a point is inside if a line out from it crosses the ring an odd number of times
+export function isInsideRing([lat, lon]: Point, ring: Point[]): boolean {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [latI, lonI] = ring[i]
+    const [latJ, lonJ] = ring[j]
+    const crosses =
+      latI > lat !== latJ > lat &&
+      lon < ((lonJ - lonI) * (lat - latI)) / (latJ - latI) + lonI
+    if (crosses) inside = !inside
+  }
+  return inside
+}
+
+// Perth Zoo tags its enclosures as viewpoints, and a zoo costs money and shuts at night
 export function toPlaces(elements: OverpassElement[]): Place[] {
+  const zoos = elements
+    .filter((element) => element.tags?.tourism === 'zoo')
+    .flatMap(outlineOf)
+  const isInZoo = ({ lat, lon }: Place) =>
+    zoos.some((ring) => isInsideRing([lat, lon], ring))
+
   return elements
     .map(toPlace)
     .filter((place) => place !== undefined)
+    .filter((place) => place.kind !== 'lookout' || !isInZoo(place))
     .sort((a, b) => a.id.localeCompare(b.id))
 }
 

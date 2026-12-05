@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Kind, Place, Point } from '../src/place.ts'
 import {
+  isInsideRing,
   joinRings,
   shippedPlaces,
   toJsonLines,
@@ -120,6 +121,32 @@ describe('toPlaces', () => {
     expect(park.outline).toEqual([square])
   })
 
+  it('drops a lookout inside a zoo, and the zoo itself', () => {
+    const places = toPlaces([
+      {
+        type: 'way',
+        id: 6,
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: { tourism: 'zoo', name: 'Perth Zoo' },
+      },
+      {
+        type: 'node',
+        id: 7,
+        lat: -31.905,
+        lon: 115.805,
+        tags: { tourism: 'viewpoint', name: 'Tiger enclosure' },
+      },
+      {
+        type: 'node',
+        id: 8,
+        lat: -31.95,
+        lon: 115.805,
+        tags: { tourism: 'viewpoint', name: 'Mount Eliza Lookout' },
+      },
+    ])
+    expect(places.map((place) => place.name)).toEqual(['Mount Eliza Lookout'])
+  })
+
   it('leaves out anything that is not a park, walk, lookout or beach', () => {
     const elements: OverpassElement[] = [
       {
@@ -157,6 +184,16 @@ describe('joinRings', () => {
 
   it('drops an edge that never closes', () => {
     expect(joinRings([square.slice(0, 3)])).toEqual([])
+  })
+})
+
+describe('isInsideRing', () => {
+  it('finds a point inside a ring', () => {
+    expect(isInsideRing([-31.905, 115.805], square)).toBe(true)
+  })
+
+  it('finds a point outside a ring', () => {
+    expect(isInsideRing([-31.95, 115.805], square)).toBe(false)
   })
 })
 

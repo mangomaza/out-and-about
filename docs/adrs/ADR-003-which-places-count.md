@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (decided 8 Nov 2026, the walks part on 2 Dec 2026, nature reserves on 5 Dec 2026)
+Accepted (decided 8 Nov 2026, the walks part on 2 Dec 2026, nature reserves and the zoo on 5 Dec 2026)
 
 ## Context
 
@@ -10,7 +10,7 @@ Slice 1 is parks, walks, lookouts and beaches. OpenStreetMap has 2,223 named par
 
 ## Decision
 
-Parks are `leisure=park` with a name, and one stays in if it's bigger than about 2 hectares (worked out from its outline) or has a Wikipedia or Wikidata link. The threshold gets tuned in P2 against parks I know. Lookouts are `tourism=viewpoint` and beaches are `natural=beach`. Walks are named route relations tagged `hiking`, `foot` or `walking`, plus named nature reserves (`leisure=nature_reserve`), which have to pass the same size filter as parks. The pull keeps each park's and reserve's outer outline, joined into closed rings, so the filter can work out the size at build time. Holes are ignored, so a park with a lake in it comes out a little bigger than it is, which doesn't matter for a threshold.
+Parks are `leisure=park` with a name, and one stays in if it's bigger than about 2 hectares (worked out from its outline) or has a Wikipedia or Wikidata link. The threshold gets tuned in P2 against parks I know. Lookouts are `tourism=viewpoint`, except the ones inside a zoo, and beaches are `natural=beach`. Perth Zoo tags 18 of its enclosures as viewpoints ("Tiger enclosure", "Red Panda"), and a zoo costs money and shuts at night, so the pull also fetches zoo outlines (`tourism=zoo`) and drops the viewpoints inside them. It's a rule about zoos rather than a list of names, so a new enclosure gets caught too. Walks are named route relations tagged `hiking`, `foot` or `walking`, plus named nature reserves (`leisure=nature_reserve`), which have to pass the same size filter as parks. The pull keeps each park's and reserve's outer outline, joined into closed rings, so the filter can work out the size at build time. Holes are ignored, so a park with a lake in it comes out a little bigger than it is, which doesn't matter for a threshold.
 
 ## Consequences
 
