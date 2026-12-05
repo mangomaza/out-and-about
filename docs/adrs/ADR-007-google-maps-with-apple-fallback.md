@@ -2,18 +2,24 @@
 
 ## Status
 
-Accepted (decided 5 Dec 2026)
+Accepted (decided 5 Dec 2026, links search by name since 6 Dec 2026)
 
 ## Context
 
 Tapping a pick should open it in a maps app, where the directions are. The app gets used on my iPhone, where Apple Maps comes built in, but Google Maps is what I actually use for directions. I wanted Google with Apple as the fallback. A website can't check which apps a phone has, though. The usual trick tries Google's app link and switches to Apple Maps a second later if nothing opened, but on a phone without Google Maps, Safari shows an "address is invalid" error first, and it's flaky from a home screen web app.
 
+The first version opened the place's position. That's fine for a beach, but slice 2 brings in cafés, bars and museums, and a café's position opens as a dropped pin instead of the café with its hours, photos and reviews, which is the reason to open it at all. Searching by name was the obvious fix, but a bare name can find the wrong place, since there's a Kings Park in Adelaide too.
+
 ## Decision
 
-Tapping a pick opens `https://www.google.com/maps/search/?api=1&query=<lat>,<lon>`, which opens the Google Maps app if it's installed and Google's site if it isn't. Each pick also has a smaller Apple Maps link, `https://maps.apple.com/?ll=<lat>,<lon>&q=<name>`, with the place's name on the pin. They're two separate links side by side, since a link can't sit inside another one. Both carry the place's position, never mine.
+Both links search by the place's name and suburb, for every kind, as "Cottesloe Beach, Cottesloe WA". Tapping a pick opens `https://www.google.com/maps/search/?api=1&query=<name>, <suburb> WA`, which opens the Google Maps app if it's installed and Google's site if it isn't. Each pick also has a smaller Apple Maps link, `https://maps.apple.com/search?query=<name>, <suburb> WA&center=<lat>,<lon>`. That's Apple's unified Maps URL format from iOS 18.4 ([Apple's docs](https://developer.apple.com/documentation/mapkit/unified-map-urls)), and the place's position goes in as `center` because a search with no centre looks around wherever the phone is. They're two separate links side by side, since a link can't sit inside another one.
+
+The suburb comes from the nearest `place=suburb` or `place=town` point at pull time, the same points that name the unnamed beaches (ADR-003). A place with no real name of its own, which means an unnamed beach that got called "Safety Bay Beach" at pull time, or one with no suburb, goes by position instead, as `query=<lat>,<lon>` for Google and `https://maps.apple.com/place?coordinate=<lat>,<lon>&name=<name>` for Apple. Both links carry the place, never my position.
 
 From a home screen web app, iOS might open the Google link in its own browser sheet instead of the app. If my phone does that, the two swap, so Apple Maps becomes the main tap and Google turns into the small link, since Apple's links always open the app.
 
 ## Consequences
 
-It opens what I use, with no error pages, and anyone on an iPhone without Google Maps still has a one-tap way in. The Google link goes by position, so its pin shows coordinates instead of the place's name. Searching Google by name could land on a different Kings Park, which would be worse. Each card has two tap targets instead of one, so the Apple link has to stay big enough to hit.
+It opens what I use, with no error pages, and anyone on an iPhone without Google Maps still has a one-tap way in. A café opens as the café, with its hours, and a park opens with its name instead of a pin in a field. The nearest suburb point isn't always the suburb in the address. On the 6 Dec pull, 73 of the 103 cafés, bars and museums that have an `addr:suburb` tag matched it, and the rest were the suburb next door, like Northbridge for a gallery on a Perth address, which still narrows the search right down. "WA" could also read as Washington state, which has its own Midland and Bellevue, so that's on the list to check on my phone. Apple's search link needs iOS 18.4 or later, so an older iPhone might not find the place. Each card has two tap targets instead of one, so the Apple link has to stay big enough to hit.
+
+Going by position for everything was the first version, and it's still the fallback, but it opens a pin instead of the place. A street address would pin a café down better, and 233 of the 384 that ship have one, but parks, beaches and walks have none, and I wanted one rule for every kind.
