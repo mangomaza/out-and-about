@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (decided 8 Nov 2026, the walks part on 2 Dec 2026)
+Accepted (decided 8 Nov 2026, the walks part on 2 Dec 2026, nature reserves on 5 Dec 2026)
 
 ## Context
 
@@ -10,10 +10,10 @@ Slice 1 is parks, walks, lookouts and beaches. OpenStreetMap has 2,223 named par
 
 ## Decision
 
-Parks are `leisure=park` with a name, and one stays in if it's bigger than about 2 hectares (worked out from its outline) or has a Wikipedia or Wikidata link. The threshold gets tuned in P2 against parks I know. Lookouts are `tourism=viewpoint` and beaches are `natural=beach`. Walks are named route relations tagged `hiking`, `foot` or `walking`. The pull keeps each park's outer outline, joined into closed rings, so the filter can work out the size at build time. Holes are ignored, so a park with a lake in it comes out a little bigger than it is, which doesn't matter for a threshold.
+Parks are `leisure=park` with a name, and one stays in if it's bigger than about 2 hectares (worked out from its outline) or has a Wikipedia or Wikidata link. The threshold gets tuned in P2 against parks I know. Lookouts are `tourism=viewpoint` and beaches are `natural=beach`. Walks are named route relations tagged `hiking`, `foot` or `walking`, plus named nature reserves (`leisure=nature_reserve`), which have to pass the same size filter as parks. The pull keeps each park's and reserve's outer outline, joined into closed rings, so the filter can work out the size at build time. Holes are ignored, so a park with a lake in it comes out a little bigger than it is, which doesn't matter for a threshold.
 
 ## Consequences
 
 The picks should be places worth the trip instead of patches of grass, but size is only a stand-in for "good", and a big park can still be dull. A Wikipedia link on its own would miss good local parks, and a hand-picked list would need keeping up forever.
 
-Route relations are a small, mostly hand-made set, but they miss bushland reserves like Bold Park that people go to for a walk. If the picks feel thin, nature reserves can come in as walks with the same size filter as parks. Named paths were too broken up and too suburban to use. A few route relations aren't Perth walks at all. The Bibbulmun Track and its camp sites and excursions relations get placed near Albany, and ADR-005 drops them. What looked like a snorkel trail on the first pull runs on footpaths, so it stays.
+Route relations are a small, mostly hand-made set, and they miss bushland reserves like Bold Park that people go to for a walk. When I checked the P2 ranking on 5 Dec, Walk mode was mostly two parks, so nature reserves came in as walks with the same size filter as parks. A reserve shows up as a walking trail even when it's more a patch of bush with a path through it. Named paths were too broken up and too suburban to use. A few route relations aren't Perth walks at all. The Bibbulmun Track and its camp sites and excursions relations get placed near Albany, and ADR-005 drops them. What looked like a snorkel trail on the first pull runs on footpaths, so it stays.

@@ -11,6 +11,6 @@ export interface Place {
   lon: number
   wikipedia?: string
   wikidata?: string
-  // Parks only, so the park filter can work out their size. Outer rings, holes ignored.
+  // Parks and nature reserves only, so the size filter can work them out. Outer rings, holes ignored.
   outline?: Point[][]
 }

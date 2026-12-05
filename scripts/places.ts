@@ -34,9 +34,11 @@ export interface OverpassElement {
 
 export function buildQuery(bbox: typeof PERTH_BBOX): string {
   const box = `${bbox.south},${bbox.west},${bbox.north},${bbox.east}`
-  // Parks come out with their full outline for the park filter, everything else just needs a point
+  // Parks and nature reserves come out with their full outline for the size filter,
+  // everything else just needs a point
   return `[out:json][timeout:180][bbox:${box}];
-(way[leisure=park][name];relation[leisure=park][name];);
+(way[leisure=park][name];relation[leisure=park][name];
+way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];);
 out geom;
 (node[tourism=viewpoint][name];
 node[natural=beach][name];way[natural=beach][name];relation[natural=beach][name];
@@ -46,6 +48,8 @@ out center;`
 
 function kindOf(tags: Record<string, string>): Kind | undefined {
   if (tags.leisure === 'park') return 'park'
+  // Bushland reserves like Bold Park are where people go for a walk (ADR-003)
+  if (tags.leisure === 'nature_reserve') return 'walk'
   if (tags.tourism === 'viewpoint') return 'lookout'
   if (tags.natural === 'beach') return 'beach'
   if (['hiking', 'foot', 'walking'].includes(tags.route ?? '')) return 'walk'
@@ -117,7 +121,9 @@ export function toPlace(element: OverpassElement): Place | undefined {
   }
   if (tags.wikipedia) place.wikipedia = tags.wikipedia
   if (tags.wikidata) place.wikidata = tags.wikidata
-  if (kind === 'park') place.outline = outlineOf(element)
+  if (tags.leisure === 'park' || tags.leisure === 'nature_reserve') {
+    place.outline = outlineOf(element)
+  }
   return place
 }
 
@@ -134,13 +140,17 @@ const isInPerth = ({ lat, lon }: Place) =>
   lon >= PERTH_BBOX.west &&
   lon <= PERTH_BBOX.east
 
+// Parks always get it, and so do nature reserves, which come in as walks with an outline
+const needsSizeCheck = (place: Place) =>
+  place.kind === 'park' || place.outline !== undefined
+
 // What the app gets from the raw pull. Overpass puts a route at the centre of the whole thing,
 // so a long trail that only starts in Perth (the Bibbulmun lands near Albany) is no use as a walk.
-// The park filter needs the outlines, so it runs before they're dropped.
+// The size filter needs the outlines, so it runs before they're dropped.
 export function shippedPlaces(places: Place[]): Place[] {
   return places
     .filter((place) => place.kind !== 'walk' || isInPerth(place))
-    .filter((place) => place.kind !== 'park' || isGoodPark(place))
+    .filter((place) => !needsSizeCheck(place) || isGoodPark(place))
     .map((place) => {
       const shipped = { ...place }
       delete shipped.outline

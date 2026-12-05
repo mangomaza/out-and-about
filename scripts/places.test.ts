@@ -74,6 +74,24 @@ describe('toPlaces', () => {
     })
   })
 
+  it('turns a named nature reserve into a walk with its outline', () => {
+    const [reserve] = toPlaces([
+      {
+        type: 'way',
+        id: 4,
+        bounds: {
+          minlat: -31.91,
+          minlon: 115.8,
+          maxlat: -31.9,
+          maxlon: 115.81,
+        },
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: { leisure: 'nature_reserve', name: 'Bold Park' },
+      },
+    ])
+    expect(reserve).toMatchObject({ kind: 'walk', outline: [square] })
+  })
+
   it('builds a multipolygon park outline from its outer ways and skips the holes', () => {
     const toLatLon = (points: Point[]) =>
       points.map(([lat, lon]) => ({ lat, lon }))
@@ -169,6 +187,19 @@ describe('shippedPlaces', () => {
     const reserve = place('way/3', 'park', -31.9, 115.8)
     const beach = place('way/4', 'beach', -31.9, 115.75)
     expect(shippedPlaces([reserve, beach])).toEqual([beach])
+  })
+
+  it('drops a small nature reserve with no Wikipedia or Wikidata link', () => {
+    // About 1 hectare
+    const tiny: Point[] = [
+      [-31.9, 115.8],
+      [-31.9, 115.801],
+      [-31.901, 115.801],
+      [-31.901, 115.8],
+      [-31.9, 115.8],
+    ]
+    const reserve = { ...place('way/5', 'walk', -31.9, 115.8), outline: [tiny] }
+    expect(shippedPlaces([reserve])).toEqual([])
   })
 
   it('leaves the park outlines behind', () => {
