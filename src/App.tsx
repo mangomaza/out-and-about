@@ -86,7 +86,10 @@ function App() {
           ))}
         </div>
       </header>
-      <Body location={location} places={places} mode={mode} />
+      {/* So VoiceOver reads out the picks once they load and after each Shuffle */}
+      <div aria-live="polite">
+        <Body location={location} places={places} mode={mode} />
+      </div>
       <footer>
         Map data ©{' '}
         <a href="https://www.openstreetmap.org/copyright">

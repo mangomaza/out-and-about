@@ -29,30 +29,34 @@ function Picks({ places, here, mode }: PicksProps) {
 
   return (
     <>
-      <ul className="picks">
-        {rounds[round % rounds.length].map((place) => (
-          <li key={place.id} className="pick">
-            <a
-              className="pick-main"
-              href={googleMapsUrl(place)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <span className="pick-name">{place.name}</span>
-              <span className="pick-detail">
-                {describePick(place.kind, distanceKm(here, place), mode)}
-              </span>
-            </a>
-            <a
-              className="pick-apple"
-              href={appleMapsUrl(place)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Apple Maps
-            </a>
-          </li>
-        ))}
+      {/* Safari drops the list role once list-style is none */}
+      <ul className="picks" role="list">
+        {rounds[round % rounds.length].map((place) => {
+          const detail = describePick(place.kind, distanceKm(here, place), mode)
+          return (
+            <li key={place.id} className="pick">
+              <a
+                className="pick-main"
+                href={googleMapsUrl(place)}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${place.name}, ${detail}, in Google Maps`}
+              >
+                <span className="pick-name">{place.name}</span>
+                <span className="pick-detail">{detail}</span>
+              </a>
+              <a
+                className="pick-apple"
+                href={appleMapsUrl(place)}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${place.name} in Apple Maps`}
+              >
+                Apple Maps
+              </a>
+            </li>
+          )
+        })}
       </ul>
       {rounds.length > 1 && (
         <button
