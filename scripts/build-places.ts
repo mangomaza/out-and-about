@@ -1,14 +1,13 @@
-import {
-  copyFile,
-  mkdir,
-  readFile,
-  rm,
-  stat,
-  writeFile,
-} from 'node:fs/promises'
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import sharp from 'sharp'
 import type { Place } from '../src/place.ts'
-import { type PhotosFile, withPhotos } from './photos.ts'
+import {
+  type PhotosFile,
+  WEBP_QUALITY,
+  shippedFile,
+  withPhotos,
+} from './photos.ts'
 import { shippedPlaces } from './places.ts'
 import { SKIPPED_PHOTOS } from './skipped-photos.ts'
 
@@ -36,19 +35,38 @@ async function readPhotos(path: string): Promise<PhotosFile['photos']> {
   }
 }
 
-// Only the shipped places' photos go in the site. Their src is relative, so it's the same path
-// under the raw data's folder and under the shipped places' folder.
-async function copyPhotos(places: Place[], from: string, to: string) {
+// Only the shipped places' photos go in the site, re-encoded from the data branch's JPEGs to WebP
+// at the same size (ADR-011). sharp is only needed here, since the pull job never runs npm ci.
+async function encodePhotos(
+  places: Place[],
+  photos: PhotosFile['photos'],
+  from: string,
+  to: string,
+) {
+  const started = performance.now()
   await rm(join(to, 'photos'), { recursive: true, force: true })
   await mkdir(join(to, 'photos'), { recursive: true })
-  const sources = new Set(places.flatMap(({ photo }) => photo?.src ?? []))
-  let bytes = 0
-  for (const src of sources) {
-    await copyFile(join(from, src), join(to, src))
-    bytes += (await stat(join(to, src))).size
+  const shipped = new Set(places.flatMap(({ photo }) => photo?.src ?? []))
+  const files = new Set(
+    Object.values(photos)
+      .map(({ file }) => file)
+      .filter((file) => shipped.has(`photos/${shippedFile(file)}`)),
+  )
+  let before = 0
+  let after = 0
+  for (const file of files) {
+    const source = join(from, 'photos', file)
+    const { size } = await sharp(source)
+      .webp({ quality: WEBP_QUALITY })
+      .toFile(join(to, 'photos', shippedFile(file)))
+    before += (await stat(source)).size
+    after += size
   }
-  return { files: sources.size, bytes }
+  const seconds = (performance.now() - started) / 1000
+  return { files: files.size, before, after, seconds }
 }
+
+const megabytes = (bytes: number) => (bytes / 1024 / 1024).toFixed(1)
 
 async function main(inputPath: string, outputPath: string) {
   const raw = JSON.parse(await readFile(inputPath, 'utf8')) as PlacesFile
@@ -65,8 +83,9 @@ async function main(inputPath: string, outputPath: string) {
   }
   const text = JSON.stringify({ ...raw, places })
   await writeFile(outputPath, text)
-  const copied = await copyPhotos(
+  const encoded = await encodePhotos(
     places,
+    photos,
     dirname(inputPath),
     dirname(outputPath),
   )
@@ -74,7 +93,9 @@ async function main(inputPath: string, outputPath: string) {
     `Shipped ${places.length} of ${raw.places.length} places to ${outputPath} (${Math.round(text.length / 1024)} KB)`,
   )
   console.log(
-    `${places.filter(({ photo }) => photo).length} of them have a photo, ${copied.files} files in ${Math.round(copied.bytes / 1024 / 1024)} MB`,
+    `${places.filter(({ photo }) => photo).length} of them have a photo. ` +
+      `${encoded.files} files went from ${megabytes(encoded.before)} MB of JPEG to ` +
+      `${megabytes(encoded.after)} MB of WebP in ${encoded.seconds.toFixed(1)} s`,
   )
 }
 
