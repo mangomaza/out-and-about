@@ -33,9 +33,7 @@ function linesByKind(nearby: Nearby[]): Nearby[][] {
 // Takes the front of every line, then tops up from the fronts with at most 2 of a kind.
 // Everything it picks comes off its line, so a later round can't show it again.
 function nextRound(lines: Nearby[][]): Nearby[] {
-  const picks = lines
-    .filter((line) => line.length > 0)
-    .map((line) => line.shift() as Nearby)
+  const picks = lines.flatMap((line) => line.splice(0, 1))
 
   while (picks.length < MIN_PICKS) {
     const open = lines.filter(
@@ -48,7 +46,7 @@ function nextRound(lines: Nearby[][]): Nearby[] {
     const closest = open.reduce((best, line) =>
       line[0].km < best[0].km ? line : best,
     )
-    picks.push(closest.shift() as Nearby)
+    picks.push(...closest.splice(0, 1))
   }
   return picks.sort((a, b) => a.km - b.km)
 }
