@@ -24,16 +24,19 @@ You need Node 26 (there's an `.nvmrc`).
 
 ```
 npm ci
-npm run fetch-places   # pulls data/places.json from Overpass, takes about a minute
+mkdir -p data
+git fetch origin data && git show FETCH_HEAD:places.json > data/places.json
 npm run build-places   # trims it into public/places.json for the app
 npm run dev
 ```
+
+That takes the last weekly pull from the `data` branch, the same way the deploy does. `npm run fetch-places` pulls a fresh one from Overpass instead, which takes about a minute, and you only need it when you're changing the query in `scripts/places.ts`.
 
 A laptop doesn't know where you are in Perth, so add `?at=lat,lon` to the address to stand in for your location. `http://localhost:5173/out-and-about/?at=-31.96,115.83` is Kings Park.
 
 CI runs `npm run lint`, `npm run format:check`, `npm test` and `npm run build`.
 
-Please go easy on Overpass. It's a free shared service, so pull the data once and keep the file instead of running the script over and over. If the main server's down, the script asks a second public one instead, once (ADR-009).
+Please go easy on Overpass. It's a free shared service, so pull the data once and keep the file instead of running the script over and over. If the main server's down, the script asks a second public one, and if both are down it waits two minutes and asks each of them once more (ADR-009).
 
 ## Data and licence
 
