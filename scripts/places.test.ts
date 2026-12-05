@@ -370,7 +370,8 @@ describe('toPlaces', () => {
     maxlon: 115.81,
   }
 
-  it('names an unnamed beach after the nearest suburb and keeps its outline', () => {
+  it('names an unnamed beach after the nearest suburb or town and keeps its outline', () => {
+    // The town is the nearer of the two, and it comes second
     const places = toPlaces([
       {
         type: 'node',
@@ -382,7 +383,7 @@ describe('toPlaces', () => {
       {
         type: 'node',
         id: 21,
-        lat: -31.85,
+        lat: -31.87,
         lon: 115.8,
         tags: { place: 'town', name: 'Rockingham' },
       },
@@ -398,7 +399,7 @@ describe('toPlaces', () => {
       {
         id: 'way/22',
         kind: 'beach',
-        name: 'Safety Bay Beach',
+        name: 'Rockingham Beach',
         lat: -31.905,
         lon: 115.805,
         outline: [square],
