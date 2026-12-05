@@ -7,6 +7,14 @@ export const OVERPASS_URLS = [
 ]
 
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>
+type Pause = (ms: number) => Promise<void>
+
+const wait: Pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// Two goes at the list, two minutes apart. A 502 is sometimes a blip that's gone a minute later,
+// and when it isn't, one more request per server is still going easy on them (ADR-009)
+const GOES = 2
+const PAUSE_MS = 120_000
 
 async function fetchElements(
   query: string,
@@ -36,20 +44,23 @@ async function fetchElements(
   return body.elements
 }
 
-// One try per server, since a server that's down tends to stay down for hours (5 Dec)
 export async function fetchFromAny(
   query: string,
   urls: string[],
   fetcher: Fetcher,
+  pause: Pause = wait,
 ): Promise<OverpassElement[]> {
   const reasons: string[] = []
-  for (const url of urls) {
-    try {
-      return await fetchElements(query, url, fetcher)
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error)
-      console.warn(`Overpass at ${url} failed: ${reason}`)
-      reasons.push(`${url}: ${reason}`)
+  for (let go = 0; go < GOES; go++) {
+    if (go > 0) await pause(PAUSE_MS)
+    for (const url of urls) {
+      try {
+        return await fetchElements(query, url, fetcher)
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error)
+        console.warn(`Overpass at ${url} failed: ${reason}`)
+        reasons.push(`${url}: ${reason}`)
+      }
     }
   }
   throw new Error(`No Overpass server gave the places:\n${reasons.join('\n')}`)

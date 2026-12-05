@@ -19,8 +19,8 @@ jobs:
     # A code change doesn't need fresh data, only the weekly run and a manual run pull it
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    # Room for two Overpass servers at 4 minutes each (ADR-009)
-    timeout-minutes: 15
+    # Room for two goes at two Overpass servers, 4 minutes each, and the pause between (ADR-009)
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
