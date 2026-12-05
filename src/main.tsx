@@ -11,3 +11,11 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 )
+
+// Lets the home screen app open with no signal. Production only, so npm run dev
+// never has a worker sitting between the browser and Vite (ADR-010)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`)
+  })
+}
