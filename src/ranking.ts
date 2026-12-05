@@ -3,7 +3,7 @@ import { GROUPS, GROUP_OF, type Kind, type Place } from './place.ts'
 
 export type Mode = 'walk' | 'drive'
 
-const RANGE_KM: Record<Mode, number> = { walk: 2, drive: 15 }
+export const RANGE_KM: Record<Mode, number> = { walk: 2, drive: 15 }
 const ROUND_SIZE = 4
 const MAX_OF_A_KIND = 2
 

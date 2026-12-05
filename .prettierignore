@@ -1,4 +1,5 @@
 dist
 public/places.json
+public/events.json
 package-lock.json
 data

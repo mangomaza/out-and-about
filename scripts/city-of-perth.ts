@@ -1,0 +1,314 @@
+import type { Event } from '../src/event.ts'
+import {
+  DAY_MS,
+  perthMidnight,
+  perthTime,
+  toPerthIso,
+} from '../src/perth-time.ts'
+import type { EventSource, Fetcher } from './events.ts'
+
+// The City of Perth's event permits, the layer behind data.wa.gov.au's "XB Events in the City App".
+// It's open with no key, and every permit that's on now or coming up is one point (ADR-014).
+export const PERMITS_URL =
+  'https://services7.arcgis.com/v8XBa2naYNQGOjlG/arcgis/rest/services/EVT_LOC_EVENTSCURRENT_PV/FeatureServer/0/query'
+
+// CC BY 4.0 asks for a credit wherever the data shows
+export const CREDIT = 'Events from City of Perth event permits, CC BY 4.0'
+
+const FIELDS = [
+  'PERMIT_NUM',
+  'EVT_DESC',
+  'PROPERTY_ADDRESS',
+  'EVT_START',
+  'EVT_FINISH',
+  'SCHEDULE',
+  'EVT_STYLE',
+  'PUBLIC_PRIVATE',
+  'EVT_STATUS',
+]
+
+export interface Permit {
+  attributes: {
+    PERMIT_NUM: string
+    EVT_DESC: string | null
+    PROPERTY_ADDRESS: string | null
+    // Epoch milliseconds, but only the day means anything. Every one comes back at 3:10 pm Perth time.
+    EVT_START: number | null
+    EVT_FINISH: number | null
+    // Free text, where a season's permit says which days it's actually on
+    SCHEDULE: string | null
+    // Comma separated, like "Community,Concert,Food and drink"
+    EVT_STYLE: string | null
+    PUBLIC_PRIVATE: string | null
+    EVT_STATUS: string | null
+  }
+  geometry?: { x: number; y: number } | null
+}
+
+const NOT_GOING_AHEAD = /postpone|cancel|withdrawn|refused/i
+const PROMOTION = new Set(['Exhibition/ Promotion', 'Flyer distribution'])
+// Public permits that aren't somewhere to go: stalls and literature tables, outreach and services for
+// people sleeping rough, the council's consultation pop-ups, and permits for a season's banners or stage
+const NOT_AN_OUTING =
+  /\b(?:stall|table|outreach|homeless|engagements?|coordination|wraps?)\b/i
+
+// The permit's own Public flag does most of the work. Work functions, promotions and flyer
+// handouts can still be marked Public, so they go too, and so does anything postponed.
+export function isForThePublic({ attributes }: Permit): boolean {
+  if (attributes.PUBLIC_PRIVATE !== 'Public') return false
+  if (NOT_GOING_AHEAD.test(attributes.EVT_STATUS ?? '')) return false
+  const styles = (attributes.EVT_STYLE ?? '')
+    .split(',')
+    .map((style) => style.trim())
+  if (styles.includes('Work function')) return false
+  if (styles.every((style) => PROMOTION.has(style))) return false
+  return !NOT_AN_OUTING.test(attributes.EVT_DESC ?? '')
+}
+
+// A calendar day, 2026-12-12. The day maths runs in UTC, where every day is 24 hours.
+type Day = string
+
+const dayToUtc = (day: Day) => Date.parse(`${day}T00:00:00Z`)
+const utcToDay = (ms: number): Day => new Date(ms).toISOString().slice(0, 10)
+const nextDay = (day: Day) => utcToDay(dayToUtc(day) + DAY_MS)
+const dayOf = (year: number, month: number, day: number): Day =>
+  utcToDay(Date.UTC(year, month - 1, day))
+
+function perthDay(epochMs: number): Day {
+  const { year, month, day } = perthTime(new Date(epochMs))
+  return dayOf(year, month, day)
+}
+
+function everyDay(first: Day, last: Day): Day[] {
+  const days: Day[] = []
+  for (let ms = dayToUtc(first); ms <= dayToUtc(last); ms += DAY_MS) {
+    days.push(utcToDay(ms))
+  }
+  return days
+}
+
+const MONTHS = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+]
+const MONTH_NAMES = MONTHS.join('|')
+const NUMERIC_DATE = String.raw`\b(\d{1,2})/(\d{1,2})(?:/(\d{4}|\d{2}))?\b`
+const WRITTEN_DATE = String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(${MONTH_NAMES})\b(?:\s+(\d{4}))?`
+// "02/10/2026 - 30/04/2026" or "1 October - 13 November" is a season, not two days
+const DATE_RANGE = new RegExp(
+  String.raw`(?:${NUMERIC_DATE}|${WRITTEN_DATE})\s*(?:-|–|—|to)\s*(?:[a-z]+day\s+)?(?:${NUMERIC_DATE}|${WRITTEN_DATE})`,
+  'gi',
+)
+// "20 & 21 December 2026" is two days, so the first one gets the month written out too
+const DAY_AND_DAY = new RegExp(
+  String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s*(?:&|and)\s*(?=\d{1,2}(?:st|nd|rd|th)?\s+(${MONTH_NAMES})\b(?:\s+(\d{4}))?)`,
+  'gi',
+)
+
+// A date with no year gets whichever year puts it inside the permit, and one outside it is a typo or
+// a bump-in day, so it's left out
+function dayInside(
+  first: Day,
+  last: Day,
+  month: number,
+  day: number,
+  year: string | undefined,
+): Day | undefined {
+  const years = year
+    ? [year.length === 2 ? 2000 + Number(year) : Number(year)]
+    : [Number(first.slice(0, 4)), Number(last.slice(0, 4))]
+  return years
+    .map((candidate) => dayOf(candidate, month, day))
+    .find((candidate) => candidate >= first && candidate <= last)
+}
+
+// The single days a schedule lists, like "05/12/2026 06/12/2026", "27/12, 31/12" or "Sunday 13
+// December 2026"
+function listedDays(schedule: string, first: Day, last: Day): Day[] {
+  const text = schedule
+    .replace(DAY_AND_DAY, '$1 $2 $3 ')
+    .replace(DATE_RANGE, ' ')
+  const found = [
+    ...[...text.matchAll(new RegExp(NUMERIC_DATE, 'g'))].map(
+      ([, day, month, year]) =>
+        dayInside(first, last, Number(month), Number(day), year),
+    ),
+    ...[...text.matchAll(new RegExp(WRITTEN_DATE, 'gi'))].map(
+      ([, day, monthName, year]) =>
+        dayInside(
+          first,
+          last,
+          MONTHS.indexOf(monthName.toLowerCase()) + 1,
+          Number(day),
+          year,
+        ),
+    ),
+  ]
+  return [...new Set(found.filter((day) => day !== undefined))].sort()
+}
+
+const WEEKDAYS = ['sun', 'mon', 'tues', 'wednes', 'thurs', 'fri', 'satur']
+const EVERY_WEEKDAY = new RegExp(
+  String.raw`\b(${WEEKDAYS.join('|')})days\b`,
+  'gi',
+)
+
+// "Fridays" on a season's permit means every Friday in it. "Friday" on its own is just one day.
+function weeklyDays(schedule: string, first: Day, last: Day): Day[] {
+  const weekdays = new Set(
+    [...schedule.matchAll(EVERY_WEEKDAY)].map(([, name]) =>
+      WEEKDAYS.indexOf(name.toLowerCase()),
+    ),
+  )
+  return everyDay(first, last).filter((day) =>
+    weekdays.has(new Date(dayToUtc(day)).getUTCDay()),
+  )
+}
+
+// Up to a week with no days listed, a permit is a festival or a weekend that runs every day
+const SHORT_RUN_DAYS = 7
+
+// Which days a permit is actually on. Undefined when it covers a season and the schedule doesn't
+// say which days, since a market every Friday would otherwise show up as on every day.
+export function daysOn(
+  first: Day,
+  last: Day,
+  schedule: string | null,
+): Day[] | undefined {
+  const listed = listedDays(schedule ?? '', first, last)
+  if (listed.length > 0) return listed
+  const span = everyDay(first, last)
+  if (span.length <= SHORT_RUN_DAYS) return span
+  const weekly = weeklyDays(schedule ?? '', first, last)
+  return weekly.length > 0 ? weekly : undefined
+}
+
+// Days next to each other become one event, so a two-day festival is one card
+function runsOf(days: Day[]): Day[][] {
+  const runs: Day[][] = []
+  for (const day of days) {
+    const run = runs[runs.length - 1]
+    if (run && nextDay(run[run.length - 1]) === day) run.push(day)
+    else runs.push([day])
+  }
+  return runs
+}
+
+// Permits carry their year or season on the end, "Brass on the Grass 2026", "Twilight Food Market
+// 26.27" or "Junior Cricket Club matches for season 2026/27"
+const SEASON_AT_END =
+  /(?:\s+for\s+season)?\s+(?:\d{4}(?:\/\d{2,4})?|\d{2}[./]\d{2})$/i
+const YEAR_AT_START = /^\d{4}\s+/
+
+export function tidyName(name: string): string {
+  const spaced = name.replace(/\s+/g, ' ').trim()
+  return spaced.replace(SEASON_AT_END, '').replace(YEAR_AT_START, '') || spaced
+}
+
+// Names that only make sense with the street next to them
+const GENERIC_SITE = /^(?:reserve|foreshore|.*event site)$/i
+const KEEP_CAPS = new Set(['WA', 'UWA', 'PCEC'])
+const SMALL_WORDS = new Set(['of', 'and', 'the', 'on', 'at'])
+
+function titleCase(text: string): string {
+  return text
+    .toLowerCase()
+    .split(' ')
+    .map((word, index) => {
+      if (KEEP_CAPS.has(word.toUpperCase())) return word.toUpperCase()
+      if (index > 0 && SMALL_WORDS.has(word)) return word
+      return word.charAt(0).toUpperCase() + word.slice(1)
+    })
+    .join(' ')
+}
+
+// '"FORREST PLACE - WALK WAY"\r419 Wellington Street\rPERTH WA  6000' is Forrest Place - Walk Way,
+// and '"KIOSK EVENT SITE"\rMurray Street Mall' is Murray Street Mall
+export function venueOf(address: string | null): string {
+  const lines = (address ?? '')
+    .split(/[\r\n]+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  const site = /^"(.+)"$/.exec(lines[0] ?? '')?.[1]
+  if (site && !GENERIC_SITE.test(site)) return titleCase(site)
+  const street = site ? lines[1] : lines[0]
+  return street?.replace(/^\d[\w/-]*\s+/, '') || 'City of Perth'
+}
+
+const round = (value: number) => Math.round(value * 1e5) / 1e5
+
+function midnightIso(day: Day): string {
+  const [year, month, date] = day.split('-').map(Number)
+  return toPerthIso(perthMidnight(year, month, date))
+}
+
+function eventsFor({ attributes, geometry }: Permit): Event[] {
+  const { EVT_START, EVT_FINISH, EVT_DESC } = attributes
+  if (!geometry || EVT_START === null || EVT_FINISH === null || !EVT_DESC) {
+    return []
+  }
+  const first = perthDay(EVT_START)
+  const last = perthDay(EVT_FINISH)
+  const days =
+    last < first ? undefined : daysOn(first, last, attributes.SCHEDULE)
+  return (days ? runsOf(days) : []).map((run) => ({
+    id: `city-of-perth:${attributes.PERMIT_NUM}:${run[0]}`,
+    kind: 'event',
+    name: tidyName(EVT_DESC),
+    start: midnightIso(run[0]),
+    end: midnightIso(nextDay(run[run.length - 1])),
+    allDay: true,
+    venue: venueOf(attributes.PROPERTY_ADDRESS),
+    lat: round(geometry.y),
+    lon: round(geometry.x),
+    // Most public permits in parks look free, but the permit never says
+    price: 'unknown',
+    source: 'city-of-perth',
+    credit: CREDIT,
+  }))
+}
+
+export function toEvents(permits: Permit[]): Event[] {
+  return permits.filter(isForThePublic).flatMap(eventsFor)
+}
+
+export const cityOfPerth: EventSource = {
+  name: 'City of Perth',
+  async fetchEvents(fetcher: Fetcher): Promise<Event[]> {
+    const query = new URLSearchParams({
+      where: '1=1',
+      outFields: FIELDS.join(','),
+      outSR: '4326',
+      orderByFields: 'EVT_START',
+      f: 'json',
+    })
+    const response = await fetcher(`${PERMITS_URL}?${query}`, {
+      headers: {
+        'User-Agent':
+          'out-and-about (https://github.com/mangomaza/out-and-about)',
+      },
+      signal: AbortSignal.timeout(30_000),
+    })
+    if (!response.ok) {
+      throw new Error(`answered ${response.status} ${response.statusText}`)
+    }
+    const body = (await response.json()) as {
+      features?: Permit[]
+      error?: { message?: string }
+    }
+    // ArcGIS sends a bad query back as a 200 with an error in it
+    if (body.error) throw new Error(`said ${body.error.message}`)
+    if (!Array.isArray(body.features)) throw new Error('sent no permits')
+    return toEvents(body.features)
+  },
+}

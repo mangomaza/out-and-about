@@ -11,7 +11,9 @@ import {
 
 const SCOPE = 'https://mangomaza.github.io/out-and-about/'
 const PLACES = `${SCOPE}places.json`
+const EVENTS = `${SCOPE}events.json`
 const SCRIPT = `${SCOPE}assets/index-DSwIh2jf.js`
+const PHOTO = `${SCOPE}photos/0a1b2c3d4e5f60718293a4b5c6d7e8f901234567-960.jpg`
 
 function fakeStore(entries: Record<string, string> = {}) {
   const saved = new Map(
@@ -40,6 +42,7 @@ function later<T>() {
 describe('isHandled', () => {
   it("handles the app's own files", () => {
     expect(isHandled({ method: 'GET', url: PLACES }, SCOPE)).toBe(true)
+    expect(isHandled({ method: 'GET', url: EVENTS }, SCOPE)).toBe(true)
     expect(isHandled({ method: 'GET', url: SCOPE }, SCOPE)).toBe(true)
   })
 
@@ -82,11 +85,16 @@ describe('isHashed', () => {
     expect(isHashed(`${SCOPE}assets/index-D2i_a-YJ.css`, SCOPE)).toBe(true)
   })
 
-  it('leaves out the page, the places and the files from public/', () => {
+  it('picks out the place photos, which are named after their sha1', () => {
+    expect(isHashed(PHOTO, SCOPE)).toBe(true)
+  })
+
+  it('leaves out the page, the places, the events and the files from public/', () => {
     for (const file of [
       '',
       '?at=-31.96,115.83',
       'places.json',
+      'events.json',
       'manifest.webmanifest',
       'icon-192.png',
     ]) {
@@ -136,6 +144,27 @@ describe('networkFirst', () => {
       never,
     )
     expect(await (await result.response).text()).toBe('old')
+  })
+
+  it('serves the last events.json when there is no signal, and the new one when there is', async () => {
+    const { saved, store } = fakeStore({ [EVENTS]: 'this morning' })
+    const offline = networkFirst(
+      EVENTS,
+      () => Promise.reject(new TypeError('Failed to fetch')),
+      store,
+      never,
+    )
+    expect(await (await offline.response).text()).toBe('this morning')
+
+    const online = networkFirst(
+      EVENTS,
+      async () => new Response('this afternoon'),
+      store,
+      never,
+    )
+    expect(await (await online.response).text()).toBe('this afternoon')
+    await online.saved
+    expect(await saved.get(EVENTS)?.text()).toBe('this afternoon')
   })
 
   it("fails like the network does when there's no signal and nothing cached", async () => {
@@ -240,6 +269,18 @@ describe('cacheFirst', () => {
     expect(await (await result.response).text()).toBe('code')
     await result.saved
     expect(await saved.get(SCRIPT)?.text()).toBe('code')
+  })
+
+  it("fails like the network does for a photo that's never been seen, so the card can fall back", async () => {
+    const { saved, store } = fakeStore()
+    const result = cacheFirst(
+      PHOTO,
+      () => Promise.reject(new TypeError('Failed to fetch')),
+      store,
+    )
+    await expect(result.response).rejects.toThrow('Failed to fetch')
+    await result.saved
+    expect(saved.has(PHOTO)).toBe(false)
   })
 
   it("passes an error on and doesn't keep it", async () => {

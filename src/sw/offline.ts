@@ -24,9 +24,11 @@ export function cacheKeyFor(request: Pick<Request, 'mode' | 'url'>): string {
 }
 
 // Vite only puts hashed files in assets/, and a hashed name never changes what's
-// in it, since a new deploy's page asks for new names
+// in it, since a new deploy's page asks for new names. The place photos are named
+// after their Commons sha1 the same way, and there are too many to cache at
+// install, so each one gets cached the first time it's seen (ADR-011).
 export function isHashed(url: string, scope: string): boolean {
-  return url.startsWith(`${scope}assets/`)
+  return url.startsWith(`${scope}assets/`) || url.startsWith(`${scope}photos/`)
 }
 
 // Other projects on the same address share its CacheStorage, so only this app's caches go
