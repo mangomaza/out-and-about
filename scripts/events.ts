@@ -3,15 +3,15 @@ import { DAY_MS } from '../src/perth-time.ts'
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
 
-// Each feed is one of these, so adding Eventfinda later is a new file and a line in fetch-events.ts.
-// A key would come from an Actions secret through process.env, never the phone (ADR-014).
+// Each feed is one of these, so a new one is a new file and a line in fetch-events.ts. A key comes
+// from an Actions secret through process.env, never the phone (ADR-014).
 export interface EventSource {
   name: string
   fetchEvents(fetcher: Fetcher): Promise<Event[]>
 }
 
 // The screen only needs today and the coming weekend, and a few days spare covers a late deploy
-const WINDOW_DAYS = 10
+export const WINDOW_DAYS = 10
 
 const hasPosition = ({ lat, lon }: Event) =>
   Number.isFinite(lat) && Number.isFinite(lon)
