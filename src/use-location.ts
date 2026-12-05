@@ -10,7 +10,8 @@ type Located =
 
 export type LocationState =
   | { status: 'locating' }
-  | { status: 'denied' | 'failed'; retry: () => void }
+  | { status: 'denied'; retry: () => void }
+  | { status: 'failed'; retry: () => void }
   | { status: 'found'; here: LatLon }
 
 const OPTIONS: PositionOptions = { maximumAge: 60_000, timeout: 15_000 }
