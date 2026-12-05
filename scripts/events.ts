@@ -1,3 +1,4 @@
+import { distanceKm } from '../src/distance.ts'
 import type { Event } from '../src/event.ts'
 import { DAY_MS } from '../src/perth-time.ts'
 
@@ -57,4 +58,59 @@ export async function collectEvents(
     }
   })
   return { events: upcomingEvents(events, now), failures }
+}
+
+// About the size of a park or a square, so one market doesn't match the next street's
+const SAME_SPOT_KM = 0.2
+// Words that don't tell two events apart, and a year on the end
+const FILLER = new Set([
+  'the',
+  'a',
+  'an',
+  'and',
+  'of',
+  'at',
+  'on',
+  'in',
+  'perth',
+])
+
+function nameWords(name: string): Set<string> {
+  return new Set(
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .split(' ')
+      .filter((word) => word && !FILLER.has(word) && !/^\d{4}$/.test(word)),
+  )
+}
+
+// Most of the shorter name's words are in the longer one, so "Latin Market" matches "Perth Latin
+// Market at Wellington Square" but "Christmas Concert" doesn't match "Christmas Market"
+export function similarNames(a: string, b: string): boolean {
+  const wordsA = nameWords(a)
+  const wordsB = nameWords(b)
+  const shared = [...wordsA].filter((word) => wordsB.has(word)).length
+  const fewer = Math.min(wordsA.size, wordsB.size)
+  return fewer > 0 && shared / fewer >= 0.6
+}
+
+const overlap = (a: Event, b: Event) =>
+  Date.parse(a.start) < Date.parse(b.end) &&
+  Date.parse(b.start) < Date.parse(a.end)
+
+const sameEvent = (a: Event, b: Event) =>
+  a.source !== b.source &&
+  overlap(a, b) &&
+  distanceKm(a, b) <= SAME_SPOT_KM &&
+  similarNames(a.name, b.name)
+
+// A City of Perth permit only has its days, so when Eventfinda lists the same thing on the same day
+// in the same spot, its copy with times and a link is the one that stays
+export function withoutDuplicates(events: Event[]): Event[] {
+  return events.filter(
+    (event) =>
+      !event.allDay ||
+      !events.some((other) => !other.allDay && sameEvent(event, other)),
+  )
 }

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Event } from '../src/event.ts'
-import { collectEvents, upcomingEvents, type EventSource } from './events.ts'
+import {
+  collectEvents,
+  similarNames,
+  upcomingEvents,
+  withoutDuplicates,
+  type EventSource,
+} from './events.ts'
 
 function event(id: string, start: string, end: string): Event {
   return {
@@ -108,5 +114,73 @@ describe('collectEvents', () => {
     const result = await collectEvents([broken], fetch, now)
     expect(result.events).toEqual([])
     expect(result.failures).toHaveLength(1)
+  })
+})
+
+describe('withoutDuplicates', () => {
+  // A permit for the whole of Sunday at Wellington Square
+  const permit: Event = {
+    ...event(
+      'city-of-perth:EV-2026/412:2026-12-13',
+      '2026-12-13T00:00:00+08:00',
+      '2026-12-14T00:00:00+08:00',
+    ),
+    name: 'Latin Market',
+    allDay: true,
+    source: 'city-of-perth',
+  }
+  // Eventfinda's listing, pinned about 110 m away on the other side of the square
+  const listing: Event = {
+    ...event(
+      'eventfinda:401122:2026-12-13T10:00',
+      '2026-12-13T10:00:00+08:00',
+      '2026-12-13T16:00:00+08:00',
+    ),
+    name: 'Perth Latin Market 2026',
+    lat: -31.957,
+    lon: 115.873,
+    source: 'eventfinda',
+    url: 'https://www.eventfinda.com.au/2026/perth-latin-market/perth',
+  }
+
+  it("keeps Eventfinda's copy of the same event on the same day in the same spot", () => {
+    expect(withoutDuplicates([permit, listing])).toEqual([listing])
+  })
+
+  it('keeps both on different days', () => {
+    const nextWeek = {
+      ...listing,
+      start: '2026-12-20T10:00:00+08:00',
+      end: '2026-12-20T16:00:00+08:00',
+    }
+    expect(withoutDuplicates([permit, nextWeek])).toHaveLength(2)
+  })
+
+  it('keeps both when they are more than about 200 m apart', () => {
+    const acrossTown = { ...listing, lat: -31.951, lon: 115.86 }
+    expect(withoutDuplicates([permit, acrossTown])).toHaveLength(2)
+  })
+
+  it('keeps both when the names are different', () => {
+    const concert = { ...listing, name: 'Christmas Concert in the Square' }
+    expect(withoutDuplicates([permit, concert])).toHaveLength(2)
+  })
+})
+
+describe('similarNames', () => {
+  it('matches the same name with extra words, a year or different capitals', () => {
+    expect(similarNames('Brass on the Grass', 'BRASS ON THE GRASS 2026')).toBe(
+      true,
+    )
+    expect(
+      similarNames(
+        'Twilight Food Market',
+        'Twilight Food Market at Forrest Place',
+      ),
+    ).toBe(true)
+  })
+
+  it("doesn't match names that only share one word", () => {
+    expect(similarNames('Christmas Concert', 'Christmas Market')).toBe(false)
   })
 })
