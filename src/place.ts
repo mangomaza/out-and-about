@@ -1,4 +1,40 @@
-export type Kind = 'park' | 'walk' | 'lookout' | 'beach'
+import type { WeeklyHours } from './hours.ts'
+
+export type Kind =
+  | 'park'
+  | 'walk'
+  | 'lookout'
+  | 'beach'
+  | 'cafe'
+  | 'dessert'
+  | 'bar'
+  | 'museum'
+  | 'gallery'
+  // Nothing makes these yet. The events PR fills them in, and the ranking and labels already know
+  // where they go.
+  | 'event'
+
+// Shuffle rounds go round these in this order, so every group in range gets a slot (ADR-013)
+export const GROUPS = [
+  'outdoors',
+  'food and drink',
+  'culture',
+  'events',
+] as const
+export type Group = (typeof GROUPS)[number]
+
+export const GROUP_OF: Record<Kind, Group> = {
+  park: 'outdoors',
+  walk: 'outdoors',
+  lookout: 'outdoors',
+  beach: 'outdoors',
+  cafe: 'food and drink',
+  dessert: 'food and drink',
+  bar: 'food and drink',
+  museum: 'culture',
+  gallery: 'culture',
+  event: 'events',
+}
 
 // [lat, lon], rounded to 5 decimal places (about a metre)
 export type Point = [number, number]
@@ -11,9 +47,19 @@ export interface Place {
   lon: number
   wikipedia?: string
   wikidata?: string
+  // The nearest suburb or town, so a maps link can search by name and find this one
+  suburb?: string
   // Parks, nature reserves and unnamed beaches only, so the size filters can work them out. Outer
   // rings, holes ignored.
   outline?: Point[][]
   // A coastal beach OpenStreetMap has no name for, so it's named after the nearest suburb
   unnamed?: boolean
+  // OpenStreetMap's opening_hours and fee tags as they are, on the raw pull only. The trim turns
+  // them into hours and free (ADR-012).
+  openingHours?: string
+  fee?: string
+  // Cafés, bars, museums and the rest only, Monday first
+  hours?: WeeklyHours
+  // A museum or gallery tagged fee=no. Outdoor places are always free, so they don't carry it.
+  free?: boolean
 }
