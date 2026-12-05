@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Event } from './event.ts'
 import type { Kind, Place } from './place.ts'
 import { pickPlaces, roundsOf } from './ranking.ts'
 
@@ -151,7 +152,20 @@ describe('pickPlaces across groups', () => {
   })
 
   it('gives events a slot of their own', () => {
-    const event = place('event', 3)
+    const event: Event = {
+      id: 'event-3',
+      kind: 'event',
+      name: 'Twilight market',
+      start: '2026-12-12T17:00:00+08:00',
+      end: '2026-12-12T21:00:00+08:00',
+      allDay: false,
+      venue: 'Forrest Place',
+      lat: here.lat + 3 * 0.009,
+      lon: here.lon,
+      price: 'free',
+      source: 'test',
+      credit: '',
+    }
     expect(
       pickPlaces([park1, park2, cafe6, museum8, event], here, 'drive', 0),
     ).toEqual([park1, event, cafe6, museum8])

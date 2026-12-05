@@ -10,8 +10,8 @@ export type Kind =
   | 'bar'
   | 'museum'
   | 'gallery'
-  // Nothing makes these yet. The events PR fills them in, and the ranking and labels already know
-  // where they go.
+  // Events aren't places (src/event.ts), but they share the kind so the ranking and the labels
+  // can take them alongside the places
   | 'event'
 
 // Shuffle rounds go round these in this order, so every group in range gets a slot (ADR-013)
