@@ -6,7 +6,7 @@ It's being built in slices. Slice 1 is the weekday evening version, so it's all 
 
 ## How it works
 
-There's no server. Once a week a GitHub Action asks OpenStreetMap's Overpass API for every named park, nature reserve, lookout, beach and walk trail in the metro area from Two Rocks to Singleton, plus the unnamed beaches along the coast, turns the answer into one JSON file and commits it to the `data` branch. The same run looks up a photo on Wikimedia Commons for each place with a Wikidata link, and saves the openly licensed ones to the `data` branch too, with the credit each licence needs. The deploy trims the places down to what the app needs, adds the photos that pass and copies them in, builds the React app with it all and puts it on GitHub Pages. The photos get served from the site itself, never from Wikimedia. The ranking runs on the phone, so your location never leaves it.
+There's no server. Once a week a GitHub Action asks OpenStreetMap's Overpass API for every named park, nature reserve, lookout, beach and walk trail in the metro area from Two Rocks to Singleton, plus the unnamed beaches along the coast, turns the answer into one JSON file and commits it to the `data` branch. The same run looks up a photo on Wikimedia Commons for each place with a Wikidata link, and saves the openly licensed ones to the `data` branch too, with the credit each licence needs. The deploy trims the places down to what the app needs, adds the photos that pass and shrinks them to WebP, builds the React app with it all and puts it on GitHub Pages. The photos get served from the site itself, never from Wikimedia. The ranking runs on the phone, so your location never leaves it.
 
 ```
 weekly Action   Overpass -> scripts/fetch-places.ts -> places.json on the data branch
@@ -16,7 +16,7 @@ deploy          places.json + photos.json -> scripts/build-places.ts -> vite bui
 phone           places.json + your location -> ranking -> up to 4 picks
 ```
 
-`scripts/places.ts` does the conversion and the trimming, and its tests sit next to it. `scripts/photos.ts` has the photo rules (only JPEGs at least 800 px wide, only CC0, public domain, CC BY and CC BY-SA, and an author to credit), `scripts/wikimedia.ts` does the lookups and downloads, and `scripts/skipped-photos.ts` lists the photos that pass the rules but don't show the place, like a sign or a plaque. On the 6 Dec data 140 of the 926 shipped places get a photo (ADR-011). The data branch keeps each park's outline so the park filter can work out how big each one is, because most of Perth's 2,400 or so named parks are small suburban reserves. The trim drops the outlines and the walks Overpass places outside Perth, so the app gets about 23 KB gzipped instead of 500 KB. The reasons behind each of these choices are in [docs/adrs](docs/adrs).
+`scripts/places.ts` does the conversion and the trimming, and its tests sit next to it. `scripts/photos.ts` has the photo rules (only JPEGs at least 800 px wide, only CC0, public domain, CC BY and CC BY-SA, and an author to credit), `scripts/wikimedia.ts` does the lookups and downloads, and `scripts/skipped-photos.ts` lists the photos that pass the rules but don't show the place, like a sign or a plaque. On the 6 Dec data 142 of the 926 shipped places get a photo, about 90 KB each (ADR-011). The data branch keeps each park's outline so the park filter can work out how big each one is, because most of Perth's 2,400 or so named parks are small suburban reserves. The trim drops the outlines and the walks Overpass places outside Perth, so the app gets about 23 KB gzipped instead of 500 KB. The reasons behind each of these choices are in [docs/adrs](docs/adrs).
 
 Events come in through the deploy too, but they never get committed (ADR-014). Every deploy runs `scripts/fetch-events.ts`, which asks each event source for what's on and writes `events.json` straight into the site, and four extra runs a day rebuild it so it stays fresh. The only source so far is the City of Perth's event permits, which mix in private functions and work parties, so `scripts/city-of-perth.ts` keeps the public ones and works out which days each one's actually on. The file keeps the next 10 days and was about 2 KB on the first run. If a source is down the site goes out without its events and the run gets a warning. `src/event-filters.ts` has the rules the screen will use (on now or later today, this weekend, in range for Walk or Drive, and free only), and `src/event-details.ts` writes a line like "Free · 7:30 pm", all in Perth time whatever timezone the phone's in.
 
@@ -30,7 +30,7 @@ You need Node 26 (there's an `.nvmrc`).
 npm ci
 mkdir -p data
 git fetch origin data && git archive FETCH_HEAD | tar -x -C data
-npm run build-places   # trims it into public/places.json and copies the photos into public/photos
+npm run build-places   # trims it into public/places.json and puts the photos in public/photos as WebP
 npm run dev
 ```
 

@@ -81,7 +81,7 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # build-places copies only the shipped places' photos into the site
+      # build-places puts only the shipped places' photos into the site, re-encoded as WebP
       - name: Get places.json and the photos from the data branch
         run: |
           git fetch -q --depth 1 origin data
