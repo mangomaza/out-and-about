@@ -76,7 +76,7 @@ My position stays in the page. Nothing records it or sends it anywhere.
 | Nothing within 2 km on Walk                           | Nothing within 2 km, try Drive                                                                                                                                              |
 | Nothing within 15 km on Drive                         | Nothing within 15 km, and that it only covers Perth for now                                                                                                                 |
 
-Shuffle only shows when there's more than one round, so it's hidden when there are no picks and when everything in range already fits on one screen.
+Shuffle only shows when there's more than one round, so it's hidden when there are no picks and when everything in range already fits on one screen. It's fixed to the bottom of the screen, where a thumb sits. A round can have more or fewer picks than the last one, and a button under the list moved by a card's height when that happened, so a quick second tap landed on a Google Maps link instead.
 
 It follows the phone into dark mode, since it mostly gets opened in the evening. The colours are CSS variables with a dark set under `prefers-color-scheme`, and every pair of text and background passes 4.5:1 in both.
 
