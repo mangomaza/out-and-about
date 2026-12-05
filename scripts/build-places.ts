@@ -2,7 +2,7 @@ import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import sharp from 'sharp'
 import type { Place } from '../src/place.ts'
-import { isNeverOpen, weeklyHours } from './opening-hours.ts'
+import { isNeverOpen, placesWithHours, weeklyHours } from './opening-hours.ts'
 import {
   type PhotosFile,
   WEBP_QUALITY,
@@ -80,7 +80,7 @@ async function main(inputPath: string, outputPath: string) {
   logHours(raw.places, today)
   const photos = await readPhotos(join(dirname(inputPath), 'photos.json'))
   const places = withPhotos(
-    shippedPlaces(raw.places, today),
+    shippedPlaces(placesWithHours(raw.places, today)),
     photos,
     SKIPPED_PHOTOS,
   )
