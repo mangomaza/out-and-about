@@ -46,7 +46,9 @@ export function describePick(km: number, mode: Mode, opening?: string): string {
 // state. An unnamed beach's name is made up from the suburb, so a search could land anywhere, and a
 // place with no suburb has nothing to narrow it down (ADR-007).
 function searchText({ name, suburb, unnamed }: Place): string | undefined {
-  return unnamed || !suburb ? undefined : `${name}, ${suburb}, Western Australia`
+  return unnamed || !suburb
+    ? undefined
+    : `${name}, ${suburb}, Western Australia`
 }
 
 // Both links carry the place, never my position (ADR-007)
