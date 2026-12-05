@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  cacheFirst,
   cacheKeyFor,
   isHandled,
+  isHashed,
   networkFirst,
   oldCaches,
   type Store,
@@ -9,6 +11,7 @@ import {
 
 const SCOPE = 'https://mangomaza.github.io/out-and-about/'
 const PLACES = `${SCOPE}places.json`
+const SCRIPT = `${SCOPE}assets/index-DSwIh2jf.js`
 
 function fakeStore(entries: Record<string, string> = {}) {
   const saved = new Map(
@@ -70,6 +73,25 @@ describe('cacheKeyFor', () => {
   it("keeps the query on everything that isn't a page", () => {
     const url = `${PLACES}?v=2`
     expect(cacheKeyFor({ mode: 'cors', url })).toBe(url)
+  })
+})
+
+describe('isHashed', () => {
+  it("picks out the build's hashed JS and CSS", () => {
+    expect(isHashed(SCRIPT, SCOPE)).toBe(true)
+    expect(isHashed(`${SCOPE}assets/index-D2i_a-YJ.css`, SCOPE)).toBe(true)
+  })
+
+  it('leaves out the page, the places and the files from public/', () => {
+    for (const file of [
+      '',
+      '?at=-31.96,115.83',
+      'places.json',
+      'manifest.webmanifest',
+      'icon-192.png',
+    ]) {
+      expect(isHashed(`${SCOPE}${file}`, SCOPE)).toBe(false)
+    }
   })
 })
 
@@ -155,18 +177,16 @@ describe('networkFirst', () => {
   })
 
   it("serves the cached copy over an error, and doesn't save the error", async () => {
-    // A page from an older deploy asks for its old hashed files, which the new deploy no longer has
-    const script = `${SCOPE}assets/index-old.js`
-    const { saved, store } = fakeStore({ [script]: 'old code' })
+    const { saved, store } = fakeStore({ [PLACES]: 'old' })
     const result = networkFirst(
-      script,
-      async () => new Response('Not found', { status: 404 }),
+      PLACES,
+      async () => new Response('Unavailable', { status: 503 }),
       store,
       never,
     )
-    expect(await (await result.response).text()).toBe('old code')
+    expect(await (await result.response).text()).toBe('old')
     await result.saved
-    expect(await saved.get(script)?.text()).toBe('old code')
+    expect(await saved.get(PLACES)?.text()).toBe('old')
   })
 
   it('passes an error on when nothing is cached', async () => {
@@ -180,5 +200,41 @@ describe('networkFirst', () => {
     expect((await result.response).status).toBe(404)
     await result.saved
     expect(saved.has(PLACES)).toBe(false)
+  })
+})
+
+describe('cacheFirst', () => {
+  it('serves a cached hashed file without asking the network', async () => {
+    let asked = false
+    const result = cacheFirst(
+      SCRIPT,
+      async () => {
+        asked = true
+        return new Response('new code')
+      },
+      fakeStore({ [SCRIPT]: 'code' }).store,
+    )
+    expect(await (await result.response).text()).toBe('code')
+    expect(asked).toBe(false)
+  })
+
+  it("fetches a hashed file that isn't cached and keeps a copy", async () => {
+    const { saved, store } = fakeStore()
+    const result = cacheFirst(SCRIPT, async () => new Response('code'), store)
+    expect(await (await result.response).text()).toBe('code')
+    await result.saved
+    expect(await saved.get(SCRIPT)?.text()).toBe('code')
+  })
+
+  it("passes an error on and doesn't keep it", async () => {
+    const { saved, store } = fakeStore()
+    const result = cacheFirst(
+      SCRIPT,
+      async () => new Response('Not found', { status: 404 }),
+      store,
+    )
+    expect((await result.response).status).toBe(404)
+    await result.saved
+    expect(saved.has(SCRIPT)).toBe(false)
   })
 })

@@ -1,7 +1,9 @@
 import {
   CACHE_PREFIX,
+  cacheFirst,
   cacheKeyFor,
   isHandled,
+  isHashed,
   networkFirst,
   oldCaches,
 } from './offline.ts'
@@ -38,13 +40,17 @@ self.addEventListener('activate', (event) => event.waitUntil(clearOldCaches()))
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
-  if (!isHandled(request, self.registration.scope)) return
-  const { response, saved } = networkFirst(
-    cacheKeyFor(request),
-    () => fetch(request),
-    caches.open(CACHE),
-    wait(NETWORK_WAIT_MS),
-  )
+  const { scope } = self.registration
+  if (!isHandled(request, scope)) return
+  const store = caches.open(CACHE)
+  const { response, saved } = isHashed(request.url, scope)
+    ? cacheFirst(request.url, () => fetch(request), store)
+    : networkFirst(
+        cacheKeyFor(request),
+        () => fetch(request),
+        store,
+        wait(NETWORK_WAIT_MS),
+      )
   event.respondWith(response)
   event.waitUntil(saved)
 })

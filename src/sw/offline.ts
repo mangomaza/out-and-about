@@ -23,6 +23,12 @@ export function cacheKeyFor(request: Pick<Request, 'mode' | 'url'>): string {
   return url.href
 }
 
+// Vite only puts hashed files in assets/, and a hashed name never changes what's
+// in it, since a new deploy's page asks for new names
+export function isHashed(url: string, scope: string): boolean {
+  return url.startsWith(`${scope}assets/`)
+}
+
 // Other projects on the same address share its CacheStorage, so only this app's caches go
 export function oldCaches(names: string[], current: string): string[] {
   return names.filter(
@@ -35,15 +41,18 @@ interface Answer {
   copy: Response | undefined
 }
 
-// The network's answer wins whenever it's a good one, so an online phone always
-// gets the latest deploy. The cache steps in when the network fails, answers
-// with an error, or is still going when `slow` resolves.
-export function networkFirst(
+interface Fetched {
+  answered: Promise<Answer>
+  saved: Promise<void>
+}
+
+type Served = { response: Promise<Response>; saved: Promise<void> }
+
+function fetchAndKeep(
   key: string,
   network: () => Promise<Response>,
   store: Promise<Store>,
-  slow: Promise<void>,
-): { response: Promise<Response>; saved: Promise<void> } {
+): Fetched {
   const answered = network().then((response) => ({
     response,
     // Copied before the page reads it, since a body can only be read once
@@ -55,6 +64,35 @@ export function networkFirst(
     },
     () => undefined,
   )
+  return { answered, saved }
+}
+
+export function cacheFirst(
+  key: string,
+  network: () => Promise<Response>,
+  store: Promise<Store>,
+): Served {
+  const found = store
+    .then((cache) => cache.match(key))
+    .then((cached) => (cached ? { cached } : fetchAndKeep(key, network, store)))
+  return {
+    response: found.then(async (hit) =>
+      'cached' in hit ? hit.cached : (await hit.answered).response,
+    ),
+    saved: found.then((hit) => ('saved' in hit ? hit.saved : undefined)),
+  }
+}
+
+// The network's answer wins whenever it's a good one, so an online phone always
+// gets the latest deploy. The cache steps in when the network fails, answers
+// with an error, or is still going when `slow` resolves.
+export function networkFirst(
+  key: string,
+  network: () => Promise<Response>,
+  store: Promise<Store>,
+  slow: Promise<void>,
+): Served {
+  const { answered, saved } = fetchAndKeep(key, network, store)
   return { response: respond(key, answered, store, slow), saved }
 }
 
