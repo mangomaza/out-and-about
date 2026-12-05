@@ -33,8 +33,11 @@ function serviceWorker(): Plugin {
       const worker = bundle['sw.js']
       if (worker?.type !== 'chunk') throw new Error('sw.js missing from build')
       const built = Object.keys(bundle).filter((name) => name !== 'sw.js')
-      // The page gets cached under the app's address, which is what the phone opens
+      // The page gets cached under the app's address, which is what the phone opens.
+      // The place photos are too many to cache at install, so they're cached as
+      // they're seen instead (ADR-011).
       const files = [...built, ...filesIn(publicDir)]
+        .filter((name) => !name.startsWith('photos/'))
         .map((name) => (name === 'index.html' ? './' : name))
         .sort()
       // The hashed file names change with the code, so a new build gets a new cache
