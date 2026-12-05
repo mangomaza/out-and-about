@@ -6,7 +6,7 @@ It's being built in slices. Slice 1 is the weekday evening version, so it's all 
 
 ## How it works
 
-There's no server. Once a week a GitHub Action asks OpenStreetMap's Overpass API for every named park, lookout, beach and walk trail between Joondalup and Rockingham, turns the answer into one JSON file and commits it to the `data` branch. The deploy trims that file down to what the app needs, builds the React app with it and puts it on GitHub Pages. The ranking runs on the phone, so your location never leaves it.
+There's no server. Once a week a GitHub Action asks OpenStreetMap's Overpass API for every named park, nature reserve, lookout, beach and walk trail between Joondalup and Rockingham, turns the answer into one JSON file and commits it to the `data` branch. The deploy trims that file down to what the app needs, builds the React app with it and puts it on GitHub Pages. The ranking runs on the phone, so your location never leaves it.
 
 ```
 weekly Action   Overpass -> scripts/fetch-places.ts -> places.json on the data branch
