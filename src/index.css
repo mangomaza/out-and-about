@@ -35,7 +35,7 @@ main {
   margin: 0 auto;
   padding: max(1.5rem, env(safe-area-inset-top))
     max(1.25rem, env(safe-area-inset-right))
-    max(2rem, env(safe-area-inset-bottom))
+    calc(48px + 2.5rem + env(safe-area-inset-bottom))
     max(1.25rem, env(safe-area-inset-left));
 }
 
@@ -123,8 +123,15 @@ button {
   font-weight: 600;
 }
 
+/* Fixed to the bottom, since the number of picks changes between rounds and a Shuffle button
+   that moved would put a second quick tap on a Google Maps link */
 .shuffle {
-  width: 100%;
+  position: fixed;
+  left: 50%;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(32rem, calc(100% - 2.5rem));
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
   border: none;
   background: var(--green);
   color: var(--paper);

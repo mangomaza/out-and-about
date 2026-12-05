@@ -92,7 +92,11 @@ function App() {
       </div>
       <footer>
         Map data ©{' '}
-        <a href="https://www.openstreetmap.org/copyright">
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noreferrer"
+        >
           OpenStreetMap contributors
         </a>
       </footer>
