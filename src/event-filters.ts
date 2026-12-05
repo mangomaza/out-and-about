@@ -1,0 +1,50 @@
+import { distanceKm, type LatLon } from './distance.ts'
+import type { Event } from './event.ts'
+import {
+  addDays,
+  perthTime,
+  startOfPerthDay,
+  type PerthTime,
+} from './perth-time.ts'
+import { RANGE_KM, type Mode } from './ranking.ts'
+
+function overlaps(event: Event, from: Date, until: Date): boolean {
+  return (
+    Date.parse(event.start) < until.getTime() &&
+    Date.parse(event.end) > from.getTime()
+  )
+}
+
+// Now means it's on right now or starts later today, Perth time
+export function isOnNowOrLaterToday(event: Event, now: Date): boolean {
+  return overlaps(event, now, addDays(startOfPerthDay(now), 1))
+}
+
+const SATURDAY = 6
+
+function daysToSaturday({ weekday }: PerthTime): number {
+  // On a Sunday it's still this weekend, which started yesterday
+  return weekday === 0 ? -1 : SATURDAY - weekday
+}
+
+// The coming Saturday and Sunday, or the current ones on a weekend
+export function thisWeekend(now: Date): { start: Date; end: Date } {
+  const start = addDays(startOfPerthDay(now), daysToSaturday(perthTime(now)))
+  return { start, end: addDays(start, 2) }
+}
+
+// On at some point this weekend that hasn't already gone, so Saturday's events drop off on Sunday
+export function isOnThisWeekend(event: Event, now: Date): boolean {
+  const weekend = thisWeekend(now)
+  const from = weekend.start > now ? weekend.start : now
+  return overlaps(event, from, weekend.end)
+}
+
+export function isInRange(event: Event, here: LatLon, mode: Mode): boolean {
+  return distanceKm(here, event) <= RANGE_KM[mode]
+}
+
+// Not sure doesn't count, so Free only never sends anyone to something that charges
+export function isFree(event: Event): boolean {
+  return event.price === 'free'
+}
