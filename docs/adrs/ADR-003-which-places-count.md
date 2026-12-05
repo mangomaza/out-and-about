@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (decided 8 Nov 2026, the walks part on 2 Dec 2026, nature reserves and the zoo on 5 Dec 2026)
+Accepted (decided 8 Nov 2026, the walks part on 2 Dec 2026, nature reserves, zoos and land records on 5 Dec 2026)
 
 ## Context
 
@@ -10,7 +10,7 @@ Slice 1 is parks, walks, lookouts and beaches. OpenStreetMap has 2,223 named par
 
 ## Decision
 
-Parks are `leisure=park` with a name, and one stays in if it's bigger than about 2 hectares (worked out from its outline) or has a Wikipedia or Wikidata link. The threshold gets tuned in P2 against parks I know. Lookouts are `tourism=viewpoint`, except the ones inside a zoo, and beaches are `natural=beach`. Perth Zoo tags 18 of its enclosures as viewpoints ("Tiger enclosure", "Red Panda"), and a zoo costs money and shuts at night, so the pull also fetches zoo outlines (`tourism=zoo`) and drops the viewpoints inside them. It's a rule about zoos rather than a list of names, so a new enclosure gets caught too. Walks are named route relations tagged `hiking`, `foot` or `walking`, plus named nature reserves (`leisure=nature_reserve`), which have to pass the same size filter as parks. The pull keeps each park's and reserve's outer outline, joined into closed rings, so the filter can work out the size at build time. Holes are ignored, so a park with a lake in it comes out a little bigger than it is, which doesn't matter for a threshold.
+Parks are `leisure=park` with a name, and one stays in if it's bigger than about 2 hectares (worked out from its outline) or has a Wikipedia or Wikidata link. The threshold gets tuned in P2 against parks I know. Lookouts are `tourism=viewpoint` and beaches are `natural=beach`. Nothing inside a zoo counts. Perth Zoo tags 18 of its enclosures as viewpoints ("Tiger enclosure", "Red Panda") and has a nature reserve called "Perth Zoo Other", and a zoo costs money and shuts at night, so the pull also fetches zoo outlines (`tourism=zoo`) and drops every place inside them. It's a rule about zoos rather than a list of names, so a new enclosure gets caught too. Walks are named route relations tagged `hiking`, `foot` or `walking`, plus named nature reserves (`leisure=nature_reserve`), which have to pass the same size filter as parks. The pull keeps each park's and reserve's outer outline, joined into closed rings, so the filter can work out the size at build time. Holes are ignored, so a park with a lake in it comes out a little bigger than it is, which doesn't matter for a threshold. The first pull with reserves showed that DBCA's imports name a lot of them after land records ("Unnamed WA51385 5(1)(h) Reserve", "Crown Reserve: R 28532"), private conservation covenants, or marine parks and river management areas out in the water, so the trim drops reserves with those names and takes the land act purpose off the end of the rest ("Matilda Bay Reserve 5(1)(g) Reserve" ships as Matilda Bay Reserve). That dropped 49 of the 171 reserves that passed the size filter.
 
 ## Consequences
 
