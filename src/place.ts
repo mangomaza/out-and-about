@@ -41,7 +41,7 @@ export type Point = [number, number]
 
 // A photo from Wikimedia Commons, hosted with the app, and the credit its licence needs (ADR-011)
 export interface Photo {
-  // Under the app's address, like photos/<sha1>-960-q20.webp
+  // Under the app's address, like photos/<sha1>-960-q30.webp
   src: string
   width: number
   height: number

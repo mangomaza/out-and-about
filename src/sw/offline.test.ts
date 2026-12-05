@@ -13,7 +13,7 @@ const SCOPE = 'https://mangomaza.github.io/out-and-about/'
 const PLACES = `${SCOPE}places.json`
 const EVENTS = `${SCOPE}events.json`
 const SCRIPT = `${SCOPE}assets/index-DSwIh2jf.js`
-const PHOTO = `${SCOPE}photos/0a1b2c3d4e5f60718293a4b5c6d7e8f901234567-960-q20.webp`
+const PHOTO = `${SCOPE}photos/0a1b2c3d4e5f60718293a4b5c6d7e8f901234567-960-q30.webp`
 
 function fakeStore(entries: Record<string, string> = {}) {
   const saved = new Map(
