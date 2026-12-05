@@ -12,7 +12,7 @@ const MODES: { mode: Mode; label: string }[] = [
 
 function Problem({ text, retry }: { text: string; retry: () => void }) {
   return (
-    <div className="status">
+    <div className="problem">
       <p>{text}</p>
       <button type="button" className="retry" onClick={retry}>
         Try again
@@ -45,7 +45,7 @@ function Body({ location, places, mode }: BodyProps) {
     return <Problem text="Couldn't load the places." retry={places.retry} />
   }
   if (location.status === 'locating' || places.status === 'loading') {
-    return <p className="status">Finding where you are...</p>
+    return <p className="status loading">Finding where you are...</p>
   }
 
   const { here } = location
