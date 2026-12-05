@@ -60,13 +60,13 @@ function Body({ location, places, mode }: BodyProps) {
 }
 
 function App() {
-  const [mode, setMode] = useState<Mode>(() => loadMode(localStorage))
+  const [mode, setMode] = useState<Mode>(() => loadMode(() => localStorage))
   const location = useLocation()
   const places = usePlaces()
 
   const choose = (next: Mode) => {
     setMode(next)
-    saveMode(localStorage, next)
+    saveMode(() => localStorage, next)
   }
 
   return (
