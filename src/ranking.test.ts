@@ -45,15 +45,27 @@ describe('pickPlaces', () => {
 
   it('shuffles to the next closest of each kind', () => {
     const lookout8 = place('lookout', 8)
+    const walk9 = place('walk', 9)
     const places = [park1, park2, beach4, beach5, lookout6, lookout8]
-    expect(pickPlaces(places, here, 'drive', 1)).toEqual([
+    expect(pickPlaces([...places, walk7, walk9], here, 'drive', 1)).toEqual([
       park2,
       beach5,
       lookout8,
+      walk9,
     ])
   })
 
-  it('tops up to 3 with the next closest when kinds are missing', () => {
+  it('fills a round up to 4 with the next of each kind in turn', () => {
+    const places = [park1, park2, park3, beach4, beach5, lookout6]
+    expect(pickPlaces(places, here, 'drive', 0)).toEqual([
+      park1,
+      park2,
+      beach4,
+      lookout6,
+    ])
+  })
+
+  it('stops short of 4 rather than show a third of a kind', () => {
     const places = [park1, park2, park3, beach4]
     expect(pickPlaces(places, here, 'drive', 0)).toEqual([park1, park2, beach4])
   })
@@ -65,8 +77,10 @@ describe('pickPlaces', () => {
 
   it('starts over once every kind has run out', () => {
     const places = [park1, park2, beach4, beach5, lookout6]
+    expect(pickPlaces(places, here, 'drive', 1)).toEqual([beach5])
     expect(pickPlaces(places, here, 'drive', 2)).toEqual([
       park1,
+      park2,
       beach4,
       lookout6,
     ])
@@ -92,6 +106,69 @@ describe('pickPlaces', () => {
   it('wraps back to the first round after a short last round', () => {
     const places = [park1, park2, park3]
     expect(pickPlaces(places, here, 'drive', 2)).toEqual([park1, park2])
+  })
+})
+
+describe('pickPlaces across groups', () => {
+  const park1 = place('park', 1)
+  const park2 = place('park', 2.5)
+  const beach4 = place('beach', 4)
+  const cafe6 = place('cafe', 6)
+  const museum8 = place('museum', 8)
+
+  it('gives every group a slot before any group gets a second', () => {
+    const places = [park1, park2, beach4, cafe6, museum8]
+    expect(pickPlaces(places, here, 'drive', 0)).toEqual([
+      park1,
+      beach4,
+      cafe6,
+      museum8,
+    ])
+  })
+
+  it('keeps an outdoor place in the round when cafés and bars are closer', () => {
+    const nearby = [
+      place('cafe', 0.1),
+      place('cafe', 0.2),
+      place('bar', 0.3),
+      place('bar', 0.4),
+      place('dessert', 0.5),
+    ]
+    const park = place('park', 1.9)
+    expect(pickPlaces([...nearby, park], here, 'walk', 0)).toContain(park)
+  })
+
+  it('takes turns between kinds inside a group, so a far bar comes before a second café', () => {
+    const cafes = [place('cafe', 0.1), place('cafe', 0.2), place('cafe', 0.3)]
+    const bar = place('bar', 1.5)
+    const dessert = place('dessert', 1.8)
+    expect(pickPlaces([...cafes, bar, dessert], here, 'walk', 0)).toEqual([
+      cafes[0],
+      cafes[1],
+      bar,
+      dessert,
+    ])
+  })
+
+  it('gives events a slot of their own', () => {
+    const event = place('event', 3)
+    expect(
+      pickPlaces([park1, park2, cafe6, museum8, event], here, 'drive', 0),
+    ).toEqual([park1, event, cafe6, museum8])
+  })
+
+  it('shows every place in range once before it starts over', () => {
+    const places = [
+      ...[0.2, 0.5, 0.9, 1.3, 1.7].map((km) => place('park', km)),
+      ...[0.3, 1.1].map((km) => place('beach', km)),
+      place('lookout', 1.6),
+      ...[0.1, 0.4, 0.6, 0.8, 1.2].map((km) => place('cafe', km)),
+      ...[0.7, 1.4].map((km) => place('bar', km)),
+      place('gallery', 1.9),
+    ]
+    const shown = roundsOf(places, here, 'walk').flat()
+    expect(shown).toHaveLength(places.length)
+    expect(new Set(shown).size).toBe(places.length)
   })
 })
 

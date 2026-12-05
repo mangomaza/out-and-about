@@ -1,10 +1,10 @@
 import { distanceKm, type LatLon } from './distance.ts'
-import type { Kind, Place } from './place.ts'
+import { GROUPS, GROUP_OF, type Kind, type Place } from './place.ts'
 
 export type Mode = 'walk' | 'drive'
 
 const RANGE_KM: Record<Mode, number> = { walk: 2, drive: 15 }
-const MIN_PICKS = 3
+const ROUND_SIZE = 4
 const MAX_OF_A_KIND = 2
 
 interface Nearby {
@@ -19,40 +19,54 @@ function nearbyPlaces(places: Place[], here: LatLon, mode: Mode): Nearby[] {
     .sort((a, b) => a.km - b.km)
 }
 
-// One line per kind, closest first
-function linesByKind(nearby: Nearby[]): Nearby[][] {
-  const lines = new Map<Kind, Nearby[]>()
+// The group's kinds take turns, closest first within each turn, so the outdoors line goes park,
+// beach, lookout, walk and round again rather than ten parks before the first beach
+function groupLine(nearby: Nearby[]): Nearby[] {
+  const byKind = new Map<Kind, Nearby[]>()
   for (const candidate of nearby) {
-    const line = lines.get(candidate.place.kind) ?? []
-    line.push(candidate)
-    lines.set(candidate.place.kind, line)
+    byKind.set(candidate.place.kind, [
+      ...(byKind.get(candidate.place.kind) ?? []),
+      candidate,
+    ])
   }
-  return [...lines.values()]
+  const kindLines = [...byKind.values()]
+  const line: Nearby[] = []
+  for (let turn = 0; line.length < nearby.length; turn++) {
+    const next = kindLines.flatMap((kindLine) => kindLine.slice(turn, turn + 1))
+    line.push(...next.sort((a, b) => a.km - b.km))
+  }
+  return line
 }
 
-// Takes the front of every line, then tops up from the fronts with at most 2 of a kind.
-// Everything it picks comes off its line, so a later round can't show it again.
-function nextRound(lines: Nearby[][]): Nearby[] {
-  const picks = lines.flatMap((line) => line.splice(0, 1))
+// One line per group, in the order rounds go round them (ADR-013)
+function linesByGroup(nearby: Nearby[]): Nearby[][] {
+  return GROUPS.map((group) =>
+    groupLine(nearby.filter(({ place }) => GROUP_OF[place.kind] === group)),
+  )
+}
 
-  while (picks.length < MIN_PICKS) {
-    const open = lines.filter(
-      (line) =>
-        line.length > 0 &&
-        picks.filter((pick) => pick.place.kind === line[0].place.kind).length <
-          MAX_OF_A_KIND,
-    )
-    if (open.length === 0) break
-    const closest = open.reduce((best, line) =>
-      line[0].km < best[0].km ? line : best,
-    )
-    picks.push(...closest.splice(0, 1))
+// Goes round the groups taking the front of each line until it has 4, so every group in range gets
+// a slot before any gets a second. A line whose front would be a third of its kind sits the rest
+// of the round out. Everything it picks comes off its line, so a later round can't show it again.
+function nextRound(lines: Nearby[][]): Nearby[] {
+  const picks: Nearby[] = []
+  const canTake = (line: Nearby[]) =>
+    line.length > 0 &&
+    picks.filter(({ place }) => place.kind === line[0].place.kind).length <
+      MAX_OF_A_KIND
+
+  while (picks.length < ROUND_SIZE && lines.some(canTake)) {
+    for (const line of lines) {
+      if (picks.length < ROUND_SIZE && canTake(line)) {
+        picks.push(...line.splice(0, 1))
+      }
+    }
   }
   return picks.sort((a, b) => a.km - b.km)
 }
 
 export function roundsOf(places: Place[], here: LatLon, mode: Mode): Place[][] {
-  const lines = linesByKind(nearbyPlaces(places, here, mode))
+  const lines = linesByGroup(nearbyPlaces(places, here, mode))
   const rounds: Place[][] = []
   while (lines.some((line) => line.length > 0)) {
     rounds.push(nextRound(lines).map(({ place }) => place))
