@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LatLon } from './distance.ts'
 import {
   afterLocateError,
+  afterLocateSuccess,
   isStale,
   positionFromQuery,
   type Located,
@@ -31,10 +32,12 @@ export function useLocation(): LocationState {
     navigator.geolocation?.getCurrentPosition(
       ({ coords }) => {
         fixedAt.current = Date.now()
-        setLocated({
-          status: 'found',
-          here: { lat: coords.latitude, lon: coords.longitude },
-        })
+        setLocated((previous) =>
+          afterLocateSuccess(previous, {
+            lat: coords.latitude,
+            lon: coords.longitude,
+          }),
+        )
       },
       (error) =>
         setLocated((previous) =>

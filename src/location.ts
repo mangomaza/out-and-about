@@ -1,4 +1,4 @@
-import type { LatLon } from './distance.ts'
+import { distanceKm, type LatLon } from './distance.ts'
 
 const STALE_AFTER_MS = 10 * 60_000
 
@@ -33,4 +33,17 @@ export type Located =
 export function afterLocateError(previous: Located, denied: boolean): Located {
   if (previous.status === 'found') return previous
   return { status: denied ? 'denied' : 'failed' }
+}
+
+const STEADY_KM = 0.1
+
+// GPS wanders a few metres between fixes, and a new position would reset Shuffle and move the list under a tap
+export function afterLocateSuccess(previous: Located, here: LatLon): Located {
+  if (
+    previous.status === 'found' &&
+    distanceKm(previous.here, here) <= STEADY_KM
+  ) {
+    return previous
+  }
+  return { status: 'found', here }
 }

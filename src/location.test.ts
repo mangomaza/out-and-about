@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { afterLocateError, isStale, positionFromQuery } from './location.ts'
+import {
+  afterLocateError,
+  afterLocateSuccess,
+  isStale,
+  positionFromQuery,
+} from './location.ts'
 
 describe('positionFromQuery', () => {
   it('reads a position from ?at=', () => {
@@ -47,6 +52,32 @@ describe('afterLocateError', () => {
     })
     expect(afterLocateError({ status: 'locating' }, false)).toEqual({
       status: 'failed',
+    })
+  })
+})
+
+describe('afterLocateSuccess', () => {
+  const found = { status: 'found', here: { lat: -31.96, lon: 115.83 } } as const
+
+  it('keeps the last position when a new fix is within 100 m', () => {
+    expect(afterLocateSuccess(found, { lat: -31.9605, lon: 115.83 })).toBe(
+      found,
+    )
+  })
+
+  it('moves to a new fix further than 100 m away', () => {
+    const moved = { lat: -31.963, lon: 115.83 }
+    expect(afterLocateSuccess(found, moved)).toEqual({
+      status: 'found',
+      here: moved,
+    })
+  })
+
+  it('takes the first fix', () => {
+    const here = { lat: -31.96, lon: 115.83 }
+    expect(afterLocateSuccess({ status: 'locating' }, here)).toEqual({
+      status: 'found',
+      here,
     })
   })
 })
