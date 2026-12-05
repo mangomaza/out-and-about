@@ -1,17 +1,18 @@
+import { distanceKm } from '../src/distance.ts'
 import type { Event } from '../src/event.ts'
 import { DAY_MS } from '../src/perth-time.ts'
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
 
-// Each feed is one of these, so adding Eventfinda later is a new file and a line in fetch-events.ts.
-// A key would come from an Actions secret through process.env, never the phone (ADR-014).
+// Each feed is one of these, so a new one is a new file and a line in fetch-events.ts. A key comes
+// from an Actions secret through process.env, never the phone (ADR-014).
 export interface EventSource {
   name: string
   fetchEvents(fetcher: Fetcher): Promise<Event[]>
 }
 
 // The screen only needs today and the coming weekend, and a few days spare covers a late deploy
-const WINDOW_DAYS = 10
+export const WINDOW_DAYS = 10
 
 const hasPosition = ({ lat, lon }: Event) =>
   Number.isFinite(lat) && Number.isFinite(lon)
@@ -57,4 +58,87 @@ export async function collectEvents(
     }
   })
   return { events: upcomingEvents(events, now), failures }
+}
+
+// About the size of a park or a square, so one market doesn't match the next street's
+const SAME_SPOT_KM = 0.2
+// Words that don't tell two events apart, and a year on the end
+const FILLER = new Set([
+  'the',
+  'a',
+  'an',
+  'and',
+  'of',
+  'at',
+  'on',
+  'in',
+  'perth',
+])
+
+function nameWords(name: string): Set<string> {
+  return new Set(
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .split(' ')
+      .filter((word) => word && !FILLER.has(word) && !/^\d{4}$/.test(word)),
+  )
+}
+
+// Most of the shorter name's words are in the longer one, so "Latin Market" matches "Perth Latin
+// Market at Wellington Square" but "Christmas Concert" doesn't match "Christmas Market"
+export function similarNames(a: string, b: string): boolean {
+  const wordsA = nameWords(a)
+  const wordsB = nameWords(b)
+  const shared = [...wordsA].filter((word) => wordsB.has(word)).length
+  const fewer = Math.min(wordsA.size, wordsB.size)
+  return fewer > 0 && shared / fewer >= 0.6
+}
+
+const overlap = (a: Event, b: Event) =>
+  Date.parse(a.start) < Date.parse(b.end) &&
+  Date.parse(b.start) < Date.parse(a.end)
+
+const sameEvent = (a: Event, b: Event) =>
+  a.source !== b.source &&
+  overlap(a, b) &&
+  distanceKm(a, b) <= SAME_SPOT_KM &&
+  similarNames(a.name, b.name)
+
+// A City of Perth permit only has its days, so when Eventfinda lists the same thing on the same day
+// in the same spot, its copy with times and a link is the one that stays
+export function withoutDuplicates(events: Event[]): Event[] {
+  return events.filter(
+    (event) =>
+      !event.allDay ||
+      !events.some((other) => !other.allDay && sameEvent(event, other)),
+  )
+}
+
+export interface SourceCount {
+  source: string
+  kept: number
+  timed: number
+  priced: number
+  free: number
+}
+
+// Logged on every run, so it's easy to see what each source actually gives
+export function countBySource(events: Event[]): SourceCount[] {
+  const counts = new Map<string, SourceCount>()
+  for (const event of events) {
+    const count = counts.get(event.source) ?? {
+      source: event.source,
+      kept: 0,
+      timed: 0,
+      priced: 0,
+      free: 0,
+    }
+    count.kept += 1
+    if (!event.allDay) count.timed += 1
+    if (event.priceFrom !== undefined) count.priced += 1
+    if (event.price === 'free') count.free += 1
+    counts.set(event.source, count)
+  }
+  return [...counts.values()]
 }

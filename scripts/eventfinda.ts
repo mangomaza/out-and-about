@@ -1,0 +1,316 @@
+import { distanceKm } from '../src/distance.ts'
+import type { Event, Price } from '../src/event.ts'
+import {
+  DAY_MS,
+  addDays,
+  perthMidnight,
+  startOfPerthDay,
+  toPerthIso,
+} from '../src/perth-time.ts'
+import { type EventSource, type Fetcher, WINDOW_DAYS } from './events.ts'
+import { PERTH_BBOX } from './places.ts'
+
+// Eventfinda's API, on the free account I applied for, with HTTP basic auth (ADR-014)
+export const EVENTS_URL = 'https://api.eventfinda.com.au/v2/events.json'
+// Their terms want a "Powered by Eventfinda" link on the page and each listing linking back to theirs
+export const CREDIT = 'Powered by Eventfinda'
+const LISTING_BASE = 'https://www.eventfinda.com.au/'
+const PERTH = 'Australia/Perth'
+
+// 20 is the most a page can have (more and they send 10), and they ask for one request a second
+const ROWS = 20
+const PAUSE_MS = 1100
+// Hundreds more events than Perth has in 10 days, so this only stops a loop that never ends
+const MOST_PAGES = 30
+const REQUEST_TIMEOUT_MS = 20_000
+// The whole lot has to finish well inside the deploy job's 10 minutes
+const TOTAL_TIMEOUT_MS = 120_000
+// A run with no sessions longer than this is an exhibition or a season, and the times would be a guess
+const LONGEST_RUN_MS = 7 * DAY_MS
+
+// The middle of the app's box, and a radius that reaches its corners. Anything outside the box
+// gets dropped afterwards.
+const CENTRE = {
+  lat: (PERTH_BBOX.north + PERTH_BBOX.south) / 2,
+  lon: (PERTH_BBOX.east + PERTH_BBOX.west) / 2,
+}
+const RADIUS_KM = Math.ceil(
+  distanceKm(CENTRE, { lat: PERTH_BBOX.north, lon: PERTH_BBOX.east }),
+)
+
+// Only what the events need, so each page stays small
+const FIELDS = [
+  'event:(id,url,url_slug,name,datetime_start,datetime_end,timezone,location_summary,is_free,is_cancelled,point,location,sessions,ticket_types)',
+  'location:(name,point)',
+  'session:(datetime_start,datetime_end,timezone,is_cancelled,is_for_tickets_only)',
+  'ticket_type:(price,is_addon)',
+].join(',')
+
+// The free account gives "a restricted set of event information", so every field might be missing
+// and a flag might come as true, 1 or "1"
+type Flag = boolean | number | string | null | undefined
+
+interface ApiPoint {
+  lat?: number | string | null
+  lng?: number | string | null
+}
+
+export interface ApiSession {
+  datetime_start?: string | null
+  datetime_end?: string | null
+  timezone?: string | null
+  is_cancelled?: Flag
+  is_for_tickets_only?: Flag
+}
+
+export interface ApiTicketType {
+  price?: number | string | null
+  is_addon?: Flag
+}
+
+// A collection comes as { "@attributes": { count }, sessions: [...] }, the same as their XML
+export interface ApiEvent {
+  id?: number | string
+  url?: string | null
+  url_slug?: string | null
+  name?: string | null
+  // Local time at the event, like 2026-12-11 19:00:00
+  datetime_start?: string | null
+  datetime_end?: string | null
+  timezone?: string | null
+  location_summary?: string | null
+  is_free?: Flag
+  is_cancelled?: Flag
+  point?: ApiPoint | null
+  location?: { name?: string | null; point?: ApiPoint | null } | null
+  sessions?: { sessions?: ApiSession[] | null } | null
+  ticket_types?: { ticket_types?: ApiTicketType[] | null } | null
+}
+
+interface ApiPage {
+  '@attributes'?: { count?: number | string }
+  events?: ApiEvent[] | null
+}
+
+const isTrue = (flag: Flag) =>
+  flag === true || flag === 1 || flag === '1' || flag === 'true'
+
+// Number(null) and Number('') are both 0, which would make a missing price look free
+function toNumber(value: number | string | null | undefined): number {
+  if (typeof value === 'number') return value
+  if (typeof value === 'string' && value.trim() !== '') return Number(value)
+  return Number.NaN
+}
+
+// The free flag is the lister saying so. Otherwise it's paid from the cheapest real ticket, and
+// with neither it's not sure, even when the only tickets are $0, since those can be a free tier
+// hiding the prices.
+export function priceOf(event: ApiEvent): { price: Price; priceFrom?: number } {
+  if (isTrue(event.is_free)) return { price: 'free' }
+  const paid = (event.ticket_types?.ticket_types ?? [])
+    .filter((ticket) => !isTrue(ticket.is_addon))
+    .map((ticket) => toNumber(ticket.price))
+    .filter((price) => price > 0)
+  return paid.length > 0
+    ? { price: 'paid', priceFrom: Math.min(...paid) }
+    : { price: 'unknown' }
+}
+
+const LOCAL_TIME = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/
+
+// "2026-12-11 19:00:00" in Perth. Perth has no daylight saving, so it's midnight plus the clock.
+function perthLocal(text: string | null | undefined): Date | undefined {
+  const match = LOCAL_TIME.exec(text?.trim() ?? '')
+  if (!match) return undefined
+  const [year, month, day, hour, minute, second] = match
+    .slice(1)
+    .map((part) => (part === undefined ? 0 : Number(part)))
+  // Their way of saying there's no date is 0000-00-00
+  if (year < 2000 || month < 1 || day < 1) return undefined
+  const sinceMidnight = ((hour * 60 + minute) * 60 + second) * 1000
+  return new Date(perthMidnight(year, month, day).getTime() + sinceMidnight)
+}
+
+interface Run {
+  start: Date
+  end: Date
+}
+
+// With no end, or one before the start, it counts as on until midnight
+function runOf(
+  startText: string | null | undefined,
+  endText: string | null | undefined,
+): Run | undefined {
+  const start = perthLocal(startText)
+  if (!start) return undefined
+  const end = perthLocal(endText)
+  return {
+    start,
+    end: end && end > start ? end : addDays(startOfPerthDay(start), 1),
+  }
+}
+
+// Each session is its own run, leaving out cancelled ones and the ones that only exist to sell a
+// pass. With no sessions at all, the event's own start and end are the run.
+function runsOf(event: ApiEvent): Run[] {
+  const sessions = event.sessions?.sessions ?? []
+  const runs =
+    sessions.length > 0
+      ? sessions
+          .filter(
+            (session) =>
+              !isTrue(session.is_cancelled) &&
+              !isTrue(session.is_for_tickets_only) &&
+              (session.timezone ?? PERTH) === PERTH,
+          )
+          .map((session) => runOf(session.datetime_start, session.datetime_end))
+      : [runOf(event.datetime_start, event.datetime_end)]
+  return runs.filter(
+    (run): run is Run =>
+      run !== undefined &&
+      run.end.getTime() - run.start.getTime() <= LONGEST_RUN_MS,
+  )
+}
+
+const round = (value: number) => Math.round(value * 1e5) / 1e5
+
+function positionOf(event: ApiEvent): { lat: number; lon: number } | undefined {
+  const point = event.point ?? event.location?.point
+  const lat = toNumber(point?.lat)
+  const lon = toNumber(point?.lng)
+  const inBox =
+    lat >= PERTH_BBOX.south &&
+    lat <= PERTH_BBOX.north &&
+    lon >= PERTH_BBOX.west &&
+    lon <= PERTH_BBOX.east
+  return inBox ? { lat: round(lat), lon: round(lon) } : undefined
+}
+
+function listingUrl(event: ApiEvent): string | undefined {
+  if (event.url?.trim()) return event.url.trim()
+  return event.url_slug?.trim()
+    ? LISTING_BASE + event.url_slug.trim()
+    : undefined
+}
+
+// "Rydges Fortitude Valley, Bowen Hills, Queensland" starts with the venue
+function venueOf(event: ApiEvent): string {
+  return (
+    event.location?.name?.trim() ||
+    event.location_summary?.split(',')[0].trim() ||
+    'Perth'
+  )
+}
+
+// One event per session. Anything with no link back, nowhere in the box to pin or no time it can
+// be trusted on gets left out.
+export function toEvents(listed: ApiEvent[]): Event[] {
+  return listed.flatMap((event) => {
+    const name = event.name?.trim()
+    const url = listingUrl(event)
+    const position = positionOf(event)
+    if (!name || !url || !position || isTrue(event.is_cancelled)) return []
+    const price = priceOf(event)
+    return runsOf(event).map(({ start, end }) => ({
+      id: `eventfinda:${event.id}:${toPerthIso(start).slice(0, 16)}`,
+      kind: 'event' as const,
+      name,
+      start: toPerthIso(start),
+      end: toPerthIso(end),
+      allDay: false,
+      venue: venueOf(event),
+      ...position,
+      ...price,
+      url,
+      source: 'eventfinda',
+      credit: CREDIT,
+    }))
+  })
+}
+
+export interface Credentials {
+  username: string
+  password: string
+}
+
+// Both come from Actions secrets. A secret that isn't set reaches the step as an empty string, so
+// empty counts as missing.
+export function credentialsFrom(
+  env: Record<string, string | undefined>,
+): Credentials | undefined {
+  const username = env.EVENTFINDA_USERNAME?.trim()
+  const password = env.EVENTFINDA_PASSWORD
+  return username && password ? { username, password } : undefined
+}
+
+// Their dates go in as UTC, like 2026-12-05 16:00:00
+const utcText = (at: Date) => at.toISOString().slice(0, 19).replace('T', ' ')
+
+function pageUrl(now: Date, page: number): string {
+  const query = new URLSearchParams({
+    point: `${CENTRE.lat},${CENTRE.lon}`,
+    radius: String(RADIUS_KM),
+    start_date: utcText(startOfPerthDay(now)),
+    end_date: utcText(addDays(now, WINDOW_DAYS)),
+    order: 'date',
+    rows: String(ROWS),
+    offset: String(page * ROWS),
+    fields: FIELDS,
+  })
+  return `${EVENTS_URL}?${query}`
+}
+
+// What the free account actually sends, so the first real run says what's worth building on
+function describeListing(listed: ApiEvent[]): string {
+  const count = (test: (event: ApiEvent) => boolean) =>
+    listed.filter(test).length
+  return [
+    `Eventfinda listed ${listed.length} events`,
+    `${count((event) => Boolean(event.point ?? event.location?.point))} with a point`,
+    `${count((event) => (event.sessions?.sessions?.length ?? 0) > 0)} with sessions`,
+    `${count((event) => (event.ticket_types?.ticket_types?.length ?? 0) > 0)} with ticket types`,
+    `${count((event) => isTrue(event.is_free))} marked free`,
+  ].join(', ')
+}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+export function eventfinda(
+  { username, password }: Credentials,
+  { pauseMs = PAUSE_MS, log = console.log } = {},
+): EventSource {
+  const authorization = `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`
+  return {
+    name: 'Eventfinda',
+    async fetchEvents(fetcher: Fetcher): Promise<Event[]> {
+      const now = new Date()
+      const deadline = AbortSignal.timeout(TOTAL_TIMEOUT_MS)
+      const listed: ApiEvent[] = []
+      for (let page = 0; page < MOST_PAGES; page++) {
+        if (page > 0) await pause(pauseMs)
+        const response = await fetcher(pageUrl(now, page), {
+          headers: {
+            Authorization: authorization,
+            'User-Agent':
+              'out-and-about (https://github.com/mangomaza/out-and-about)',
+          },
+          signal: AbortSignal.any([
+            deadline,
+            AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          ]),
+        })
+        if (!response.ok) {
+          throw new Error(`answered ${response.status} ${response.statusText}`)
+        }
+        const body = (await response.json()) as ApiPage
+        const events = body.events ?? []
+        if (!Array.isArray(events)) throw new Error('sent no events list')
+        listed.push(...events)
+        const total = toNumber(body['@attributes']?.count)
+        if (events.length < ROWS || listed.length >= total) break
+      }
+      log(describeListing(listed))
+      return toEvents(listed)
+    },
+  }
+}

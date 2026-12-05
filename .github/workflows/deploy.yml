@@ -89,9 +89,14 @@ jobs:
           git archive FETCH_HEAD | tar -x -C data
 
       - run: npm run build-places
-      # Straight into the site and never committed. A source that's down ships no events and
-      # leaves a warning on the run instead of failing the deploy (ADR-014).
+      # Straight into the site and never committed. A source that's down or turns the login away
+      # ships no events and leaves a warning on the run instead of failing the deploy (ADR-014).
+      # Eventfinda's login only comes from the repo's secrets, and until they're added both are
+      # empty and it gets skipped.
       - run: npm run fetch-events
+        env:
+          EVENTFINDA_USERNAME: ${{ secrets.EVENTFINDA_USERNAME }}
+          EVENTFINDA_PASSWORD: ${{ secrets.EVENTFINDA_PASSWORD }}
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
