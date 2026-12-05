@@ -1,0 +1,107 @@
+# Design
+
+Out and About looks like a field guide: warm paper, forest green, place names set like a park sign, and a small drawn scene for each kind of place. It's one screen on a phone, mostly opened in the evening, so it follows the phone into dark mode, which reads as the same field guide after sunset. The code side of the app is in [docs/design.md](docs/design.md). This file is how it looks, and the CSS in `src/index.css` uses these names, never raw values.
+
+## Colour
+
+Every pair of text and background passes 4.5:1 in both modes, pressed cards included. The lowest is lookout orange on a pressed card in light mode, at 4.91:1, and on plain paper it's 5.27:1.
+
+| Token               | Light     | Dark      | Role                                                      |
+| ------------------- | --------- | --------- | --------------------------------------------------------- |
+| `--paper`           | `#f6f4ee` | `#131915` | Page background, text on primary, and the theme colour    |
+| `--card`            | `#fffdf8` | `#1b231e` | Pick cards and the problem card                           |
+| `--card-pressed`    | `#f0ece2` | `#26302a` | A card or outlined button while it's pressed              |
+| `--ink`             | `#1f2a24` | `#e7ebe4` | Text                                                      |
+| `--muted`           | `#5b665f` | `#a6b0a9` | Details, the Apple Maps link, status messages, the footer |
+| `--line`            | `#e2ddd0` | `#2c3730` | Card borders and the spinner's track                      |
+| `--primary`         | `#2f6b4f` | `#86c9a5` | Shuffle, the Walk/Drive switch, links and focus rings     |
+| `--primary-pressed` | `#25573f` | `#6fb38e` | Shuffle and the chosen side of a switch while pressed     |
+| `--kind-park`       | `#3b6a2c` | `#a3cf88` | Park label                                                |
+| `--kind-walk`       | `#875812` | `#dfb15c` | Walking trail label                                       |
+| `--kind-lookout`    | `#ad4420` | `#f0946c` | Lookout label                                             |
+| `--kind-beach`      | `#1d5d84` | `#80bfe4` | Beach label                                               |
+| `--kind-food`       | `#8a4b2a` | `#e3a27f` | Café, ice cream and bar labels                            |
+| `--kind-culture`    | `#6b4a8a` | `#c3a6e3` | Museum and gallery labels                                 |
+| `--kind-event`      | `#2f6b4f` | `#86c9a5` | Event labels (the same as `--primary`)                    |
+
+A card gets `data-kind` with its kind, and the CSS turns that into `--kind`, which the label uses. There's no separate success, warning or error colour. The only problems the app shows are a missing location or a failed download, and those read better as a plain sentence with a Try again button than as a red box.
+
+The scenes have their own small palette, so they could be traced to it exactly. These are class names inside the SVG files (`class="leaf"`), not CSS variables, since a page's variables can't reach into an image.
+
+| Name    | Light     | Dark      | Used for                     |
+| ------- | --------- | --------- | ---------------------------- |
+| `sky`   | `#f3e6c8` | `#22302a` | Sky                          |
+| `sun`   | `#e9a15c` | `#e8a868` | Sun, sunset glow             |
+| `leaf`  | `#3b6a2c` | `#5f8f4c` | Trees and bush               |
+| `grass` | `#8fae5a` | `#3f5f35` | Lawns and low scrub          |
+| `earth` | `#b98340` | `#8f6a36` | Paths, banksia cones, trunks |
+| `water` | `#3f7ea6` | `#355f7c` | Ocean, river                 |
+| `sand`  | `#ead3a2` | `#6d5e43` | Sand, dunes                  |
+| `ink`   | `#1f2a24` | `#0d120f` | Outlines and shadow shapes   |
+
+## Typography
+
+Two families. Place names and the app's name use **Young Serif**, a sturdy Clarendon-style serif that looks like a park sign. It's one weight, a Latin subset from Google Fonts in `src/fonts/` with its SIL Open Font Licence next to it. `src/index.css` points at it with `font-display: swap`, so Vite gives it a hashed name, the service worker keeps it, and nothing asks Google for it. Everything else is the phone's own font (`system-ui`, so SF Pro on an iPhone), which needs no download and matches the keyboard and the share sheet.
+
+| Token          | Size / line height | Family and weight                    | Used for                       |
+| -------------- | ------------------ | ------------------------------------ | ------------------------------ |
+| `--text-name`  | 28 / 1.15          | Young Serif                          | "Out and About"                |
+| `--text-pick`  | 20 / 1.25          | Young Serif                          | Place names                    |
+| `--text-body`  | 17 / 1.5           | system-ui 400                        | Details, status messages       |
+| `--text-ui`    | 17 / 1             | system-ui 600                        | Shuffle, Walk/Drive, Try again |
+| `--text-small` | 15 / 1.4           | system-ui 500                        | Apple Maps link                |
+| `--text-label` | 13 / 1.2           | system-ui 700, caps, 0.06em tracking | Kind labels (PARK, BEACH)      |
+| `--text-foot`  | 13 / 1.5           | system-ui 400                        | Footer credit                  |
+
+Each token is a whole `font` shorthand, so a rule just says `font: var(--text-pick)`. 17 px is iOS's own body size, so nothing reads smaller than the rest of the phone.
+
+## Spacing and shape
+
+Spacing steps by 4: `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24, `--space-6` 32, `--space-7` 48. The page is `--page` (32rem) wide at most with `--gutter` (20 px) sides, plus the notch and home bar insets. Buttons and the Apple Maps link are at least `--tap` (44 px) tall.
+
+Radius is `--radius-s` 8 px for small things like the Apple Maps link's focus ring, `--radius-m` 14 px for cards and buttons, and `--radius-pill` 999 px for the Walk/Drive switch. Cards sit flat on a 1 px `--line` border. The only shadow is `--shadow-float`, `0 6px 20px rgb(0 0 0 / 0.2)`, on Shuffle, because it floats over the list.
+
+## Components
+
+The Now/This weekend and Free only switches, photos and event cards come with the next round of the screen, so they're written here as they'll look.
+
+**Switches.** Walk/Drive is a pill with a 1.5 px `--primary` border and a 2 px gap inside it. The chosen side fills with `--primary` as a smaller pill and its text turns `--paper`. Each side is 44 px tall. Now/This weekend comes next in the same style, and Free only as a chip, outlined when off and filled with a check when on. They wrap onto a second row on a narrow phone.
+
+**Pick card.** A link to Google Maps that holds the picture, the kind label in its kind colour, the place name in the serif and the detail line in `--muted`. The picture is a 2:1 strip across the top with `object-fit: cover`. It's the place's own photo when it has a good openly licensed one, and the drawn scene for its kind otherwise. The scene is decorative (`alt=""`), since the kind label already says what it is. The Apple Maps link sits on the detail's row as a quiet `--muted` link, and the card is a grid whose link shares its columns through subgrid, so a long detail wraps before it reaches Apple Maps. A photo gets a one-line credit under the detail ("Photo: J Smith, CC BY-SA 4.0", linking to its Commons page), in a row of its own outside the card's link. Opening times go at the end of the detail line ("open till 10 pm"), and an event's label carries its price ("EVENT · FREE", "EVENT · FROM $25").
+
+**Shuffle.** Filled `--primary` with `--paper` text, 48 px tall, fixed to the bottom of the screen with `--shadow-float`.
+
+**Status.** "Finding where you are..." sits in the middle in `--muted` under a small spinner, a `--line` ring with a `--primary` arc. With reduced motion turned on, the spinner stays still. "Nothing within 2 km" and the like are the same text without the spinner.
+
+**Problem.** A `--card` box with the sentence and a Try again button, outlined in `--primary` and transparent inside.
+
+**Links.** `--primary`, underlined. The Apple Maps link is the one exception, in `--muted`, so it doesn't compete with the card.
+
+**Focus.** Every link and button gets a 2 px `--primary` outline, 2 px out, on `:focus-visible`. A card's ring goes round the whole card.
+
+**Pressed.** A phone has no hover, so a card or outlined button shows `--card-pressed` while it's pressed and its picture darkens a touch, and a filled one shows `--primary-pressed`. In light mode that's darker, and in dark mode a pressed card goes a little lighter, the way iOS lists do after dark. iOS's own grey tap flash is turned off so the two don't fight.
+
+## Imagery
+
+Each card's picture is a real photo when the place has a good openly licensed one on Wikimedia Commons (ADR-011), and one of ten drawn scenes otherwise, one per kind. The scenes are flat, limited-palette drawings like a field guide plate or a linocut, and they look like Perth.
+
+| Kind      | Scene                                        |
+| --------- | -------------------------------------------- |
+| `park`    | A big Moreton Bay fig over a lawn            |
+| `walk`    | A sandy path through banksia and grass trees |
+| `lookout` | The river and the city from a hill           |
+| `beach`   | Norfolk pines and the Indian Ocean at sunset |
+| `cafe`    | A corner café with a striped awning          |
+| `dessert` | An ice cream cone on the beach promenade     |
+| `museum`  | A sandstone heritage building                |
+| `gallery` | Three paintings and a bench                  |
+| `bar`     | An old corner pub with a verandah            |
+| `event`   | An evening market under festoon lights       |
+
+They started as ChatGPT images, then got traced to the eight scene colours and cleaned up by hand: the paper border cropped off, and the river's sandbar and the middle market stall moved from `sky` to `sand` so they stay light after dark. The README says so.
+
+Each scene ships as two SVG files in `src/scenes/`, `park.svg` and `park-dark.svg`, with the same shapes and a `<style>` holding one palette or the other. `src/Scene.tsx` imports them, so Vite gives them hashed names and the service worker keeps them, and shows them with `<picture>`, whose dark `<source>` has `media="(prefers-color-scheme: dark)"`. One file with a dark media query inside would be half the bytes, but Safari doesn't reliably apply it to an SVG shown with `<img>` (ADR-015). Each file is under 8 KB gzipped, and all twenty come to about 80 KB, of which a phone only shows the ten for its mode.
+
+The app icon is drawn from the same palette and style: a Norfolk Island pine against a low sun, on cream with a green hill. It's `public/favicon.svg`, plus 180, 192 and 512 px PNGs and a 512 px maskable PNG with the pine and sun pulled in a little, all on a solid square, since iOS turns transparent corners black. The PNGs were rendered once from the SVG with resvg (`uv run --with resvg-py`) and committed.
+
+There are no emoji, no gradients and no icon font.
