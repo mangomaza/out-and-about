@@ -6,7 +6,15 @@ const KIND_LABELS: Record<Kind, string> = {
   lookout: 'Lookout',
   beach: 'Beach',
   walk: 'Walking trail',
+  cafe: 'Café',
+  dessert: 'Ice cream',
+  bar: 'Bar',
+  museum: 'Museum',
+  gallery: 'Gallery',
+  event: 'Event',
 }
+
+export const kindLabel = (kind: Kind) => KIND_LABELS[kind]
 
 // A rough time from the straight-line distance, since real travel times need a routing API (ADR-006).
 // Roads and paths wind, hence the 1.3.
@@ -25,17 +33,37 @@ function describeDistance(km: number): string {
 
 const HERE_KM = 0.05
 
-export function describePick(kind: Kind, km: number, mode: Mode): string {
-  if (km < HERE_KM) return `${KIND_LABELS[kind]} · here`
-  const minutes = minutesAway(km, mode)
-  return `${KIND_LABELS[kind]} · ${describeDistance(km)} · ~${minutes} min ${mode}`
+// "0.4 km · ~5 min walk · open till 10 pm", without the kind, which the screen shows on its own
+export function describePick(km: number, mode: Mode, opening?: string): string {
+  const distance =
+    km < HERE_KM
+      ? 'here'
+      : `${describeDistance(km)} · ~${minutesAway(km, mode)} min ${mode}`
+  return opening ? `${distance} · ${opening}` : distance
 }
 
-// Both links carry the place's position, never mine (ADR-007)
-export function googleMapsUrl({ lat, lon }: Place): string {
-  return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`
+// "Cottesloe Beach, Cottesloe, Western Australia", spelt out since "WA" alone can find Washington
+// state. An unnamed beach's name is made up from the suburb, so a search could land anywhere, and a
+// place with no suburb has nothing to narrow it down (ADR-007).
+function searchText({ name, suburb, unnamed }: Place): string | undefined {
+  return unnamed || !suburb
+    ? undefined
+    : `${name}, ${suburb}, Western Australia`
 }
 
-export function appleMapsUrl({ lat, lon, name }: Place): string {
-  return `https://maps.apple.com/?ll=${lat},${lon}&q=${encodeURIComponent(name)}`
+// Both links carry the place, never my position (ADR-007)
+export function googleMapsUrl(place: Place): string {
+  const text = searchText(place)
+  const query = text ? encodeURIComponent(text) : `${place.lat},${place.lon}`
+  return `https://www.google.com/maps/search/?api=1&query=${query}`
+}
+
+// Apple's unified Maps URLs, from iOS 18.4. The search centres on the place, since without a
+// centre it searches around wherever the phone is.
+export function appleMapsUrl(place: Place): string {
+  const text = searchText(place)
+  const at = `${place.lat},${place.lon}`
+  return text
+    ? `https://maps.apple.com/search?query=${encodeURIComponent(text)}&center=${at}`
+    : `https://maps.apple.com/place?coordinate=${at}&name=${encodeURIComponent(place.name)}`
 }
