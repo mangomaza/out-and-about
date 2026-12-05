@@ -21,7 +21,8 @@ jobs:
     # A code change doesn't need fresh data, only the weekly run and a manual run pull it
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Room for two Overpass servers at 4 minutes each (ADR-009)
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

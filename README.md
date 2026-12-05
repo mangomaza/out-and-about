@@ -29,7 +29,7 @@ npm run dev
 
 CI runs `npm run lint`, `npm run format:check`, `npm test` and `npm run build`.
 
-Please go easy on Overpass. It's a free shared service, so pull the data once and keep the file instead of running the script over and over.
+Please go easy on Overpass. It's a free shared service, so pull the data once and keep the file instead of running the script over and over. If the main server's down, the script asks a second public one instead, once (ADR-009).
 
 ## Data and licence
 
