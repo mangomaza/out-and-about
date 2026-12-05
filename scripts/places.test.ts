@@ -251,6 +251,29 @@ describe('shippedPlaces', () => {
     ).toEqual([{ ...first, name: 'Sorrento Beach' }])
   })
 
+  it('keeps the big piece when a small one with the same name comes first', () => {
+    const tiny: Point[] = [
+      [-31.9, 115.8],
+      [-31.9, 115.801],
+      [-31.901, 115.801],
+      [-31.901, 115.8],
+      [-31.9, 115.8],
+    ]
+    const small = {
+      ...place('way/8', 'park', -31.9, 115.8),
+      name: 'Lake Park',
+      outline: [tiny],
+    }
+    const big = {
+      ...place('way/9', 'park', -31.905, 115.805),
+      name: 'Lake Park',
+      outline: [square],
+    }
+    expect(shippedPlaces([small, big])).toEqual([
+      { ...place('way/9', 'park', -31.905, 115.805), name: 'Lake Park' },
+    ])
+  })
+
   it('leaves the park outlines behind', () => {
     const park = { ...place('way/2', 'park', -31.9, 115.8), outline: [square] }
     expect(shippedPlaces([park])).toEqual([
@@ -273,9 +296,70 @@ describe('mergeDoubles', () => {
     expect(mergeDoubles([first, beach('way/2', -31.8227)])).toEqual([first])
   })
 
-  it('keeps same-name places that are about a kilometre apart', () => {
-    const places = [beach('way/1', -31.82), beach('way/2', -31.829)]
+  it('joins same-name places up to 2 km apart', () => {
+    const first = beach('way/1', -31.82)
+    expect(mergeDoubles([first, beach('way/2', -31.835)])).toEqual([first])
+  })
+
+  it('keeps same-name places that are 3 km apart', () => {
+    const places = [beach('way/1', -31.82), beach('way/2', -31.847)]
     expect(mergeDoubles(places)).toEqual(places)
+  })
+
+  it('joins a park split into pieces that chain together', () => {
+    // Each piece is 1.5 km from the next, so the two ends are 3 km apart
+    const [west, middle, east] = [-31.82, -31.8335, -31.847].map(
+      (lat, index) => ({
+        ...beach(`way/${index + 1}`, lat),
+        kind: 'park' as const,
+      }),
+    )
+    expect(mergeDoubles([west, east, middle])).toEqual([west])
+  })
+
+  it('keeps the first by id when a later piece joins two groups', () => {
+    // way/4 sits between way/1 and way/2, which are 3 km apart, and way/3 only touches way/1
+    const [first, second, third, fourth] = [
+      -31.82, -31.847, -31.8065, -31.8335,
+    ].map((lat, index) => ({
+      ...beach(`way/${index + 1}`, lat),
+      kind: 'park' as const,
+    }))
+    expect(mergeDoubles([first, second, third, fourth])).toEqual([first])
+  })
+
+  it('joins pieces whose outlines touch even when their middles are far apart', () => {
+    // Two 3 km strips end to end, like a long foreshore park
+    const strip = (id: string, north: number): Place => ({
+      ...beach(id, north - 0.0135),
+      kind: 'park',
+      outline: [
+        [
+          [north, 115.75],
+          [north, 115.751],
+          [north - 0.027, 115.751],
+          [north - 0.027, 115.75],
+          [north, 115.75],
+        ],
+      ],
+    })
+    const first = strip('way/1', -31.82)
+    expect(mergeDoubles([first, strip('way/2', -31.847)])).toEqual([first])
+  })
+
+  it('keeps the park when a nature reserve has the same name', () => {
+    const reserve: Place = {
+      ...beach('way/1', -31.95),
+      name: 'Bold Park',
+      kind: 'walk',
+      outline: [square],
+    }
+    const park: Place = {
+      ...beach('way/2', -31.951),
+      name: 'Bold Park',
+      kind: 'park',
+    }
+    expect(mergeDoubles([reserve, park])).toEqual([park])
   })
 
   it('keeps a park and a lookout that share a name and a spot', () => {

@@ -164,22 +164,58 @@ const isInPerth = ({ lat, lon }: Place) =>
   lon >= PERTH_BBOX.west &&
   lon <= PERTH_BBOX.east
 
-const DOUBLES_KM = 0.5
+const SAME_PLACE_KM = 2
+const TOUCHING_KM = 0.05
 
-// OpenStreetMap often has the same place twice (Sorrento Beach three times), so a later place
-// goes if a kept one has its kind and name and sits within 500 m
-export function mergeDoubles(places: Place[]): Place[] {
-  const kept: Place[] = []
-  for (const place of places) {
-    const isDouble = kept.some(
-      (other) =>
-        other.kind === place.kind &&
-        other.name === place.name &&
-        distanceKm(other, place) <= DOUBLES_KM,
-    )
-    if (!isDouble) kept.push(place)
+const isReserve = (place: Place) =>
+  place.kind === 'walk' && place.outline !== undefined
+
+// A park and a nature reserve with the same name are usually the same ground (Bold Park)
+const isSameSort = (a: Place, b: Place) =>
+  a.kind === b.kind ||
+  (a.kind === 'park' && isReserve(b)) ||
+  (b.kind === 'park' && isReserve(a))
+
+// The closest pair of outline corners, which is close enough for pieces that share an edge
+function outlineGapKm(a: Place, b: Place): number {
+  let gap = Infinity
+  for (const [lat, lon] of a.outline?.flat() ?? []) {
+    for (const [otherLat, otherLon] of b.outline?.flat() ?? []) {
+      gap = Math.min(
+        gap,
+        distanceKm({ lat, lon }, { lat: otherLat, lon: otherLon }),
+      )
+    }
   }
-  return kept
+  return gap
+}
+
+const isSamePlace = (a: Place, b: Place) =>
+  a.name === b.name &&
+  isSameSort(a, b) &&
+  (distanceKm(a, b) <= SAME_PLACE_KM || outlineGapKm(a, b) <= TOUCHING_KM)
+
+// OpenStreetMap often has one place several times (Sorrento Beach three times) or splits a big
+// park into pieces (Whiteman Park in three), so same-name places that chain together become one.
+// The park stays if there is one, and otherwise the first by id.
+export function mergeDoubles(places: Place[]): Place[] {
+  let groups: Place[][] = []
+  for (const place of places) {
+    const joined = groups.filter((group) =>
+      group.some((other) => isSamePlace(other, place)),
+    )
+    groups = [
+      ...groups.filter((group) => !joined.includes(group)),
+      [...joined.flat(), place],
+    ]
+  }
+  const keepers = new Set(
+    groups.map((group) => {
+      const inIdOrder = places.filter((place) => group.includes(place))
+      return inIdOrder.find((place) => place.kind === 'park') ?? inIdOrder[0]
+    }),
+  )
+  return places.filter((place) => keepers.has(place))
 }
 
 // Parks always get it, and so do nature reserves, which come in as walks with an outline
