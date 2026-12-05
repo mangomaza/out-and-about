@@ -1,6 +1,8 @@
 import type { OverpassElement } from './places.ts'
 
-// The main public instance first, then VK Maps' one, which the OSM wiki lists too (ADR-009)
+// The main public instance first, then VK Maps' one, which the OSM wiki lists too (ADR-009).
+// The pull job's timeout in deploy.yml has to fit servers x 2 goes x 4 minutes, plus the 2 minute
+// pause, so adding a server means raising it.
 export const OVERPASS_URLS = [
   'https://overpass-api.de/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',

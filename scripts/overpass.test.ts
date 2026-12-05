@@ -14,7 +14,6 @@ const answers =
 const ok = () => new Response(JSON.stringify({ elements: [element] }))
 const busy = () =>
   new Response('busy', { status: 502, statusText: 'Bad Gateway' })
-const noPause = async () => undefined
 
 describe('fetchFromAny', () => {
   beforeEach(() => {
@@ -79,9 +78,14 @@ describe('fetchFromAny', () => {
         ? busy()
         : new Response(JSON.stringify({ remark: 'out of memory' }))
     }
+    const pauses: number[] = []
+    const pause = async (ms: number) => {
+      pauses.push(ms)
+    }
     await expect(
-      fetchFromAny('query', ['a', 'b'], fetcher, noPause),
+      fetchFromAny('query', ['a', 'b'], fetcher, pause),
     ).rejects.toThrow(/a: .*502.*\n.*b: .*out of memory/s)
     expect(calls).toBe(4)
+    expect(pauses).toEqual([120_000])
   })
 })
