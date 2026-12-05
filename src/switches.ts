@@ -5,6 +5,12 @@ import {
   minutesLeftOpen,
   perthWeekMinute,
 } from './hours.ts'
+import type { Event } from './event.ts'
+import {
+  isFree as isFreeEvent,
+  isOnNowOrLaterToday,
+  isOnThisWeekend,
+} from './event-filters.ts'
 import { GROUP_OF, type Place } from './place.ts'
 
 export type When = 'now' | 'weekend'
@@ -39,6 +45,18 @@ export function placesFor(
   const at = perthWeekMinute(now)
   return places.filter(
     (place) => isOn(place, when, at) && (!freeOnly || isFree(place)),
+  )
+}
+
+// Now is on now or later today, and This weekend is on at some point of it that's still to come
+export function eventsFor(
+  events: Event[],
+  { when, freeOnly }: Switches,
+  now: Date,
+): Event[] {
+  const isOn = when === 'now' ? isOnNowOrLaterToday : isOnThisWeekend
+  return events.filter(
+    (event) => isOn(event, now) && (!freeOnly || isFreeEvent(event)),
   )
 }
 
