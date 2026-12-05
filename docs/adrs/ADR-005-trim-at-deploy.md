@@ -12,12 +12,14 @@ The first pull also had three walks that aren't Perth walks at all. Overpass put
 
 ## Decision
 
-The data branch keeps the raw pull, and `scripts/build-places.ts` trims it in the deploy, just before `vite build`. It drops walks whose position falls outside the Perth box, it'll drop the parks that fail the park filter once that's written, and it strips the outlines. The deploy copies the data branch's file to `data/places.json` and the trimmed one goes to `public/places.json`. Locally it's the same two files, with `npm run fetch-places` and then `npm run build-places`.
+The data branch keeps the raw pull, and `scripts/build-places.ts` trims it in the deploy, just before `vite build`. It drops walks whose position falls outside the Perth box, then the parks and nature reserves that fail the size filter (ADR-003). Then it merges doubles, since OpenStreetMap often has the same place more than once (Sorrento Beach three times) or splits a big park into pieces (Whiteman Park in three). Places with the same name and kind, or a park and a nature reserve with the same name, become one when their middles are within 2 km or their outlines come within 50 m, chained, so A next to B and B next to C is one place. The park stays if there is one, and otherwise the first by id. Last of all it strips the outlines. The deploy copies the data branch's file to `data/places.json` and the trimmed one goes to `public/places.json`. Locally it's the same two files, with `npm run fetch-places` and then `npm run build-places`.
 
 ## Consequences
 
 Retuning the park threshold or adding a rule only needs a redeploy, not another hit on Overpass, and the weekly diffs on the data branch still show every place and outline. The shipped file is 52 KB gzipped before the park filter, down from 290 KB. The cost is one more script and one more step to remember when running it locally.
 
 Filtering in `fetch-places.ts` before it writes was the other option. It's one script fewer, but every threshold change would need a fresh pull, and the outlines would be gone from the history ADR-002 kept the branch for.
+
+For doubles I started with 500 m between middles, but long parks in pieces got through that, like both ends of Bannister Creek 837 m apart, and some Walk rounds showed the same name twice. On the 2 Dec pull, 2 km or touching outlines leaves no same-name pairs within 5 km, and all 15 extra merges were one place in pieces. Two different parks with the same name within 2 km would now become one, but after the size filter there aren't any.
 
 For the walks I also looked at dropping anything outside the box, but three Quinns Rocks parks sit about 10 m past its west edge. A list of relation ids would work too, but every odd route after this would need its own entry. None of the "Marine" and "Sealife" trails turned out to be snorkel trails. They all run along footways and boardwalks, so they stay.

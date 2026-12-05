@@ -1,3 +1,4 @@
+import { distanceKm } from '../src/distance.ts'
 import type { Kind, Place, Point } from '../src/place.ts'
 import { isGoodPark } from './park-filter.ts'
 
@@ -34,9 +35,12 @@ export interface OverpassElement {
 
 export function buildQuery(bbox: typeof PERTH_BBOX): string {
   const box = `${bbox.south},${bbox.west},${bbox.north},${bbox.east}`
-  // Parks come out with their full outline for the park filter, everything else just needs a point
+  // Parks and nature reserves come out with their full outline for the size filter,
+  // everything else just needs a point
   return `[out:json][timeout:180][bbox:${box}];
-(way[leisure=park][name];relation[leisure=park][name];);
+(way[leisure=park][name];relation[leisure=park][name];
+way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];
+way[tourism=zoo];relation[tourism=zoo];);
 out geom;
 (node[tourism=viewpoint][name];
 node[natural=beach][name];way[natural=beach][name];relation[natural=beach][name];
@@ -46,6 +50,8 @@ out center;`
 
 function kindOf(tags: Record<string, string>): Kind | undefined {
   if (tags.leisure === 'park') return 'park'
+  // Bushland reserves like Bold Park are where people go for a walk (ADR-003)
+  if (tags.leisure === 'nature_reserve') return 'walk'
   if (tags.tourism === 'viewpoint') return 'lookout'
   if (tags.natural === 'beach') return 'beach'
   if (['hiking', 'foot', 'walking'].includes(tags.route ?? '')) return 'walk'
@@ -117,14 +123,38 @@ export function toPlace(element: OverpassElement): Place | undefined {
   }
   if (tags.wikipedia) place.wikipedia = tags.wikipedia
   if (tags.wikidata) place.wikidata = tags.wikidata
-  if (kind === 'park') place.outline = outlineOf(element)
+  if (tags.leisure === 'park' || tags.leisure === 'nature_reserve') {
+    place.outline = outlineOf(element)
+  }
   return place
 }
 
+// Ray casting: a point is inside if a line out from it crosses the ring an odd number of times
+export function isInsideRing([lat, lon]: Point, ring: Point[]): boolean {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [latI, lonI] = ring[i]
+    const [latJ, lonJ] = ring[j]
+    const crosses =
+      latI > lat !== latJ > lat &&
+      lon < ((lonJ - lonI) * (lat - latI)) / (latJ - latI) + lonI
+    if (crosses) inside = !inside
+  }
+  return inside
+}
+
+// Perth Zoo tags its enclosures as viewpoints, and a zoo costs money and shuts at night
 export function toPlaces(elements: OverpassElement[]): Place[] {
+  const zoos = elements
+    .filter((element) => element.tags?.tourism === 'zoo')
+    .flatMap(outlineOf)
+  const isInZoo = ({ lat, lon }: Place) =>
+    zoos.some((ring) => isInsideRing([lat, lon], ring))
+
   return elements
     .map(toPlace)
     .filter((place) => place !== undefined)
+    .filter((place) => place.kind !== 'lookout' || !isInZoo(place))
     .sort((a, b) => a.id.localeCompare(b.id))
 }
 
@@ -134,18 +164,77 @@ const isInPerth = ({ lat, lon }: Place) =>
   lon >= PERTH_BBOX.west &&
   lon <= PERTH_BBOX.east
 
+const SAME_PLACE_KM = 2
+const TOUCHING_KM = 0.05
+
+const isReserve = (place: Place) =>
+  place.kind === 'walk' && place.outline !== undefined
+
+// A park and a nature reserve with the same name are usually the same ground (Bold Park)
+const isSameSort = (a: Place, b: Place) =>
+  a.kind === b.kind ||
+  (a.kind === 'park' && isReserve(b)) ||
+  (b.kind === 'park' && isReserve(a))
+
+// The closest pair of outline corners, which is close enough for pieces that share an edge
+function outlineGapKm(a: Place, b: Place): number {
+  let gap = Infinity
+  for (const [lat, lon] of a.outline?.flat() ?? []) {
+    for (const [otherLat, otherLon] of b.outline?.flat() ?? []) {
+      gap = Math.min(
+        gap,
+        distanceKm({ lat, lon }, { lat: otherLat, lon: otherLon }),
+      )
+    }
+  }
+  return gap
+}
+
+const isSamePlace = (a: Place, b: Place) =>
+  a.name === b.name &&
+  isSameSort(a, b) &&
+  (distanceKm(a, b) <= SAME_PLACE_KM || outlineGapKm(a, b) <= TOUCHING_KM)
+
+// OpenStreetMap often has one place several times (Sorrento Beach three times) or splits a big
+// park into pieces (Whiteman Park in three), so same-name places that chain together become one.
+// The park stays if there is one, and otherwise the first by id.
+export function mergeDoubles(places: Place[]): Place[] {
+  let groups: Place[][] = []
+  for (const place of places) {
+    const joined = groups.filter((group) =>
+      group.some((other) => isSamePlace(other, place)),
+    )
+    groups = [
+      ...groups.filter((group) => !joined.includes(group)),
+      [...joined.flat(), place],
+    ]
+  }
+  const keepers = new Set(
+    groups.map((group) => {
+      const inIdOrder = places.filter((place) => group.includes(place))
+      return inIdOrder.find((place) => place.kind === 'park') ?? inIdOrder[0]
+    }),
+  )
+  return places.filter((place) => keepers.has(place))
+}
+
+// Parks always get it, and so do nature reserves, which come in as walks with an outline
+const needsSizeCheck = (place: Place) =>
+  place.kind === 'park' || place.outline !== undefined
+
 // What the app gets from the raw pull. Overpass puts a route at the centre of the whole thing,
 // so a long trail that only starts in Perth (the Bibbulmun lands near Albany) is no use as a walk.
-// The park filter needs the outlines, so it runs before they're dropped.
+// The size filter needs the outlines, so it runs before they're dropped, and doubles get
+// merged after it so a small double can't knock out a big one.
 export function shippedPlaces(places: Place[]): Place[] {
-  return places
+  const kept = places
     .filter((place) => place.kind !== 'walk' || isInPerth(place))
-    .filter((place) => place.kind !== 'park' || isGoodPark(place))
-    .map((place) => {
-      const shipped = { ...place }
-      delete shipped.outline
-      return shipped
-    })
+    .filter((place) => !needsSizeCheck(place) || isGoodPark(place))
+  return mergeDoubles(kept).map((place) => {
+    const shipped = { ...place }
+    delete shipped.outline
+    return shipped
+  })
 }
 
 // One place per line, so each week's commit on the data branch shows what changed
