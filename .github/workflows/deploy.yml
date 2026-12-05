@@ -5,6 +5,9 @@ on:
     branches: [main]
   schedule:
     - cron: '0 18 * * 0' # 2 am Monday in Perth, which has no daylight saving
+    # Fresh events at 6:17 am, 11:17 am, 4:17 pm and 8:17 pm in Perth. Odd minutes, since
+    # Actions runs late or drops runs at the top of the hour (ADR-014).
+    - cron: '17 22,3,8,12 * * *'
   workflow_dispatch:
 
 # Each job asks for what it needs, so the deploy's npm ci never runs with a token that can push
@@ -16,8 +19,9 @@ concurrency:
 
 jobs:
   pull-places:
-    # A code change doesn't need fresh data, only the weekly run and a manual run pull it
-    if: github.event_name != 'push'
+    # A code change or an events run doesn't need fresh places, only the weekly run and a manual
+    # run pull them. This has to match the weekly cron above exactly.
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 18 * * 0'
     runs-on: ubuntu-latest
     # Room for two goes at two Overpass servers, 4 minutes each, and the pause between (ADR-009)
     timeout-minutes: 20
@@ -48,7 +52,7 @@ jobs:
 
   deploy:
     needs: pull-places
-    # Runs after a successful pull, or straight away when the pull was skipped on a push
+    # Runs after a successful pull, or straight away when the pull was skipped
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -74,6 +78,9 @@ jobs:
           git show FETCH_HEAD:places.json > data/places.json
 
       - run: npm run build-places
+      # Straight into the site and never committed. A source that's down ships no events and
+      # leaves a warning on the run instead of failing the deploy (ADR-014).
+      - run: npm run fetch-events
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
