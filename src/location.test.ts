@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isStale, positionFromQuery } from './location.ts'
+import { afterLocateError, isStale, positionFromQuery } from './location.ts'
 
 describe('positionFromQuery', () => {
   it('reads a position from ?at=', () => {
@@ -30,5 +30,23 @@ describe('isStale', () => {
 
   it('asks again once a fix is over 10 minutes old', () => {
     expect(isStale(0, 10 * 60_000 + 1)).toBe(true)
+  })
+})
+
+describe('afterLocateError', () => {
+  const found = { status: 'found', here: { lat: -31.96, lon: 115.83 } } as const
+
+  it('keeps the last fix when asking again fails', () => {
+    expect(afterLocateError(found, false)).toBe(found)
+    expect(afterLocateError(found, true)).toBe(found)
+  })
+
+  it('says denied or failed when there is no fix yet', () => {
+    expect(afterLocateError({ status: 'locating' }, true)).toEqual({
+      status: 'denied',
+    })
+    expect(afterLocateError({ status: 'locating' }, false)).toEqual({
+      status: 'failed',
+    })
   })
 })

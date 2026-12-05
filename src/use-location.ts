@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LatLon } from './distance.ts'
-import { isStale, positionFromQuery } from './location.ts'
-
-type Located =
-  | { status: 'locating' }
-  | { status: 'denied' }
-  | { status: 'failed' }
-  | { status: 'found'; here: LatLon }
+import {
+  afterLocateError,
+  isStale,
+  positionFromQuery,
+  type Located,
+} from './location.ts'
 
 export type LocationState =
   | { status: 'locating' }
@@ -38,9 +37,9 @@ export function useLocation(): LocationState {
         })
       },
       (error) =>
-        setLocated({
-          status: error.code === error.PERMISSION_DENIED ? 'denied' : 'failed',
-        }),
+        setLocated((previous) =>
+          afterLocateError(previous, error.code === error.PERMISSION_DENIED),
+        ),
       OPTIONS,
     )
   }, [])

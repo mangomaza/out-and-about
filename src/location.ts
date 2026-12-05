@@ -22,3 +22,15 @@ export function positionFromQuery(search: string): LatLon | undefined {
 export function isStale(fixedAt: number, now: number): boolean {
   return now - fixedAt > STALE_AFTER_MS
 }
+
+export type Located =
+  | { status: 'locating' }
+  | { status: 'denied' }
+  | { status: 'failed' }
+  | { status: 'found'; here: LatLon }
+
+// Asking again after 10 minutes can time out indoors, and that shouldn't wipe picks that still work
+export function afterLocateError(previous: Located, denied: boolean): Located {
+  if (previous.status === 'found') return previous
+  return { status: denied ? 'denied' : 'failed' }
+}
