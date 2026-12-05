@@ -21,8 +21,8 @@ const WHENS: { value: When; label: string }[] = [
   { value: 'weekend', label: 'This weekend' },
 ]
 
-// Eventfinda's terms want its name on the screen whenever its events are (the source an event
-// came from is on each one in events.json)
+// Eventfinda's terms want this link on any page showing their events (ADR-014), so it's there
+// whenever events.json has one
 const EVENTFINDA = 'eventfinda'
 
 interface PillProps<T extends string> {
@@ -149,7 +149,7 @@ function Credits({ events }: { events: Event[] | undefined }) {
         <p>
           Powered by{' '}
           <a
-            href="https://www.eventfinda.com.au"
+            href="https://www.eventfinda.com.au/"
             target="_blank"
             rel="noreferrer"
           >

@@ -77,7 +77,7 @@ Radius is `--radius-s` 8 px for small things like the Apple Maps link's focus ri
 
 **Problem.** A `--card` box with the sentence and a Try again button, outlined in `--primary` and transparent inside.
 
-**Footer.** The credits, centred in `--text-foot` and `--muted`: OpenStreetMap contributors, the City of Perth's events under CC BY 4.0 and Wikimedia Commons for the photos, plus "Powered by Eventfinda" on a line of its own whenever one of its events is showing.
+**Footer.** The credits, centred in `--text-foot` and `--muted`: OpenStreetMap contributors, the City of Perth's events under CC BY 4.0 and Wikimedia Commons for the photos, plus "Powered by Eventfinda" on a line of its own whenever `events.json` has one of its events.
 
 **Links.** `--primary`, underlined. The Apple Maps link is the one exception, in `--muted`, so it doesn't compete with the card.
 
