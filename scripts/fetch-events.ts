@@ -2,21 +2,35 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { EventsFile } from '../src/event.ts'
 import { cityOfPerth } from './city-of-perth.ts'
-import { collectEvents, type EventSource } from './events.ts'
+import { credentialsFrom, eventfinda } from './eventfinda.ts'
+import {
+  collectEvents,
+  countBySource,
+  type EventSource,
+  withoutDuplicates,
+} from './events.ts'
 
-// Eventfinda goes here once its key's approved (PLAN.md)
-const SOURCES: EventSource[] = [cityOfPerth]
+// Eventfinda needs its login, which only the deploy has, so CI and a laptop just skip it
+function sourcesToFetch(): EventSource[] {
+  const credentials = credentialsFrom(process.env)
+  if (credentials) return [cityOfPerth, eventfinda(credentials)]
+  console.log(
+    "Skipping Eventfinda, since EVENTFINDA_USERNAME and EVENTFINDA_PASSWORD aren't both set",
+  )
+  return [cityOfPerth]
+}
 
 // Runs in every deploy and writes straight into the site, never onto a branch (ADR-014)
 async function main(outputPath: string) {
   const now = new Date()
-  const { events, failures } = await collectEvents(SOURCES, fetch, now)
-  for (const { source, reason } of failures) {
+  const collected = await collectEvents(sourcesToFetch(), fetch, now)
+  for (const { source, reason } of collected.failures) {
     // A GitHub Actions annotation, so it shows on the run's summary
     console.log(
       `::warning::${source} events failed, so the site goes out without them: ${reason}`,
     )
   }
+  const events = withoutDuplicates(collected.events)
 
   const file: EventsFile = { generated: now.toISOString(), events }
   const text = JSON.stringify(file)
@@ -24,8 +38,16 @@ async function main(outputPath: string) {
   await writeFile(outputPath, text)
 
   for (const event of events) {
-    console.log(`  ${event.start.slice(0, 10)}  ${event.name} (${event.venue})`)
+    console.log(`  ${event.start.slice(0, 16)}  ${event.name} (${event.venue})`)
   }
+  for (const { source, kept, timed, priced, free } of countBySource(events)) {
+    console.log(
+      `${source}: ${kept} kept, ${timed} with a time, ${priced} with a price, ${free} free`,
+    )
+  }
+  console.log(
+    `Dropped ${collected.events.length - events.length} permits that Eventfinda lists too`,
+  )
   console.log(
     `Wrote ${events.length} events to ${outputPath} (${(text.length / 1024).toFixed(1)} KB)`,
   )

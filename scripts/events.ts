@@ -114,3 +114,31 @@ export function withoutDuplicates(events: Event[]): Event[] {
       !events.some((other) => !other.allDay && sameEvent(event, other)),
   )
 }
+
+export interface SourceCount {
+  source: string
+  kept: number
+  timed: number
+  priced: number
+  free: number
+}
+
+// Logged on every run, so it's easy to see what each source actually gives
+export function countBySource(events: Event[]): SourceCount[] {
+  const counts = new Map<string, SourceCount>()
+  for (const event of events) {
+    const count = counts.get(event.source) ?? {
+      source: event.source,
+      kept: 0,
+      timed: 0,
+      priced: 0,
+      free: 0,
+    }
+    count.kept += 1
+    if (!event.allDay) count.timed += 1
+    if (event.priceFrom !== undefined) count.priced += 1
+    if (event.price === 'free') count.free += 1
+    counts.set(event.source, count)
+  }
+  return [...counts.values()]
+}

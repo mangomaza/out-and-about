@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Event } from '../src/event.ts'
 import {
   collectEvents,
+  countBySource,
   similarNames,
   upcomingEvents,
   withoutDuplicates,
@@ -182,5 +183,34 @@ describe('similarNames', () => {
 
   it("doesn't match names that only share one word", () => {
     expect(similarNames('Christmas Concert', 'Christmas Market')).toBe(false)
+  })
+})
+
+describe('countBySource', () => {
+  it('counts what each source gave: kept, with a time, with a price and free', () => {
+    const permitDay = {
+      ...event('cop', '2026-12-13T00:00:00+08:00', '2026-12-14T00:00:00+08:00'),
+      allDay: true,
+      source: 'city-of-perth',
+    }
+    const gig = {
+      ...event('gig', '2026-12-12T20:00:00+08:00', '2026-12-12T23:00:00+08:00'),
+      source: 'eventfinda',
+      price: 'paid' as const,
+      priceFrom: 25,
+    }
+    const picnic = {
+      ...event(
+        'picnic',
+        '2026-12-13T10:00:00+08:00',
+        '2026-12-13T12:00:00+08:00',
+      ),
+      source: 'eventfinda',
+      price: 'free' as const,
+    }
+    expect(countBySource([permitDay, gig, picnic])).toEqual([
+      { source: 'city-of-perth', kept: 1, timed: 0, priced: 0, free: 0 },
+      { source: 'eventfinda', kept: 2, timed: 2, priced: 1, free: 1 },
+    ])
   })
 })
