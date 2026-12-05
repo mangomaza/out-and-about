@@ -1,4 +1,5 @@
-import type { Kind, Place } from './place.ts'
+import type { Event } from './event.ts'
+import type { Kind, Photo, Place } from './place.ts'
 import type { Mode } from './ranking.ts'
 
 const KIND_LABELS: Record<Kind, string> = {
@@ -26,7 +27,7 @@ function minutesAway(km: number, mode: Mode): number {
 }
 
 // Rounding first, so 9.97 km reads 10 km and not 10.0 km
-function describeDistance(km: number): string {
+export function describeDistance(km: number): string {
   const tenths = Math.round(km * 10) / 10
   return tenths < 10 ? `${tenths.toFixed(1)} km` : `${Math.round(km)} km`
 }
@@ -44,15 +45,20 @@ export function describePick(km: number, mode: Mode, opening?: string): string {
 
 // "Cottesloe Beach, Cottesloe, Western Australia", spelt out since "WA" alone can find Washington
 // state. An unnamed beach's name is made up from the suburb, so a search could land anywhere, and a
-// place with no suburb has nothing to narrow it down (ADR-007).
-function searchText({ name, suburb, unnamed }: Place): string | undefined {
+// place with no suburb has nothing to narrow it down (ADR-007). An event searches for its venue,
+// since that's where you're going and its own name won't be on a map.
+function searchText(place: Place | Event): string | undefined {
+  if ('venue' in place) {
+    return place.venue ? `${place.venue}, Western Australia` : undefined
+  }
+  const { name, suburb, unnamed } = place
   return unnamed || !suburb
     ? undefined
     : `${name}, ${suburb}, Western Australia`
 }
 
 // Both links carry the place, never my position (ADR-007)
-export function googleMapsUrl(place: Place): string {
+export function googleMapsUrl(place: Place | Event): string {
   const text = searchText(place)
   const query = text ? encodeURIComponent(text) : `${place.lat},${place.lon}`
   return `https://www.google.com/maps/search/?api=1&query=${query}`
@@ -60,10 +66,28 @@ export function googleMapsUrl(place: Place): string {
 
 // Apple's unified Maps URLs, from iOS 18.4. The search centres on the place, since without a
 // centre it searches around wherever the phone is.
-export function appleMapsUrl(place: Place): string {
+export function appleMapsUrl(place: Place | Event): string {
   const text = searchText(place)
   const at = `${place.lat},${place.lon}`
   return text
     ? `https://maps.apple.com/search?query=${encodeURIComponent(text)}&center=${at}`
     : `https://maps.apple.com/place?coordinate=${at}&name=${encodeURIComponent(place.name)}`
+}
+
+// Plain text, or a link
+export type CreditPart = string | { text: string; href: string }
+
+// "Photo: J Smith, CC BY-SA 4.0", with the name opening the photo's Commons page and the licence its
+// deed. Only public domain and CC0 photos come without an author, so then it's "Photo: Public
+// domain", which opens the Commons page when there's no deed to open (ADR-011).
+export function photoCredit({
+  author,
+  licence,
+  licenceUrl,
+  source,
+}: Photo): CreditPart[] {
+  const licenceLink = { text: licence, href: licenceUrl ?? source }
+  return author
+    ? ['Photo: ', { text: author, href: source }, ', ', licenceLink]
+    : ['Photo: ', licenceLink]
 }

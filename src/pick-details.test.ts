@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { Place } from './place.ts'
+import type { Event } from './event.ts'
+import type { Photo, Place } from './place.ts'
 import {
   appleMapsUrl,
   describePick,
   googleMapsUrl,
   kindLabel,
+  photoCredit,
+  type CreditPart,
 } from './pick-details.ts'
 
 const kingsPark: Place = {
@@ -107,5 +110,70 @@ describe('maps links', () => {
     expect(googleMapsUrl(cafe)).toBe(
       'https://www.google.com/maps/search/?api=1&query=Bread%20%26%20Butter%2C%20Mount%20Lawley%2C%20Western%20Australia',
     )
+  })
+})
+
+describe('maps links for an event', () => {
+  const market: Event = {
+    id: 'test:1',
+    kind: 'event',
+    name: 'Latin Market',
+    start: '2026-12-13T00:00:00+08:00',
+    end: '2026-12-14T00:00:00+08:00',
+    allDay: true,
+    venue: 'Wellington Square',
+    lat: -31.9535,
+    lon: 115.8728,
+    price: 'unknown',
+    source: 'test',
+    credit: 'Test data',
+  }
+
+  it('searches for the venue, since the event itself is not on a map', () => {
+    expect(googleMapsUrl(market)).toBe(
+      'https://www.google.com/maps/search/?api=1&query=Wellington%20Square%2C%20Western%20Australia',
+    )
+    expect(appleMapsUrl(market)).toBe(
+      'https://maps.apple.com/search?query=Wellington%20Square%2C%20Western%20Australia&center=-31.9535,115.8728',
+    )
+  })
+
+  it('goes by position when there is no venue', () => {
+    expect(googleMapsUrl({ ...market, venue: '' })).toBe(
+      'https://www.google.com/maps/search/?api=1&query=-31.9535,115.8728',
+    )
+  })
+})
+
+describe('photoCredit', () => {
+  const photo: Photo = {
+    src: 'photos/abc-960.jpg',
+    width: 960,
+    height: 640,
+    author: 'J Smith',
+    licence: 'CC BY-SA 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Kings_Park.jpg',
+  }
+  const text = (parts: CreditPart[]) =>
+    parts.map((part) => (typeof part === 'string' ? part : part.text)).join('')
+  const links = (parts: CreditPart[]) =>
+    parts.flatMap((part) => (typeof part === 'string' ? [] : [part.href]))
+
+  it('names the author and the licence', () => {
+    const credit = photoCredit(photo)
+    expect(text(credit)).toBe('Photo: J Smith, CC BY-SA 4.0')
+    expect(links(credit)).toEqual([photo.source, photo.licenceUrl])
+  })
+
+  it('gives just the licence when there is no author', () => {
+    const publicDomain = {
+      ...photo,
+      author: undefined,
+      licence: 'Public domain',
+      licenceUrl: undefined,
+    }
+    expect(text(photoCredit(publicDomain))).toBe('Photo: Public domain')
+    expect(links(photoCredit(publicDomain))).toEqual([photo.source])
   })
 })

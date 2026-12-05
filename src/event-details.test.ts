@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Event } from './event.ts'
-import { describeEvent } from './event-details.ts'
+import { describeEvent, eventLabel } from './event-details.ts'
 
 function event(overrides: Partial<Event> = {}): Event {
   return {
@@ -31,10 +31,16 @@ const allDay = (first: string, dayAfterLast: string, price: Event['price']) =>
 // A Wednesday
 const wednesday6pm = new Date('2026-12-09T18:00:00+08:00')
 
+const KM = 1.4
+
+// Just the time part, since every line ends with the same venue and distance
+const when = (detail: string) =>
+  detail.replace(' · Victoria Gardens · 1.4 km', '')
+
 describe('describeEvent', () => {
-  it('gives the price and the time for later today', () => {
-    expect(describeEvent(event({ price: 'free' }), wednesday6pm)).toBe(
-      'Free · 7:30 pm',
+  it('gives the time for later today, then the venue and distance', () => {
+    expect(describeEvent(event(), KM, wednesday6pm)).toBe(
+      '7:30 pm · Victoria Gardens · 1.4 km',
     )
   })
 
@@ -43,62 +49,48 @@ describe('describeEvent', () => {
       start: '2026-12-12T10:00:00+08:00',
       end: '2026-12-12T12:00:00+08:00',
     })
-    expect(describeEvent(saturdayMorning, wednesday6pm)).toBe('Sat 10 am')
-  })
-
-  it('shows a real price as from $X', () => {
-    const gig = event({
-      price: 'paid',
-      priceFrom: 25,
-      start: '2026-12-12T20:00:00+08:00',
-      end: '2026-12-12T23:00:00+08:00',
-    })
-    expect(describeEvent(gig, wednesday6pm)).toBe('from $25 · Sat 8 pm')
-    expect(describeEvent({ ...gig, priceFrom: 12.5 }, wednesday6pm)).toBe(
-      'from $12.50 · Sat 8 pm',
-    )
-  })
-
-  it("says Paid when there's no amount", () => {
-    expect(describeEvent(event({ price: 'paid' }), wednesday6pm)).toBe(
-      'Paid · 7:30 pm',
+    expect(when(describeEvent(saturdayMorning, KM, wednesday6pm))).toBe(
+      'Sat 10 am',
     )
   })
 
   it('says on now once it has started', () => {
     const going = event({ start: '2026-12-09T17:00:00+08:00' })
-    expect(describeEvent(going, wednesday6pm)).toBe('On now')
-    expect(describeEvent({ ...going, price: 'free' }, wednesday6pm)).toBe(
-      'Free · on now',
-    )
+    expect(when(describeEvent(going, KM, wednesday6pm))).toBe('On now')
   })
 
   it('says today for a day-only event, since the time is unknown', () => {
     expect(
-      describeEvent(
-        allDay('2026-12-09', '2026-12-10', 'unknown'),
-        wednesday6pm,
+      when(
+        describeEvent(
+          allDay('2026-12-08', '2026-12-11', 'free'),
+          KM,
+          wednesday6pm,
+        ),
       ),
     ).toBe('Today')
-    expect(
-      describeEvent(allDay('2026-12-08', '2026-12-11', 'free'), wednesday6pm),
-    ).toBe('Free · today')
   })
 
   it('gives just the day for a day-only event later in the week', () => {
     expect(
-      describeEvent(
-        allDay('2026-12-12', '2026-12-13', 'unknown'),
-        wednesday6pm,
+      when(
+        describeEvent(
+          allDay('2026-12-12', '2026-12-13', 'unknown'),
+          KM,
+          wednesday6pm,
+        ),
       ),
     ).toBe('Sat')
   })
 
   it('adds the date a week or more out, so it reads as next week', () => {
     expect(
-      describeEvent(
-        allDay('2026-12-16', '2026-12-17', 'unknown'),
-        wednesday6pm,
+      when(
+        describeEvent(
+          allDay('2026-12-16', '2026-12-17', 'unknown'),
+          KM,
+          wednesday6pm,
+        ),
       ),
     ).toBe('Wed 16 Dec')
   })
@@ -108,15 +100,43 @@ describe('describeEvent', () => {
       ...allDay('2026-12-12', '2026-12-14', 'unknown'),
       onUntil: '2027-01-31',
     }
-    expect(describeEvent(skyVista, wednesday6pm)).toBe('On till 31 Jan')
-    expect(describeEvent({ ...skyVista, price: 'free' }, wednesday6pm)).toBe(
-      'Free · on till 31 Jan',
+    expect(when(describeEvent(skyVista, KM, wednesday6pm))).toBe(
+      'On till 31 Jan',
     )
   })
 
   it('reads noon as 12 pm', () => {
     const lunch = event({ start: '2026-12-12T12:00:00+08:00' })
-    expect(describeEvent(lunch, wednesday6pm)).toBe('Sat 12 pm')
+    expect(when(describeEvent(lunch, KM, wednesday6pm))).toBe('Sat 12 pm')
+  })
+
+  it('leaves the venue out when the source has none', () => {
+    expect(describeEvent(event({ venue: '' }), KM, wednesday6pm)).toBe(
+      '7:30 pm · 1.4 km',
+    )
+  })
+})
+
+describe('eventLabel', () => {
+  it('says free in the label', () => {
+    expect(eventLabel(event({ price: 'free' }))).toBe('Event · Free')
+  })
+
+  it('shows a real price as from $X', () => {
+    expect(eventLabel(event({ price: 'paid', priceFrom: 25 }))).toBe(
+      'Event · from $25',
+    )
+    expect(eventLabel(event({ price: 'paid', priceFrom: 12.5 }))).toBe(
+      'Event · from $12.50',
+    )
+  })
+
+  it("says Paid when there's no amount", () => {
+    expect(eventLabel(event({ price: 'paid' }))).toBe('Event · Paid')
+  })
+
+  it("says nothing about the price when it's not known", () => {
+    expect(eventLabel(event())).toBe('Event')
   })
 })
 
@@ -130,8 +150,8 @@ describe('describeEvent on a phone set to another timezone', () => {
   })
 
   it('still shows Perth time', () => {
-    expect(describeEvent(event({ price: 'free' }), wednesday6pm)).toBe(
-      'Free · 7:30 pm',
+    expect(describeEvent(event(), KM, wednesday6pm)).toBe(
+      '7:30 pm · Victoria Gardens · 1.4 km',
     )
   })
 })

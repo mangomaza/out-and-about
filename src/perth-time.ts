@@ -61,6 +61,18 @@ export function addDays(at: Date, days: number): Date {
 
 const twoDigits = (value: number) => String(value).padStart(2, '0')
 
+export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+// 7:30 pm, or 10 am on the hour
+export function clockLabel(at: Date): string {
+  const { hour, minute } = perthTime(at)
+  const suffix = hour < 12 ? 'am' : 'pm'
+  const hour12 = hour % 12 || 12
+  return minute === 0
+    ? `${hour12} ${suffix}`
+    : `${hour12}:${twoDigits(minute)} ${suffix}`
+}
+
 // 2026-12-12T19:30:00+08:00, so events.json reads in Perth time
 export function toPerthIso(at: Date): string {
   const { year, month, day, hour, minute, second } = perthTime(at)

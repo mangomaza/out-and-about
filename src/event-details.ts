@@ -1,7 +1,12 @@
 import type { Event } from './event.ts'
-import { DAY_MS, perthTime, startOfPerthDay } from './perth-time.ts'
-
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+import { describeDistance } from './pick-details.ts'
+import {
+  clockLabel,
+  DAY_MS,
+  perthTime,
+  startOfPerthDay,
+  WEEKDAYS,
+} from './perth-time.ts'
 const MONTHS = [
   'Jan',
   'Feb',
@@ -21,23 +26,16 @@ function dollars(amount: number): string {
   return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`
 }
 
-// Not sure says nothing rather than guess
-function priceLabel({ price, priceFrom }: Event): string | undefined {
-  if (price === 'free') return 'Free'
+// The card's label carries the price, like "Event · Free" or "Event · from $25", and not sure says
+// nothing rather than guess
+export function eventLabel({ price, priceFrom }: Event): string {
+  if (price === 'free') return 'Event · Free'
   if (price === 'paid') {
-    return priceFrom === undefined ? 'Paid' : `from ${dollars(priceFrom)}`
+    return priceFrom === undefined
+      ? 'Event · Paid'
+      : `Event · from ${dollars(priceFrom)}`
   }
-  return undefined
-}
-
-// 7:30 pm, or 10 am on the hour
-function clockLabel(at: Date): string {
-  const { hour, minute } = perthTime(at)
-  const suffix = hour < 12 ? 'am' : 'pm'
-  const hour12 = hour % 12 || 12
-  return minute === 0
-    ? `${hour12} ${suffix}`
-    : `${hour12}:${String(minute).padStart(2, '0')} ${suffix}`
+  return 'Event'
 }
 
 // A weekday is enough inside a week. Further out it gets the date, so it can't be read as this week's.
@@ -67,10 +65,15 @@ function whenLabel(event: Event, now: Date): string {
   return `${dayLabel(start, daysAhead)} ${clockLabel(start)}`
 }
 
-// "Free · 7:30 pm", "Sat 10 am", "from $25 · Sat 8 pm" or "On till 31 Jan", all in Perth time
-export function describeEvent(event: Event, now: Date): string {
-  const price = priceLabel(event)
+// "7:30 pm · Victoria Gardens · 1.4 km", "Sat 10 am", "On now" or "On till 31 Jan", all in Perth
+// time. The price goes in the label instead.
+export function describeEvent(event: Event, km: number, now: Date): string {
   const when = whenLabel(event, now)
-  if (price) return `${price} · ${when}`
-  return when.charAt(0).toUpperCase() + when.slice(1)
+  return [
+    when.charAt(0).toUpperCase() + when.slice(1),
+    event.venue,
+    describeDistance(km),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
