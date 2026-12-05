@@ -8,6 +8,8 @@ const KIND_LABELS: Record<Kind, string> = {
   walk: 'Walking trail',
 }
 
+export const kindLabel = (kind: Kind) => KIND_LABELS[kind]
+
 // A rough time from the straight-line distance, since real travel times need a routing API (ADR-006).
 // Roads and paths wind, hence the 1.3.
 const DETOUR = 1.3
@@ -25,10 +27,10 @@ function describeDistance(km: number): string {
 
 const HERE_KM = 0.05
 
-export function describePick(kind: Kind, km: number, mode: Mode): string {
-  if (km < HERE_KM) return `${KIND_LABELS[kind]} · here`
-  const minutes = minutesAway(km, mode)
-  return `${KIND_LABELS[kind]} · ${describeDistance(km)} · ~${minutes} min ${mode}`
+// "0.4 km · ~5 min walk", without the kind, which the screen shows on its own
+export function describePick(km: number, mode: Mode): string {
+  if (km < HERE_KM) return 'here'
+  return `${describeDistance(km)} · ~${minutesAway(km, mode)} min ${mode}`
 }
 
 // Both links carry the place's position, never mine (ADR-007)

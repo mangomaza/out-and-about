@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react'
 import { distanceKm, type LatLon } from './distance.ts'
-import { appleMapsUrl, describePick, googleMapsUrl } from './pick-details.ts'
+import {
+  appleMapsUrl,
+  describePick,
+  googleMapsUrl,
+  kindLabel,
+} from './pick-details.ts'
 import type { Place } from './place.ts'
 import { roundsOf, type Mode } from './ranking.ts'
 
@@ -32,7 +37,10 @@ function Picks({ places, here, mode }: PicksProps) {
       {/* Safari drops the list role once list-style is none */}
       <ul className="picks" role="list">
         {rounds[round % rounds.length].map((place) => {
-          const detail = describePick(place.kind, distanceKm(here, place), mode)
+          const detail = `${kindLabel(place.kind)} · ${describePick(
+            distanceKm(here, place),
+            mode,
+          )}`
           return (
             <li key={place.id} className="pick">
               <a
