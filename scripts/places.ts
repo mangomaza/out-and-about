@@ -1,6 +1,6 @@
 import { distanceKm, type LatLon } from '../src/distance.ts'
 import type { Kind, Place, Point } from '../src/place.ts'
-import { isGoodPark } from './park-filter.ts'
+import { isGoodPark, parkHectares } from './park-filter.ts'
 
 // Joondalup in the north to Rockingham in the south, and out to the hills
 export const PERTH_BBOX = {
@@ -195,9 +195,13 @@ const isSamePlace = (a: Place, b: Place) =>
   isSameSort(a, b) &&
   (distanceKm(a, b) <= SAME_PLACE_KM || outlineGapKm(a, b) <= TOUCHING_KM)
 
+const hectaresOf = (place: Place) =>
+  place.outline ? parkHectares(place.outline) : 0
+
 // OpenStreetMap often has one place several times (Sorrento Beach three times) or splits a big
 // park into pieces (Whiteman Park in three), so same-name places that chain together become one.
-// The park stays if there is one, and otherwise the first by id.
+// A park beats a reserve whatever their sizes, then the biggest piece wins, so Munday Swamp's link
+// goes to the main swamp and not an offcut. Pieces the same size keep the first by id.
 export function mergeDoubles(places: Place[]): Place[] {
   let groups: Place[][] = []
   for (const place of places) {
@@ -212,7 +216,10 @@ export function mergeDoubles(places: Place[]): Place[] {
   const keepers = new Set(
     groups.map((group) => {
       const inIdOrder = places.filter((place) => group.includes(place))
-      return inIdOrder.find((place) => place.kind === 'park') ?? inIdOrder[0]
+      const parks = inIdOrder.filter((place) => place.kind === 'park')
+      return (parks.length > 0 ? parks : inIdOrder).reduce((kept, place) =>
+        hectaresOf(place) > hectaresOf(kept) ? place : kept,
+      )
     }),
   )
   return places.filter((place) => keepers.has(place))
@@ -257,18 +264,20 @@ const tidyName = (place: Place): Place => ({
 })
 
 // The pin is the middle of the outline's bounding box, which can miss an L-shaped park
-// altogether, so one that's outside every ring moves to the nearest corner of the outline.
-// A relation whose rings wouldn't close has no outline to move onto.
+// altogether, so one that's outside every ring moves to the nearest corner of the biggest ring.
+// The biggest, because a regional park's middle can sit closest to an offcut kilometres from the
+// main bush. A relation whose rings wouldn't close has no outline to move onto.
 function pinInside(place: Place): Place {
   if (!place.outline?.length) return place
   const pin: Point = [place.lat, place.lon]
   if (place.outline.some((ring) => isInsideRing(pin, ring))) return place
+  const biggest = place.outline.reduce((kept, ring) =>
+    parkHectares([ring]) > parkHectares([kept]) ? ring : kept,
+  )
   const away = ([lat, lon]: Point) => distanceKm({ lat, lon }, place)
-  const [lat, lon] = place.outline
-    .flat()
-    .reduce((nearest, corner) =>
-      away(corner) < away(nearest) ? corner : nearest,
-    )
+  const [lat, lon] = biggest.reduce((nearest, corner) =>
+    away(corner) < away(nearest) ? corner : nearest,
+  )
   return { ...place, lat, lon }
 }
 

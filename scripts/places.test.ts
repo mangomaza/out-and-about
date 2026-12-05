@@ -434,6 +434,25 @@ describe('shippedPlaces', () => {
     ])
   })
 
+  it('moves a pin that misses every piece onto the biggest piece', () => {
+    // Like Jandakot Regional Park, whose middle is closest to a 42 ha piece when the main one is 397 ha
+    const offcut: Point[] = [
+      [-31.948, 115.75],
+      [-31.948, 115.751],
+      [-31.949, 115.751],
+      [-31.949, 115.75],
+      [-31.948, 115.75],
+    ]
+    const park = {
+      ...place('relation/35', 'park', -31.95, 115.75),
+      outline: [offcut, square],
+    }
+    expect(shippedPlaces([park])[0]).toMatchObject({
+      lat: -31.91,
+      lon: 115.8,
+    })
+  })
+
   it('leaves the pin of a linked park whose outline would not close', () => {
     const park = {
       ...place('relation/34', 'park', -31.905, 115.805),
@@ -528,6 +547,25 @@ describe('mergeDoubles', () => {
     })
     const first = strip('way/1', -31.82)
     expect(mergeDoubles([first, strip('way/2', -31.847)])).toEqual([first])
+  })
+
+  it('keeps the biggest piece of a park that comes in pieces', () => {
+    // Munday Swamp shipped as a 6 ha piece when the main swamp is 470 ha
+    const piece = (id: string, size: number): Place => ({
+      ...beach(id, -31.82),
+      kind: 'park',
+      outline: [
+        [
+          [-31.82, 115.75],
+          [-31.82, 115.75 + size],
+          [-31.82 - size, 115.75 + size],
+          [-31.82 - size, 115.75],
+          [-31.82, 115.75],
+        ],
+      ],
+    })
+    const main = piece('way/2', 0.01)
+    expect(mergeDoubles([piece('way/1', 0.001), main])).toEqual([main])
   })
 
   it('keeps the park when a nature reserve has the same name', () => {
