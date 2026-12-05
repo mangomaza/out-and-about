@@ -14,6 +14,6 @@ Each kind gets a line of its places in range, closest first. A round takes the f
 
 ## Consequences
 
-Shuffle always shows something new, and with only parks in range it walks through them two at a time. All 8 of the P2 specs still hold, since they never hit the repeat. The last round can be short, down to a single pick, and I'd rather see one new place than a repeat. Working out every round costs a bit more than picking one, but Drive mode at 15 km has a few hundred places at most, so it's nothing on a phone.
+Shuffle always shows something new, and with only parks in range it walks through them two at a time. All 8 of the P2 specs still hold, since they never hit the repeat. The last round can be short, down to a single pick, and I'd rather see one new place than a repeat. Parks are most of what's in range, so once the other kinds run out the late rounds are two parks each, which is the at most 2 of a kind rule doing its job. Working out every round costs a bit more than picking one, but Drive mode at 15 km has a few hundred places at most, so it's nothing on a phone.
 
 I also looked at keeping the P2 rule and hiding Shuffle whenever the next round would be the same. That's a smaller change, but in Walk mode there'd often be no Shuffle and only two parks. Shipping it as it was would have meant a button that often did nothing.
