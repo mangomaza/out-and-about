@@ -249,6 +249,14 @@ const PRIVATE_GROUNDS = /\b(School|Grammar|Club)\b/
 const isPrivateGrounds = (place: Place) =>
   place.kind === 'park' && PRIVATE_GROUNDS.test(place.name)
 
+// An oval or a sports ground is mostly grass for club games, not somewhere to go of an evening,
+// and some of them have Wikidata links that would keep them in whatever their size
+const SPORTS_GROUNDS =
+  /\b(Ovals?|Sports?|Sporting|Sportsfields?|Playing Fields?)\b/
+
+const isSportsGround = (place: Place) =>
+  place.kind === 'park' && SPORTS_GROUNDS.test(place.name)
+
 const isBuildingFloor = (place: Place) =>
   place.kind === 'lookout' && BUILDING_FLOOR.test(place.name)
 
@@ -298,7 +306,8 @@ export function shippedPlaces(places: Place[]): Place[] {
       (place) =>
         !isLandRecord(place) &&
         !isBuildingFloor(place) &&
-        !isPrivateGrounds(place),
+        !isPrivateGrounds(place) &&
+        !isSportsGround(place),
     )
     .map(tidyName)
     .map(pinInside)

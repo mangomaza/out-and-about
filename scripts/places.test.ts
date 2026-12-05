@@ -388,6 +388,27 @@ describe('shippedPlaces', () => {
     expect(shipped.map((kept) => kept.name)).toEqual(['College Park'])
   })
 
+  it('drops ovals and sports grounds, even ones with a Wikidata link', () => {
+    const park = (id: string, name: string): Place => ({
+      ...place(id, 'park', -31.905, 115.805),
+      name,
+      wikidata: 'Q6',
+    })
+    const shipped = shippedPlaces([
+      park('way/60', 'Baldivis Cricket Oval'),
+      park('way/61', 'Wembley Sports Park'),
+      park('way/62', 'Arthur Pexton Memorial Playing Fields'),
+      park('way/63', 'Bennet Springs Sportsfield Oval'),
+      park('way/64', 'Penistone Park Community Sporting Facility'),
+      park('way/65', 'Sportsmans Park'),
+      park('way/66', 'Lake Monger Reserve'),
+    ])
+    expect(shipped.map((kept) => kept.name)).toEqual([
+      'Sportsmans Park',
+      'Lake Monger Reserve',
+    ])
+  })
+
   it('takes the land act purpose off the end of a reserve name', () => {
     const [matildaBay] = shippedPlaces([
       reserveNamed('way/31', 'Matilda Bay Reserve 5(1)(g) Reserve'),
