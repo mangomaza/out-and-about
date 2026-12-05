@@ -1,0 +1,74 @@
+import { useMemo, useState } from 'react'
+import { distanceKm, type LatLon } from './distance.ts'
+import { appleMapsUrl, describePick, googleMapsUrl } from './pick-details.ts'
+import type { Place } from './place.ts'
+import { roundsOf, type Mode } from './ranking.ts'
+
+const NOTHING_IN_RANGE: Record<Mode, string> = {
+  walk: 'Nothing within 2 km. Try Drive.',
+  drive: 'Nothing within 15 km. Out and About only covers Perth for now.',
+}
+
+interface PicksProps {
+  places: Place[]
+  here: LatLon
+  mode: Mode
+}
+
+// App gives this a key per mode and location, so a new one starts back at round 0
+function Picks({ places, here, mode }: PicksProps) {
+  const rounds = useMemo(
+    () => roundsOf(places, here, mode),
+    [places, here, mode],
+  )
+  const [round, setRound] = useState(0)
+
+  if (rounds.length === 0) {
+    return <p className="status">{NOTHING_IN_RANGE[mode]}</p>
+  }
+
+  return (
+    <>
+      {/* Safari drops the list role once list-style is none */}
+      <ul className="picks" role="list">
+        {rounds[round % rounds.length].map((place) => {
+          const detail = describePick(place.kind, distanceKm(here, place), mode)
+          return (
+            <li key={place.id} className="pick">
+              <a
+                className="pick-main"
+                href={googleMapsUrl(place)}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${place.name}, ${detail}, in Google Maps`}
+              >
+                <span className="pick-name">{place.name}</span>
+                <span className="pick-detail">{detail}</span>
+              </a>
+              <a
+                className="pick-apple"
+                href={appleMapsUrl(place)}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${place.name} in Apple Maps`}
+              >
+                Apple Maps
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+      {rounds.length > 1 && (
+        <button
+          type="button"
+          className="shuffle"
+          onClick={() => setRound((current) => current + 1)}
+        >
+          Shuffle
+        </button>
+      )}
+    </>
+  )
+}
+
+export default Picks
