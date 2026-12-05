@@ -1,0 +1,24 @@
+import type { LatLon } from './distance.ts'
+
+const STALE_AFTER_MS = 10 * 60_000
+
+// ?at=lat,lon stands in for the phone's location, for checking the screen and demos away from Perth
+export function positionFromQuery(search: string): LatLon | undefined {
+  const parts = new URLSearchParams(search).get('at')?.split(',') ?? []
+  if (parts.length !== 2 || parts.some((part) => part.trim() === '')) {
+    return undefined
+  }
+  const [lat, lon] = parts.map(Number)
+  const isValid =
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lon) <= 180
+  return isValid ? { lat, lon } : undefined
+}
+
+// iOS keeps a home screen app in memory, so coming back hours later needs a fresh fix,
+// but a quick trip to Maps and back shouldn't reshuffle the picks
+export function isStale(fixedAt: number, now: number): boolean {
+  return now - fixedAt > STALE_AFTER_MS
+}
