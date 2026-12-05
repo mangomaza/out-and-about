@@ -1,9 +1,29 @@
 :root {
+  --paper: #f6f4ee;
+  --card: #fffdf8;
+  --ink: #1f2a24;
+  --muted: #5b665f;
+  --green: #2f6b4f;
+  --line: #e2ddd0;
+
+  color-scheme: light dark;
   font-family: system-ui, sans-serif;
   line-height: 1.5;
-  color: #1f2a24;
-  background: #f6f4ee;
+  color: var(--ink);
+  background: var(--paper);
   -webkit-text-size-adjust: 100%;
+}
+
+/* It mostly gets opened in the evening, so it follows the phone into dark mode */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #131915;
+    --card: #1b231e;
+    --ink: #e7ebe4;
+    --muted: #a6b0a9;
+    --green: #86c9a5;
+    --line: #2c3730;
+  }
 }
 
 body {
@@ -26,7 +46,7 @@ h1 {
 }
 
 a {
-  color: #2f6b4f;
+  color: var(--green);
 }
 
 button {
@@ -36,7 +56,7 @@ button {
 
 .modes {
   display: inline-flex;
-  border: 1.5px solid #2f6b4f;
+  border: 1.5px solid var(--green);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -46,13 +66,13 @@ button {
   padding: 0 1.5rem;
   border: none;
   background: transparent;
-  color: #2f6b4f;
+  color: var(--green);
   font-weight: 600;
 }
 
 .modes button[aria-pressed='true'] {
-  background: #2f6b4f;
-  color: #f6f4ee;
+  background: var(--green);
+  color: var(--paper);
 }
 
 .picks {
@@ -65,9 +85,9 @@ button {
   display: flex;
   flex-direction: column;
   margin-bottom: 0.75rem;
-  border: 1px solid #e2ddd0;
+  border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fffdf8;
+  background: var(--card);
 }
 
 .pick-main {
@@ -84,7 +104,7 @@ button {
 }
 
 .pick-detail {
-  color: #5b665f;
+  color: var(--muted);
 }
 
 .pick-apple {
@@ -106,25 +126,25 @@ button {
 .shuffle {
   width: 100%;
   border: none;
-  background: #2f6b4f;
-  color: #f6f4ee;
+  background: var(--green);
+  color: var(--paper);
   font-size: 1.05rem;
 }
 
 .retry {
   padding: 0 1.5rem;
-  border: 1.5px solid #2f6b4f;
+  border: 1.5px solid var(--green);
   background: transparent;
-  color: #2f6b4f;
+  color: var(--green);
 }
 
 .status {
   margin: 2rem 0;
-  color: #5b665f;
+  color: var(--muted);
 }
 
 footer {
   margin-top: 3rem;
   font-size: 0.85rem;
-  color: #5b665f;
+  color: var(--muted);
 }
