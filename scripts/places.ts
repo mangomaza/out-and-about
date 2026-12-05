@@ -108,11 +108,15 @@ function outlineOf(element: OverpassElement): Point[][] {
   return joinRings(outerWays.map((way) => (way.geometry ?? []).map(toPoint)))
 }
 
+// Alfred Cove Nature Reserve is bird habitat with access=no, and a path only runs past it
+const isClosed = (tags: Record<string, string>) =>
+  tags.access === 'private' || tags.access === 'no'
+
 export function toPlace(element: OverpassElement): Place | undefined {
   const tags = element.tags ?? {}
   const kind = kindOf(tags)
   const position = positionOf(element)
-  if (!kind || !tags.name || !position) return undefined
+  if (!kind || !tags.name || !position || isClosed(tags)) return undefined
 
   const place: Place = {
     id: `${element.type}/${element.id}`,
@@ -237,6 +241,12 @@ const LAND_ACT_PURPOSE = / \d\(\d\)\([a-z]\) Reserve$/
 // isn't an outing
 const BUILDING_FLOOR = /\b(\d+(st|nd|rd|th)|ground) (level|floor)\b/i
 
+// OpenStreetMap has no access tag on most school ovals or club tracks, but the name says it
+const PRIVATE_GROUNDS = /\b(School|Grammar|Club)\b/
+
+const isPrivateGrounds = (place: Place) =>
+  place.kind === 'park' && PRIVATE_GROUNDS.test(place.name)
+
 const isBuildingFloor = (place: Place) =>
   place.kind === 'lookout' && BUILDING_FLOOR.test(place.name)
 
@@ -280,7 +290,12 @@ export function shippedPlaces(places: Place[]): Place[] {
   const kept = places
     .filter((place) => place.kind !== 'walk' || isInPerth(place))
     .filter((place) => !needsSizeCheck(place) || isGoodPark(place))
-    .filter((place) => !isLandRecord(place) && !isBuildingFloor(place))
+    .filter(
+      (place) =>
+        !isLandRecord(place) &&
+        !isBuildingFloor(place) &&
+        !isPrivateGrounds(place),
+    )
     .map(tidyName)
     .map(pinInside)
   return mergeDoubles(kept).map((place) => {

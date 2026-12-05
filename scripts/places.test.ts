@@ -179,6 +179,33 @@ describe('toPlaces', () => {
     expect(places).toEqual([])
   })
 
+  it('drops a place tagged as not open to the public', () => {
+    const places = toPlaces([
+      {
+        type: 'node',
+        id: 10,
+        lat: -31.9,
+        lon: 115.8,
+        tags: { natural: 'beach', name: 'Members Beach', access: 'private' },
+      },
+      {
+        type: 'node',
+        id: 11,
+        lat: -31.9,
+        lon: 115.8,
+        tags: { natural: 'beach', name: 'Bird Beach', access: 'no' },
+      },
+      {
+        type: 'node',
+        id: 12,
+        lat: -31.9,
+        lon: 115.8,
+        tags: { natural: 'beach', name: 'Open Beach', access: 'yes' },
+      },
+    ])
+    expect(places.map((place) => place.name)).toEqual(['Open Beach'])
+  })
+
   it('leaves out anything that is not a park, walk, lookout or beach', () => {
     const elements: OverpassElement[] = [
       {
@@ -344,6 +371,21 @@ describe('shippedPlaces', () => {
       },
     ])
     expect(shipped.map((lookout) => lookout.id)).toEqual(['node/40'])
+  })
+
+  it('drops school and club grounds', () => {
+    const park = (id: string, name: string): Place => ({
+      ...place(id, 'park', -31.905, 115.805),
+      name,
+      wikidata: 'Q5',
+    })
+    const shipped = shippedPlaces([
+      park('way/50', 'Kapinara School Oval'),
+      park('way/51', 'Christ Church Grammar Playing Fields'),
+      park('way/52', 'Model Off Road Buggy Club (MORBC)'),
+      park('way/53', 'College Park'),
+    ])
+    expect(shipped.map((kept) => kept.name)).toEqual(['College Park'])
   })
 
   it('takes the land act purpose off the end of a reserve name', () => {
