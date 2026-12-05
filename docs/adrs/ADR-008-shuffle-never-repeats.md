@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (decided 5 Dec 2026)
+Accepted (decided 5 Dec 2026). How a round is made up was superseded by ADR-013 on 6 Dec 2026, and the rule that Shuffle never repeats a pick still holds.
 
 ## Context
 
