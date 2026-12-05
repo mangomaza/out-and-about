@@ -42,10 +42,11 @@ export function describePick(km: number, mode: Mode, opening?: string): string {
   return opening ? `${distance} · ${opening}` : distance
 }
 
-// "Cottesloe Beach, Cottesloe WA". An unnamed beach's name is made up from the suburb, so a search
-// could land anywhere, and a place with no suburb has nothing to narrow it down (ADR-007).
+// "Cottesloe Beach, Cottesloe, Western Australia", spelt out since "WA" alone can find Washington
+// state. An unnamed beach's name is made up from the suburb, so a search could land anywhere, and a
+// place with no suburb has nothing to narrow it down (ADR-007).
 function searchText({ name, suburb, unnamed }: Place): string | undefined {
-  return unnamed || !suburb ? undefined : `${name}, ${suburb} WA`
+  return unnamed || !suburb ? undefined : `${name}, ${suburb}, Western Australia`
 }
 
 // Both links carry the place, never my position (ADR-007)

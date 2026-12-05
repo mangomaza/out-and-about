@@ -63,13 +63,13 @@ describe('kindLabel', () => {
 describe('maps links', () => {
   it('searches Google Maps for the name and suburb', () => {
     expect(googleMapsUrl(kingsPark)).toBe(
-      'https://www.google.com/maps/search/?api=1&query=Kings%20Park%2C%20West%20Perth%20WA',
+      'https://www.google.com/maps/search/?api=1&query=Kings%20Park%2C%20West%20Perth%2C%20Western%20Australia',
     )
   })
 
   it('searches Apple Maps for the name and suburb around the place', () => {
     expect(appleMapsUrl(kingsPark)).toBe(
-      'https://maps.apple.com/search?query=Kings%20Park%2C%20West%20Perth%20WA&center=-31.96,115.83',
+      'https://maps.apple.com/search?query=Kings%20Park%2C%20West%20Perth%2C%20Western%20Australia&center=-31.96,115.83',
     )
   })
 
@@ -105,7 +105,7 @@ describe('maps links', () => {
       suburb: 'Mount Lawley',
     }
     expect(googleMapsUrl(cafe)).toBe(
-      'https://www.google.com/maps/search/?api=1&query=Bread%20%26%20Butter%2C%20Mount%20Lawley%20WA',
+      'https://www.google.com/maps/search/?api=1&query=Bread%20%26%20Butter%2C%20Mount%20Lawley%2C%20Western%20Australia',
     )
   })
 })
