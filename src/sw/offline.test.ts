@@ -189,6 +189,22 @@ describe('networkFirst', () => {
     expect(await saved.get(PLACES)?.text()).toBe('old')
   })
 
+  it('passes a redirect on for the browser to follow, over the cached page', async () => {
+    // Only a browser can make one, from a fetch with redirect: 'manual'
+    const redirect = {
+      ok: false,
+      status: 0,
+      type: 'opaqueredirect',
+    } as Response
+    const result = networkFirst(
+      SCOPE,
+      async () => redirect,
+      fakeStore({ [SCOPE]: 'old page' }).store,
+      never,
+    )
+    expect(await result.response).toBe(redirect)
+  })
+
   it('passes an error on when nothing is cached', async () => {
     const { saved, store } = fakeStore()
     const result = networkFirst(

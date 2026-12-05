@@ -35,6 +35,14 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+// A plain GET for the same address, so it can skip Pages' 10 minute max-age and
+// ask the server, which answers 304 when nothing's changed. A navigation's
+// redirects stay manual, so the browser gets a redirect it can follow rather
+// than a followed one, which it refuses for a page.
+function revalidate(request: Request): Promise<Response> {
+  return fetch(request.url, { cache: 'no-cache', redirect: request.redirect })
+}
+
 self.addEventListener('install', (event) => event.waitUntil(precache()))
 self.addEventListener('activate', (event) => event.waitUntil(clearOldCaches()))
 
@@ -47,7 +55,7 @@ self.addEventListener('fetch', (event) => {
     ? cacheFirst(request.url, () => fetch(request), store)
     : networkFirst(
         cacheKeyFor(request),
-        () => fetch(request),
+        () => revalidate(request),
         store,
         wait(NETWORK_WAIT_MS),
       )

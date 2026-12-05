@@ -96,6 +96,12 @@ export function networkFirst(
   return { response: respond(key, answered, store, slow), saved }
 }
 
+// A redirect is the server's answer too, so the browser gets to follow it
+// instead of being shown the cached page
+function isAnswer(response: Response): boolean {
+  return response.ok || response.type === 'opaqueredirect'
+}
+
 async function respond(
   key: string,
   answered: Promise<Answer>,
@@ -109,7 +115,7 @@ async function respond(
     ),
     slow.then(() => undefined),
   ])
-  if (first?.ok) return first
+  if (first && isAnswer(first)) return first
 
   const cached = await (await store).match(key)
   if (cached) return cached
