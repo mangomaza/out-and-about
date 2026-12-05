@@ -148,6 +148,37 @@ describe('toPlaces', () => {
     expect(places.map((place) => place.name)).toEqual(['Mount Eliza Lookout'])
   })
 
+  it('drops a nature reserve inside a zoo too', () => {
+    const inner: Point[] = [
+      [-31.902, 115.802],
+      [-31.902, 115.808],
+      [-31.908, 115.808],
+      [-31.908, 115.802],
+      [-31.902, 115.802],
+    ]
+    const places = toPlaces([
+      {
+        type: 'way',
+        id: 6,
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: { tourism: 'zoo', name: 'Perth Zoo' },
+      },
+      {
+        type: 'way',
+        id: 9,
+        bounds: {
+          minlat: -31.908,
+          minlon: 115.802,
+          maxlat: -31.902,
+          maxlon: 115.808,
+        },
+        geometry: inner.map(([lat, lon]) => ({ lat, lon })),
+        tags: { leisure: 'nature_reserve', name: 'Perth Zoo Other' },
+      },
+    ])
+    expect(places).toEqual([])
+  })
+
   it('leaves out anything that is not a park, walk, lookout or beach', () => {
     const elements: OverpassElement[] = [
       {
@@ -272,6 +303,98 @@ describe('shippedPlaces', () => {
     expect(shippedPlaces([small, big])).toEqual([
       { ...place('way/9', 'park', -31.905, 115.805), name: 'Lake Park' },
     ])
+  })
+
+  const reserveNamed = (id: string, name: string): Place => ({
+    ...place(id, 'walk', -31.905, 115.805),
+    name,
+    outline: [square],
+  })
+
+  it('drops reserves that are only land records', () => {
+    const records = [
+      'Unnamed WA51385 5(1)(h) Reserve',
+      'Crown Reserve: R 28532',
+      'NTWA Bushland covenant (0121) Conservation Covenant',
+      'Swan River Management Area',
+      'Marmion Marine Park',
+      'Swan Estuary - Milyu Marine Reserve',
+      'Cottesloe Reef Fish Habitat Protection Area',
+      'Mandoon Farm 5(1)(h) Reserve',
+    ].map((name, index) => reserveNamed(`way/${20 + index}`, name))
+    const shipped = shippedPlaces([
+      ...records,
+      reserveNamed('way/30', 'John Forrest National Park'),
+    ])
+    expect(shipped.map((place) => place.name)).toEqual([
+      'John Forrest National Park',
+    ])
+  })
+
+  it('drops a lookout that is a floor of a building', () => {
+    const shipped = shippedPlaces([
+      place('node/40', 'lookout', -31.95, 115.86),
+      {
+        ...place('node/41', 'lookout', -31.95, 115.86),
+        name: 'Monkey - 1st level balcony',
+      },
+      {
+        ...place('node/42', 'lookout', -31.95, 115.86),
+        name: 'Ground Floor Viewing Deck',
+      },
+    ])
+    expect(shipped.map((lookout) => lookout.id)).toEqual(['node/40'])
+  })
+
+  it('takes the land act purpose off the end of a reserve name', () => {
+    const [matildaBay] = shippedPlaces([
+      reserveNamed('way/31', 'Matilda Bay Reserve 5(1)(g) Reserve'),
+    ])
+    expect(matildaBay.name).toBe('Matilda Bay Reserve')
+  })
+
+  it('moves a pin that misses its outline onto the nearest corner', () => {
+    // An L shape, so the middle of its bounding box is outside it
+    const elbow: Point[] = [
+      [-31.9, 115.8],
+      [-31.9, 115.81],
+      [-31.901, 115.81],
+      [-31.901, 115.801],
+      [-31.91, 115.801],
+      [-31.91, 115.8],
+      [-31.9, 115.8],
+    ]
+    const park = {
+      ...place('way/32', 'park', -31.905, 115.805),
+      wikidata: 'Q2',
+      outline: [elbow],
+    }
+    expect(shippedPlaces([park])).toEqual([
+      { ...place('way/32', 'park', -31.901, 115.801), wikidata: 'Q2' },
+    ])
+  })
+
+  it('leaves the pin of a linked park whose outline would not close', () => {
+    const park = {
+      ...place('relation/34', 'park', -31.905, 115.805),
+      wikidata: 'Q3',
+      outline: [],
+    }
+    expect(shippedPlaces([park])[0]).toMatchObject({
+      lat: -31.905,
+      lon: 115.805,
+    })
+  })
+
+  it('leaves a pin that is already inside its outline', () => {
+    const park = {
+      ...place('way/33', 'park', -31.905, 115.805),
+      outline: [square],
+    }
+    expect(shippedPlaces([park])[0]).toMatchObject({
+      lat: -31.905,
+      lon: 115.805,
+    })
   })
 
   it('leaves the park outlines behind', () => {

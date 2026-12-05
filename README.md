@@ -14,7 +14,7 @@ deploy          places.json -> scripts/build-places.ts -> vite build -> GitHub P
 phone           places.json + your location -> ranking -> up to 4 picks
 ```
 
-`scripts/places.ts` does the conversion and the trimming, and its tests sit next to it. The data branch keeps each park's outline so the park filter can work out how big each one is, because most of Perth's 2,200 or so named parks are small suburban reserves. The trim drops the outlines and the walks Overpass places outside Perth, so the app gets about 50 KB gzipped instead of 290 KB. The reasons behind each of these choices are in [docs/adrs](docs/adrs).
+`scripts/places.ts` does the conversion and the trimming, and its tests sit next to it. The data branch keeps each park's outline so the park filter can work out how big each one is, because most of Perth's 2,200 or so named parks are small suburban reserves. The trim drops the outlines and the walks Overpass places outside Perth, so the app gets about 26 KB gzipped instead of 460 KB. The reasons behind each of these choices are in [docs/adrs](docs/adrs).
 
 On the phone, it asks for your location as soon as it opens and shows a few places within 2 km for Walk or 15 km for Drive, and it remembers which one you used last. `src/ranking.ts` builds the shuffle rounds, one line of places per kind so each Shuffle shows places you haven't seen yet. `src/pick-details.ts` writes each pick's label, a rough time and its maps links. Tapping a pick opens Google Maps, with a smaller Apple Maps link next to it. `src/use-location.ts` and `src/use-places.ts` handle the two things the screen waits on, and `src/App.tsx` and `src/Picks.tsx` are the screen itself. It installs from Safari's share menu with "Add to Home Screen". [docs/design.md](docs/design.md) has the full design.
 
@@ -33,7 +33,7 @@ A laptop doesn't know where you are in Perth, so add `?at=lat,lon` to the addres
 
 CI runs `npm run lint`, `npm run format:check`, `npm test` and `npm run build`.
 
-Please go easy on Overpass. It's a free shared service, so pull the data once and keep the file instead of running the script over and over.
+Please go easy on Overpass. It's a free shared service, so pull the data once and keep the file instead of running the script over and over. If the main server's down, the script asks a second public one instead, once (ADR-009).
 
 ## Data and licence
 
