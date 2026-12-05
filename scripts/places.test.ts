@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Point } from '../src/place.ts'
+import type { Kind, Place, Point } from '../src/place.ts'
 import {
   joinRings,
+  shippedPlaces,
   toJsonLines,
   toPlaces,
   type OverpassElement,
@@ -138,6 +139,34 @@ describe('joinRings', () => {
 
   it('drops an edge that never closes', () => {
     expect(joinRings([square.slice(0, 3)])).toEqual([])
+  })
+})
+
+describe('shippedPlaces', () => {
+  const place = (id: string, kind: Kind, lat: number, lon: number): Place => ({
+    id,
+    kind,
+    name: id,
+    lat,
+    lon,
+  })
+
+  it('drops a walk that Overpass centres outside Perth', () => {
+    const bibbulmun = place('relation/400098', 'walk', -33.52895, 116.85436)
+    const kingsPark = place('relation/1', 'walk', -31.96, 115.83)
+    expect(shippedPlaces([bibbulmun, kingsPark])).toEqual([kingsPark])
+  })
+
+  it('keeps other kinds that sit just past the edge', () => {
+    const quinnsRocksPark = place('way/1', 'park', -31.648, 115.6999)
+    expect(shippedPlaces([quinnsRocksPark])).toEqual([quinnsRocksPark])
+  })
+
+  it('leaves the park outlines behind', () => {
+    const park = { ...place('way/2', 'park', -31.9, 115.8), outline: [square] }
+    expect(shippedPlaces([park])).toEqual([
+      place('way/2', 'park', -31.9, 115.8),
+    ])
   })
 })
 

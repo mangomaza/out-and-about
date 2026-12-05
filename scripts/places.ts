@@ -127,6 +127,24 @@ export function toPlaces(elements: OverpassElement[]): Place[] {
     .sort((a, b) => a.id.localeCompare(b.id))
 }
 
+const isInPerth = ({ lat, lon }: Place) =>
+  lat >= PERTH_BBOX.south &&
+  lat <= PERTH_BBOX.north &&
+  lon >= PERTH_BBOX.west &&
+  lon <= PERTH_BBOX.east
+
+// What the app gets from the raw pull. Overpass puts a route at the centre of the whole thing,
+// so a long trail that only starts in Perth (the Bibbulmun lands near Albany) is no use as a walk.
+export function shippedPlaces(places: Place[]): Place[] {
+  return places
+    .filter((place) => place.kind !== 'walk' || isInPerth(place))
+    .map((place) => {
+      const shipped = { ...place }
+      delete shipped.outline
+      return shipped
+    })
+}
+
 // One place per line, so each week's commit on the data branch shows what changed
 export function toJsonLines(places: Place[], generated: string): string {
   const lines = places.map((place) => JSON.stringify(place)).join(',\n')
