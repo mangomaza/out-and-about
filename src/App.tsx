@@ -99,6 +99,15 @@ function App() {
         >
           OpenStreetMap contributors
         </a>
+        {' · '}
+        {/* Eventfinda's terms want this link on any page showing their events (ADR-014) */}
+        <a
+          href="https://www.eventfinda.com.au/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Powered by Eventfinda
+        </a>
       </footer>
     </main>
   )
