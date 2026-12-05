@@ -1,0 +1,89 @@
+import opening_hours from 'opening_hours'
+import type { WeeklyHours } from '../src/hours.ts'
+
+// opening_hours.js needs a country and state for PH rules, and it knows WA's public holidays
+const PERTH = {
+  lat: '-31.95',
+  lon: '115.86',
+  address: { country_code: 'au', state: 'Western Australia' },
+}
+
+const DAY = 1440
+
+type Opening = [number, number]
+
+const dayAfter = (day: Date, count = 1) =>
+  new Date(day.getFullYear(), day.getMonth(), day.getDate() + count)
+
+const clock = (time: Date) => time.getHours() * 60 + time.getMinutes()
+
+// Each interval's piece of one day, in minutes from its midnight
+function openingsOn(day: Date, intervals: [Date, Date][]): Opening[] {
+  const end = dayAfter(day)
+  return intervals
+    .filter(([from, to]) => from < end && to > day)
+    .map(([from, to]) => [
+      from <= day ? 0 : clock(from),
+      to >= end ? DAY : clock(to),
+    ])
+}
+
+// An evening that runs past midnight splits into the evening and the small hours of the next day,
+// and the small hours go back onto the evening, so 5 pm to 2 am is [1020, 1560]. Not after a day
+// that's open all day, though, or a 24 hour place would pile up onto one day.
+function joinPastMidnight(days: Opening[][]): Opening[][] {
+  const joined = days.map((openings) =>
+    openings.map(([open, close]): Opening => [open, close]),
+  )
+  for (let day = 1; day < joined.length; day++) {
+    const evening = joined[day - 1].find(
+      ([open, close]) => open > 0 && close === DAY,
+    )
+    const smallHours = joined[day].find(
+      ([open, close]) => open === 0 && close < DAY,
+    )
+    if (evening && smallHours) {
+      evening[1] += smallHours[1]
+      joined[day] = joined[day].filter((opening) => opening !== smallHours)
+    }
+  }
+  return joined
+}
+
+// The week from today, as the app uses it, Monday first. Dates matter for rules like "Dec-Feb" or
+// "PH off", so each weekday gets the hours of the date it falls on in the next 7 days. Undefined
+// when opening_hours.js can't read it (ADR-012).
+export function weeklyHours(
+  value: string,
+  today: Date,
+): WeeklyHours | undefined {
+  let hours: opening_hours
+  try {
+    hours = new opening_hours(value, PERTH)
+  } catch {
+    return undefined
+  }
+
+  // From the day before to the day after, so the evenings at both ends join up with their small
+  // hours
+  const start = dayAfter(today, -1)
+  const days = Array.from({ length: 9 }, (_, index) => dayAfter(start, index))
+  // An open end ("from 11 am") comes back as unknown with a guessed closing time, and a guess is
+  // how a shut café ends up on screen
+  const known = hours
+    .getOpenIntervals(start, dayAfter(start, 9))
+    .filter(([, , unknown]) => !unknown)
+    .map(([from, to]): [Date, Date] => [from, to])
+  const thisWeek = joinPastMidnight(
+    days.map((day) => openingsOn(day, known)),
+  ).slice(1, 8)
+
+  const week: WeeklyHours = [[], [], [], [], [], [], []]
+  thisWeek.forEach((openings, index) => {
+    week[(days[index + 1].getDay() + 6) % 7] = openings
+  })
+  return week
+}
+
+export const isNeverOpen = (hours: WeeklyHours) =>
+  hours.every((openings) => openings.length === 0)

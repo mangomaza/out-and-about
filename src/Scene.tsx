@@ -20,14 +20,10 @@ import park from './scenes/park.svg'
 import walkDark from './scenes/walk-dark.svg'
 import walk from './scenes/walk.svg'
 
-// The open-now and events work brings in the last six, and their scenes are ready for them
-type SceneKind =
-  Kind | 'cafe' | 'dessert' | 'bar' | 'museum' | 'gallery' | 'event'
-
 // Files rather than inline SVG, so they stay out of the JS and the worker keeps them by their hashed
 // names. Each scene has a light and a dark file, since Safari doesn't reliably apply a dark mode
 // media query inside an SVG shown with <img> (ADR-015).
-const SCENES: Record<SceneKind, { light: string; dark: string }> = {
+const SCENES: Record<Kind, { light: string; dark: string }> = {
   park: { light: park, dark: parkDark },
   walk: { light: walk, dark: walkDark },
   lookout: { light: lookout, dark: lookoutDark },
@@ -41,7 +37,7 @@ const SCENES: Record<SceneKind, { light: string; dark: string }> = {
 }
 
 // Decorative, since the kind label under it already says what it is
-function Scene({ kind }: { kind: SceneKind }) {
+function Scene({ kind }: { kind: Kind }) {
   const { light, dark } = SCENES[kind]
   return (
     <picture className="pick-picture">

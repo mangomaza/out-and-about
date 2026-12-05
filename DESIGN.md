@@ -63,7 +63,7 @@ Radius is `--radius-s` 8 px for small things like the Apple Maps link's focus ri
 
 ## Components
 
-The Now/This weekend and Free only switches, photos, opening times and event prices come with the next round of the screen, so they're written here as they'll look.
+The Now/This weekend and Free only switches, photos and event cards come with the next round of the screen, so they're written here as they'll look.
 
 **Switches.** Walk/Drive is a pill with a 1.5 px `--primary` border and a 2 px gap inside it. The chosen side fills with `--primary` as a smaller pill and its text turns `--paper`. Each side is 44 px tall. Now/This weekend comes next in the same style, and Free only as a chip, outlined when off and filled with a check when on. They wrap onto a second row on a narrow phone.
 

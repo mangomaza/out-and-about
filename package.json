@@ -13,7 +13,7 @@
     "test": "vitest run",
     "fetch-places": "node scripts/fetch-places.ts data/places.json",
     "fetch-photos": "node scripts/fetch-photos.ts data/places.json",
-    "build-places": "node scripts/build-places.ts data/places.json public/places.json",
+    "build-places": "TZ=Australia/Perth node scripts/build-places.ts data/places.json public/places.json",
     "fetch-events": "node scripts/fetch-events.ts public/events.json"
   },
   "dependencies": {
@@ -31,6 +31,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
+    "opening_hours": "^3.16.0",
     "prettier": "^3.10.1",
     "typescript": "~6.0",
     "typescript-eslint": "^8.74.0",

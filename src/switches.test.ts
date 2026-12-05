@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest'
+import type { WeeklyHours } from './hours.ts'
+import type { Kind, Place } from './place.ts'
+import { describeOpening, isFree, placesFor } from './switches.ts'
+
+// Monday 7 Dec 2026, given as Perth time
+const perth = (dateAndTime: string) => new Date(`${dateAndTime}:00+08:00`)
+const mondayMorning = perth('2026-12-07T10:00')
+
+const weekdays = (open: number, close: number): WeeklyHours => [
+  [[open, close]],
+  [[open, close]],
+  [[open, close]],
+  [[open, close]],
+  [[open, close]],
+  [],
+  [],
+]
+
+const place = (kind: Kind, extra: Partial<Place> = {}): Place => ({
+  id: `${kind}/${extra.name ?? kind}`,
+  kind,
+  name: extra.name ?? kind,
+  lat: -31.95,
+  lon: 115.86,
+  ...extra,
+})
+
+const park = place('park')
+// 7 am to 3 pm on weekdays
+const cafe = place('cafe', { hours: weekdays(420, 900) })
+// Shuts at 10:15 on weekdays, so a quarter of an hour after Monday morning
+const closingCafe = place('cafe', {
+  name: 'Closing',
+  hours: weekdays(420, 615),
+})
+const freeMuseum = place('museum', {
+  free: true,
+  hours: [[], [], [], [], [], [[600, 960]], [[600, 960]]],
+})
+const paidGallery = place('gallery', {
+  hours: [[], [], [], [], [], [[600, 960]], []],
+})
+
+describe('placesFor, now', () => {
+  const now = { when: 'now', freeOnly: false } as const
+
+  it('keeps outdoor places, which have no hours', () => {
+    expect(placesFor([park], now, mondayMorning)).toEqual([park])
+  })
+
+  it('keeps a café that is open for a while yet', () => {
+    expect(placesFor([cafe], now, mondayMorning)).toEqual([cafe])
+  })
+
+  it('leaves out a café that shuts within half an hour', () => {
+    expect(placesFor([closingCafe], now, mondayMorning)).toEqual([])
+  })
+
+  it('leaves out a café that is shut', () => {
+    expect(placesFor([cafe], now, perth('2026-12-07T19:00'))).toEqual([])
+  })
+
+  it('goes by Perth time when the phone is somewhere else', () => {
+    // 7:30 on Monday morning in Perth, while it's still Sunday in UTC and the café's shut all day
+    expect(placesFor([cafe], now, new Date('2026-12-06T23:30:00Z'))).toEqual([
+      cafe,
+    ])
+  })
+})
+
+describe('placesFor, this weekend', () => {
+  const weekend = { when: 'weekend', freeOnly: false } as const
+
+  it('keeps places open on Saturday or Sunday and outdoor ones', () => {
+    expect(
+      placesFor([park, cafe, freeMuseum, paidGallery], weekend, mondayMorning),
+    ).toEqual([park, freeMuseum, paidGallery])
+  })
+
+  it('drops what has already shut for the weekend by Sunday', () => {
+    expect(
+      placesFor([paidGallery], weekend, perth('2026-12-13T12:00')),
+    ).toEqual([])
+  })
+})
+
+describe('free only', () => {
+  it('keeps outdoor places and museums and galleries tagged free', () => {
+    const weekend = { when: 'weekend', freeOnly: true } as const
+    expect(
+      placesFor([park, freeMuseum, paidGallery], weekend, mondayMorning),
+    ).toEqual([park, freeMuseum])
+  })
+
+  it('counts every outdoor place as free and a café as not', () => {
+    expect(isFree(place('beach'))).toBe(true)
+    expect(isFree(cafe)).toBe(false)
+  })
+})
+
+describe('describeOpening', () => {
+  it('says when a café closes for Now', () => {
+    expect(describeOpening(cafe, 'now', mondayMorning)).toBe('open till 3 pm')
+  })
+
+  it('says the weekend hours for This weekend', () => {
+    expect(describeOpening(paidGallery, 'weekend', mondayMorning)).toBe(
+      'Sat 10 am to 4 pm',
+    )
+  })
+
+  it('says nothing for an outdoor place', () => {
+    expect(describeOpening(park, 'now', mondayMorning)).toBeUndefined()
+  })
+})
