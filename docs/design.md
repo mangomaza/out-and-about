@@ -82,7 +82,11 @@ It follows the phone into dark mode, since it mostly gets opened in the evening.
 
 ## Installing it
 
-It installs from Safari's Add to Home Screen. `public/manifest.webmanifest` gives the name, "Out & About" as the short name so it fits under the icon, `standalone` display, the site's colours and 192 and 512 px icons. `index.html` links the manifest and a 180 px `apple-touch-icon`. The icons are the favicon's green circle with the cream dot, on a solid square, since iOS turns transparent corners black. There's no service worker and no offline mode. I'll be out with mobile data when I use it, and a service worker is one more thing that can serve a stale app.
+It installs from Safari's Add to Home Screen. `public/manifest.webmanifest` gives the name, "Out & About" as the short name so it fits under the icon, `standalone` display, the site's colours and 192 and 512 px icons. `index.html` links the manifest and a 180 px `apple-touch-icon`. The icons are the favicon's green circle with the cream dot, on a solid square, since iOS turns transparent corners black.
+
+It opens with no signal once it's been opened with some (ADR-010). `src/sw/sw.ts` is a service worker that builds to `sw.js` at the site root, and `src/main.tsx` only registers it in a production build, so `npm run dev` never has one. At install it caches every file the build made, which a small plugin in `vite.config.ts` lists at the top of `sw.js`. After that, every GET under the app's address goes to the network first, and a good answer gets copied into the cache. The cached copy only gets used when the network fails, answers with an error or takes more than 3 seconds, and a late answer still lands in the cache for next time. So with signal it's always the latest deploy, which matters because I check every deploy on my phone. The maps links and anything else off the app's address go straight to the network, and a navigation ignores `?at=` when it looks in the cache. Each build gets its own cache, named from a hash of its file list, and a new worker takes over straight away and deletes the old one.
+
+The home screen app keeps its own storage apart from Safari, so it needs opening once with signal after it's installed before it works offline. Offline, the picks still show as long as the phone can get a fix, but the maps apps need signal unless the area's been downloaded in them.
 
 ## Showing it somewhere else
 
@@ -90,7 +94,7 @@ Adding `?at=-31.95,115.86` to the address uses that position instead of asking t
 
 ## Testing
 
-The rules get Vitest tests: the distance, the size filter, the zoo check, merging doubles, the ranking, the time and distance labels, the two maps links, reading the stored mode, reading `?at=`, and what happens to the position after each fix or failure, including a browser with no location at all. The mode's storage gets passed in, so the test doesn't need a browser. The React component has no tests of its own, since that would mean jsdom and Testing Library for one screen that's mostly glue. It gets checked by hand at phone size in the browser, and then on my phone.
+The rules get Vitest tests: the distance, the size filter, the zoo check, merging doubles, the ranking, the time and distance labels, the two maps links, reading the stored mode, reading `?at=`, and what happens to the position after each fix or failure, including a browser with no location at all. So do the service worker's choices, which requests it answers and when it falls back to its cache, with a fake network and cache passed in. The mode's storage gets passed in, so the test doesn't need a browser. The React component has no tests of its own, since that would mean jsdom and Testing Library for one screen that's mostly glue. It gets checked by hand at phone size in the browser, and then on my phone. The service worker only runs in a build, so checking it by hand means `npm run build && npm run preview`, then stopping the server to see it open offline.
 
 ## How it gets built
 
