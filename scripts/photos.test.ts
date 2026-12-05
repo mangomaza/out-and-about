@@ -215,14 +215,14 @@ const stored: StoredPhoto = {
 }
 
 describe('withPhotos', () => {
-  it("gives a place the photo of its Wikidata item, under the app's photos/", () => {
+  it("gives a place the photo of its Wikidata item, under the app's photos/ with the encode settings in its name", () => {
     const [beach] = withPhotos(
       [place('way/1', 'Q1')],
       { Q1: stored },
       new Set(),
     )
     expect(beach.photo).toEqual({
-      src: 'photos/abc-960.jpg',
+      src: 'photos/abc-960-q30.webp',
       width: 960,
       height: 720,
       author: 'Evad37',
@@ -239,8 +239,8 @@ describe('withPhotos', () => {
       new Set(),
     )
     expect(places.map(({ photo }) => photo?.src)).toEqual([
-      'photos/abc-960.jpg',
-      'photos/abc-960.jpg',
+      'photos/abc-960-q30.webp',
+      'photos/abc-960-q30.webp',
     ])
   })
 
