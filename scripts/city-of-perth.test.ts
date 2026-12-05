@@ -82,7 +82,7 @@ describe('isForThePublic', () => {
     expect(isForThePublic(flyers)).toBe(false)
   })
 
-  it("drops stalls, outreach, consultations and junior games that aren't an outing", () => {
+  it("drops stalls, outreach, consultations, junior games and shops that aren't an outing", () => {
     for (const name of [
       'Islam Australia Literature Table',
       'Community Christmas Outreach Stall',
@@ -90,6 +90,7 @@ describe('isForThePublic', () => {
       'Community Pop Up Engagements 2026/2027',
       'Old Court House Law Museum - Light pole wraps in Stirling Gardens',
       'Wembley District Junior Cricket Club matches for season 2026/27',
+      'Rugby World Cup Merchandise & Ticketing Store',
     ]) {
       expect(isForThePublic(permit({ EVT_DESC: name }))).toBe(false)
     }
