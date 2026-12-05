@@ -315,7 +315,9 @@ const hectaresOf = (place: Place) =>
 // park into pieces (Whiteman Park in three), so same-name places that chain together become one.
 // A park beats a reserve whatever their sizes, and a real name beats one made up from a suburb, so
 // the Warnbro Beach someone named stays put. Then the biggest piece wins, so Munday Swamp's link
-// goes to the main swamp and not an offcut. Pieces the same size keep the first by id.
+// goes to the main swamp and not an offcut. Pieces the same size keep the first by id. A kept
+// piece with no Wikidata id takes a dropped piece's, since that's what the photo hangs off
+// (ADR-011), so Yanchep National Park gets the reserve's.
 export function mergeDoubles(places: Place[]): Place[] {
   let groups: Place[][] = []
   for (const place of places) {
@@ -327,19 +329,21 @@ export function mergeDoubles(places: Place[]): Place[] {
       [...joined.flat(), place],
     ]
   }
-  const keepers = new Set(
-    groups.map((group) => {
+  const keepers = new Map(
+    groups.map((group): [Place, Place] => {
       const inIdOrder = places.filter((place) => group.includes(place))
       const parks = inIdOrder.filter((place) => place.kind === 'park')
       const named = inIdOrder.filter((place) => !place.unnamed)
       const candidates =
         parks.length > 0 ? parks : named.length > 0 ? named : inIdOrder
-      return candidates.reduce((kept, place) =>
+      const kept = candidates.reduce((kept, place) =>
         hectaresOf(place) > hectaresOf(kept) ? place : kept,
       )
+      const wikidata = inIdOrder.find((place) => place.wikidata)?.wikidata
+      return [kept, kept.wikidata || !wikidata ? kept : { ...kept, wikidata }]
     }),
   )
-  return places.filter((place) => keepers.has(place))
+  return places.flatMap((place) => keepers.get(place) ?? [])
 }
 
 // DBCA's imports name some reserves after their land records ("Unnamed WA51385"), private

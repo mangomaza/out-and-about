@@ -8,6 +8,14 @@ const MIN_WIDTH = 800
 // A panorama like Hyde Park's comes out 960 by 215, a thin strip on a card whatever it does with
 // it. The widest that's left on the 6 Dec pull is 2:1.
 const MAX_ASPECT = 2.5
+// The deploy re-encodes each shipped photo to WebP at this quality, about 40% of Commons' JPEG
+// (ADR-011). 20 was smaller, but it smeared dark leaves, and nearly every photo is a park.
+export const WEBP_QUALITY = 30
+
+// The settings are in the name, so changing them renames every photo and a phone that cached the
+// old one (ADR-010) never keeps showing it
+export const shippedFile = (file: string) =>
+  file.replace(/\.jpg$/, `-q${WEBP_QUALITY}.webp`)
 
 // One photo on the data branch, keyed by the Wikidata id it came from in photos.json
 export interface StoredPhoto extends Omit<Photo, 'src'> {
@@ -147,7 +155,7 @@ export function withPhotos(
       : undefined
     if (!stored || skipped.has(stored.title)) return place
     const photo: Photo = {
-      src: `photos/${stored.file}`,
+      src: `photos/${shippedFile(stored.file)}`,
       width: stored.width,
       height: stored.height,
       author: stored.author,
