@@ -43,15 +43,15 @@ The scenes have their own small palette, so they could be traced to it exactly. 
 
 Two families. Place names and the app's name use **Young Serif**, a sturdy Clarendon-style serif that looks like a park sign. It's one weight, a Latin subset from Google Fonts in `src/fonts/` with its SIL Open Font Licence next to it. `src/index.css` points at it with `font-display: swap`, so Vite gives it a hashed name, the service worker keeps it, and nothing asks Google for it. Everything else is the phone's own font (`system-ui`, so SF Pro on an iPhone), which needs no download and matches the keyboard and the share sheet.
 
-| Token          | Size / line height | Family and weight                    | Used for                       |
-| -------------- | ------------------ | ------------------------------------ | ------------------------------ |
-| `--text-name`  | 28 / 1.15          | Young Serif                          | "Out and About"                |
-| `--text-pick`  | 20 / 1.25          | Young Serif                          | Place names                    |
-| `--text-body`  | 17 / 1.5           | system-ui 400                        | Details, status messages       |
-| `--text-ui`    | 17 / 1             | system-ui 600                        | Shuffle, Walk/Drive, Try again |
-| `--text-small` | 15 / 1.4           | system-ui 500                        | Apple Maps link                |
-| `--text-label` | 13 / 1.2           | system-ui 700, caps, 0.06em tracking | Kind labels (PARK, BEACH)      |
-| `--text-foot`  | 13 / 1.5           | system-ui 400                        | Footer credit                  |
+| Token          | Size / line height | Family and weight                    | Used for                        |
+| -------------- | ------------------ | ------------------------------------ | ------------------------------- |
+| `--text-name`  | 28 / 1.15          | Young Serif                          | "Out and About"                 |
+| `--text-pick`  | 20 / 1.25          | Young Serif                          | Place names                     |
+| `--text-body`  | 17 / 1.5           | system-ui 400                        | Details, status messages        |
+| `--text-ui`    | 17 / 1             | system-ui 600                        | Shuffle, Walk/Drive, Try again  |
+| `--text-small` | 15 / 1.4           | system-ui 500                        | Apple Maps link, where and when |
+| `--text-label` | 13 / 1.2           | system-ui 700, caps, 0.06em tracking | Kind labels (PARK, BEACH)       |
+| `--text-foot`  | 13 / 1.5           | system-ui 400                        | Footer, photo credits           |
 
 Each token is a whole `font` shorthand, so a rule just says `font: var(--text-pick)`. 17 px is iOS's own body size, so nothing reads smaller than the rest of the phone.
 
@@ -63,17 +63,21 @@ Radius is `--radius-s` 8 px for small things like the Apple Maps link's focus ri
 
 ## Components
 
-The Now/This weekend and Free only switches, photos and event cards come with the next round of the screen, so they're written here as they'll look.
+**Where and when.** Under the title in `--text-small` and `--muted`, like "Northbridge · Fri 6:30 pm", or "Northbridge · This weekend".
 
-**Switches.** Walk/Drive is a pill with a 1.5 px `--primary` border and a 2 px gap inside it. The chosen side fills with `--primary` as a smaller pill and its text turns `--paper`. Each side is 44 px tall. Now/This weekend comes next in the same style, and Free only as a chip, outlined when off and filled with a check when on. They wrap onto a second row on a narrow phone.
+**Switches.** Walk/Drive is a pill with a 1.5 px `--primary` border and a 2 px gap inside it. The chosen side fills with `--primary` as a smaller pill and its text turns `--paper`. Each side is 44 px tall with `--space-3` either side of its text. Now/This weekend is the same, and Free only is a chip as tall as the pills, outlined when off and filled with a small drawn check when on. Now/This weekend and Free only are a pair, so on a phone they wrap together onto the row under Walk/Drive, and on one narrower than 375 px Free only goes on a third.
 
-**Pick card.** A link to Google Maps that holds the picture, the kind label in its kind colour, the place name in the serif and the detail line in `--muted`. The picture is a 2:1 strip across the top with `object-fit: cover`. It's the place's own photo when it has a good openly licensed one, and the drawn scene for its kind otherwise. The scene is decorative (`alt=""`), since the kind label already says what it is. The Apple Maps link sits on the detail's row as a quiet `--muted` link, and the card is a grid whose link shares its columns through subgrid, so a long detail wraps before it reaches Apple Maps. A photo gets a one-line credit under the detail ("Photo: J Smith, CC BY-SA 4.0", linking to its Commons page), in a row of its own outside the card's link. Opening times go at the end of the detail line ("open till 10 pm"), and an event's label carries its price ("EVENT · FREE", "EVENT · FROM $25").
+**Pick card.** A link that holds the picture, the kind label in its kind colour, the place name in the serif and the detail line in `--muted`. The picture is a 9:2 strip across the top with `object-fit: cover`, short enough that three cards and the top of a fourth fit above Shuffle on a 390 by 844 screen. It's the place's own photo when it has a good openly licensed one, and the drawn scene for its kind otherwise, and a photo that won't load swaps to the scene. The scene is decorative (`alt=""`), since the kind label already says what it is. The Apple Maps link sits on the label's row as a quiet `--muted` link. The mockups had it on the detail's row, but there it squeezed every detail with an opening time onto two lines, and the label's row always has room. The card is a grid whose link shares its columns through subgrid, so Apple Maps can sit beside the label without being inside the link. A photo gets a one-line credit under the detail in `--text-foot` ("Photo: J Smith, CC BY-SA 4.0", the name linking to its Commons page and the licence to its deed), in a row of its own outside the card's link. Opening times go at the end of the detail line ("open till 10 pm"), and an event's label carries its price ("EVENT · FREE", "EVENT · FROM $25", or just "EVENT" when it's not known).
 
 **Shuffle.** Filled `--primary` with `--paper` text, 48 px tall, fixed to the bottom of the screen with `--shadow-float`.
 
-**Status.** "Finding where you are..." sits in the middle in `--muted` under a small spinner, a `--line` ring with a `--primary` arc. With reduced motion turned on, the spinner stays still. "Nothing within 2 km" and the like are the same text without the spinner.
+**Status.** "Finding where you are..." sits in the middle in `--muted` under a small spinner, a `--line` ring with a `--primary` arc. With reduced motion turned on, the spinner stays still.
+
+**Nothing to show.** One sentence in the middle in `--muted`, like "Nothing free within 2 km right now.", and a button for each switch that would find something ("Try Drive", "Try this weekend", "Show paid ones too"), outlined like Try again and wrapping in a centred row. When no switch would help it says the app only covers Perth for now instead.
 
 **Problem.** A `--card` box with the sentence and a Try again button, outlined in `--primary` and transparent inside.
+
+**Footer.** The credits, centred in `--text-foot` and `--muted`: OpenStreetMap contributors, the City of Perth's events under CC BY 4.0 and Wikimedia Commons for the photos, plus "Powered by Eventfinda" on a line of its own whenever `events.json` has one of its events.
 
 **Links.** `--primary`, underlined. The Apple Maps link is the one exception, in `--muted`, so it doesn't compete with the card.
 
@@ -99,6 +103,8 @@ Each card's picture is a real photo when the place has a good openly licensed on
 | `event`   | An evening market under festoon lights       |
 
 They started as ChatGPT images, then got traced to the eight scene colours and cleaned up by hand: the paper border cropped off, and the river's sandbar and the middle market stall moved from `sky` to `sand` so they stay light after dark. The README says so.
+
+At 9:2 the strip shows about half of a scene's height, so each kind has a `--scene-y` in `src/index.css` that moves the strip down to its subject: the fig's trunk and the sun for a park, the path for a walk, the skyline for a lookout, the pines and the ocean for a beach, the awning for a café, the cone for ice cream, the verandah for a bar, the pediment for a museum, the paintings for a gallery and the stalls for an event. Photos stay centred.
 
 Each scene ships as two SVG files in `src/scenes/`, `park.svg` and `park-dark.svg`, with the same shapes and a `<style>` holding one palette or the other. `src/Scene.tsx` imports them, so Vite gives them hashed names and the service worker keeps them, and shows them with `<picture>`, whose dark `<source>` has `media="(prefers-color-scheme: dark)"`. One file with a dark media query inside would be half the bytes, but Safari doesn't reliably apply it to an SVG shown with `<img>` (ADR-015). Each file is under 8 KB gzipped, and all twenty come to about 80 KB, of which a phone only shows the ten for its mode.
 

@@ -91,15 +91,21 @@ body {
 main {
   max-width: var(--page);
   margin: 0 auto;
-  padding: max(var(--space-5), env(safe-area-inset-top))
+  padding: max(var(--space-4), env(safe-area-inset-top))
     max(var(--gutter), env(safe-area-inset-right))
     calc(var(--tap) + var(--space-7) + env(safe-area-inset-bottom))
     max(var(--gutter), env(safe-area-inset-left));
 }
 
 h1 {
-  margin: 0 0 var(--space-3);
+  margin: 0;
   font: var(--text-name);
+}
+
+.where-when {
+  margin: var(--space-1) 0 0;
+  font: var(--text-small);
+  color: var(--muted);
 }
 
 a {
@@ -118,7 +124,18 @@ button {
   outline-offset: 2px;
 }
 
-.modes {
+/* Walk/Drive, Now/This weekend and Free only, wrapping onto a second row on a narrow phone */
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+header > .switches {
+  margin-top: var(--space-3);
+}
+
+.pill {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -126,71 +143,112 @@ button {
   border-radius: var(--radius-pill);
 }
 
-.modes button {
+.pill button,
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   min-height: var(--tap);
-  padding: 0 var(--space-5);
+  padding: 0 var(--space-3);
   border: none;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--primary);
 }
 
-.modes button:active {
+.pill button:active,
+.chip:active {
   background: var(--card-pressed);
 }
 
-.modes button[aria-pressed='true'] {
+.pill button[aria-pressed='true'],
+.chip[aria-pressed='true'] {
   background: var(--primary);
   color: var(--paper);
 }
 
-.modes button[aria-pressed='true']:active {
+.pill button[aria-pressed='true']:active,
+.chip[aria-pressed='true']:active {
   background: var(--primary-pressed);
+}
+
+/* Outlined when off, as tall as the pills next to it */
+.chip {
+  min-height: calc(var(--tap) + 7px);
+  border: 1.5px solid var(--primary);
+}
+
+.chip svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .picks {
   display: grid;
   gap: var(--space-3);
-  margin: var(--space-5) 0 0;
+  margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
 }
 
-/* The card's link holds the picture, label, name and detail, and Apple Maps sits on the detail's row.
-   Both share the card's columns through subgrid, so a long detail wraps before it reaches Apple Maps.
-   A photo credit can go in a row of its own below, outside the link. */
+/* The card's link holds the picture, label, name and detail, and Apple Maps sits on the label's row,
+   which always has room, so the detail gets the whole width and mostly stays on one line. Both share
+   the card's columns through subgrid. A photo's credit goes in a row of its own below, outside the
+   link. */
 .pick {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-rows: repeat(4, auto);
+  grid-template-rows: repeat(5, auto);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--card);
 }
 
+/* --scene-y is how far down the scene the strip sits, so it shows each one's subject */
 .pick[data-kind='park'] {
   --kind: var(--kind-park);
+  --scene-y: 80%;
 }
 .pick[data-kind='walk'] {
   --kind: var(--kind-walk);
+  --scene-y: 80%;
 }
 .pick[data-kind='lookout'] {
   --kind: var(--kind-lookout);
+  --scene-y: 40%;
 }
 .pick[data-kind='beach'] {
   --kind: var(--kind-beach);
+  --scene-y: 70%;
 }
-.pick[data-kind='cafe'],
-.pick[data-kind='dessert'],
+.pick[data-kind='cafe'] {
+  --kind: var(--kind-food);
+  --scene-y: 75%;
+}
+.pick[data-kind='dessert'] {
+  --kind: var(--kind-food);
+  --scene-y: 55%;
+}
 .pick[data-kind='bar'] {
   --kind: var(--kind-food);
+  --scene-y: 75%;
 }
-.pick[data-kind='museum'],
+.pick[data-kind='museum'] {
+  --kind: var(--kind-culture);
+  --scene-y: 60%;
+}
 .pick[data-kind='gallery'] {
   --kind: var(--kind-culture);
+  --scene-y: 50%;
 }
 .pick[data-kind='event'] {
   --kind: var(--kind-event);
+  --scene-y: 75%;
 }
 
 .pick-main {
@@ -217,7 +275,8 @@ button {
   padding: 0 var(--space-4);
 }
 
-/* A drawn scene for now, and the place's photo once it has one. Both fill the same strip. */
+/* The place's photo or the drawn scene for its kind, in a strip short enough that three cards and
+   the top of a fourth fit above Shuffle on a 390 x 844 phone */
 .pick-picture {
   display: block;
   padding: 0;
@@ -226,12 +285,19 @@ button {
 .pick-picture img {
   display: block;
   width: 100%;
-  aspect-ratio: 2 / 1;
+  /* A photo's width and height attributes are only there to hold its space while it loads */
+  height: auto;
+  aspect-ratio: 9 / 2;
   object-fit: cover;
   border-radius: calc(var(--radius-m) - 1px) calc(var(--radius-m) - 1px) 0 0;
 }
 
+.pick-scene img {
+  object-position: 50% var(--scene-y);
+}
+
 .pick-kind {
+  grid-column: 1;
   padding-top: var(--space-3);
   font: var(--text-label);
   letter-spacing: 0.06em;
@@ -245,23 +311,21 @@ button {
 }
 
 .pick-detail {
-  grid-column: 1;
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
   color: var(--muted);
 }
 
-/* Pulled up so its 44 px tap area centres on the detail's first line, which is 17 px at 1.5 under
-   4 px of padding */
+/* Its 44 px tap area centres on the label, which is 13 px at 1.2 under 12 px of padding, and the
+   negative bottom margin stops it making the label's row any taller */
 .pick-apple {
   grid-column: 2;
-  grid-row: 4;
+  grid-row: 2;
   align-self: start;
   display: flex;
   align-items: center;
   min-height: var(--tap);
-  margin: calc((17px * 1.5 + var(--space-1) * 2 - var(--tap)) / 2)
-    var(--space-2) 0 0;
+  margin: calc(var(--space-3) + 13px * 1.2 / 2 - var(--tap) / 2) var(--space-2)
+    calc(-1 * var(--tap)) 0;
   padding: 0 var(--space-2);
   border-radius: var(--radius-s);
   font: var(--text-small);
@@ -271,6 +335,20 @@ button {
 
 .pick-apple:active {
   color: var(--ink);
+}
+
+/* Under the detail and outside the card's link, so its own links don't nest */
+.pick-credit {
+  grid-column: 1 / -1;
+  grid-row: 5;
+  margin: calc(var(--space-1) - var(--space-3)) 0 0;
+  padding: 0 var(--space-4) var(--space-3);
+  font: var(--text-foot);
+  color: var(--muted);
+}
+
+.pick-credit a {
+  color: inherit;
 }
 
 .shuffle,
@@ -350,9 +428,31 @@ button {
   margin: 0 0 var(--space-4);
 }
 
+/* Nothing matched, with a button for each switch that would find something */
+.nothing {
+  margin: var(--space-7) 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.nothing p {
+  margin: 0 0 var(--space-4);
+}
+
+.widen {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
 footer {
   margin-top: var(--space-6);
   text-align: center;
   font: var(--text-foot);
   color: var(--muted);
+}
+
+footer p {
+  margin: 0 0 var(--space-1);
 }

@@ -1,0 +1,45 @@
+import { RANGE_KM, type Mode } from './ranking.ts'
+import type { Switches } from './switches.ts'
+
+// Everything the switches at the top decide
+export interface Choices extends Switches {
+  mode: Mode
+}
+
+export type Widening = 'drive' | 'weekend' | 'paid too'
+
+const WIDENINGS: Record<Widening, (choices: Choices) => Choices | undefined> = {
+  drive: (choices) =>
+    choices.mode === 'walk' ? { ...choices, mode: 'drive' } : undefined,
+  weekend: (choices) =>
+    choices.when === 'now' ? { ...choices, when: 'weekend' } : undefined,
+  'paid too': (choices) =>
+    choices.freeOnly ? { ...choices, freeOnly: false } : undefined,
+}
+
+// The one-tap changes that would find something, so the empty screen is never a dead end and a
+// button never leads to another empty screen
+export function wideningsFor(
+  choices: Choices,
+  hasPicks: (choices: Choices) => boolean,
+): { widening: Widening; choices: Choices }[] {
+  return Object.entries(WIDENINGS).flatMap(([widening, widen]) => {
+    const wider = widen(choices)
+    return wider && hasPicks(wider)
+      ? [{ widening: widening as Widening, choices: wider }]
+      : []
+  })
+}
+
+// "Nothing free within 2 km right now." When no switch would help, it's somewhere outside Perth.
+export function describeNothing(
+  { mode, when, freeOnly }: Choices,
+  canWiden: boolean,
+): string {
+  const what = freeOnly ? 'Nothing free' : 'Nothing'
+  const time = when === 'now' ? 'right now' : 'this weekend'
+  const sentence = `${what} within ${RANGE_KM[mode]} km ${time}.`
+  return canWiden
+    ? sentence
+    : `${sentence} Out and About only covers Perth for now.`
+}

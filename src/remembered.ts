@@ -22,3 +22,26 @@ export function saveMode(
     // Blocked storage only means the mode isn't remembered next time
   }
 }
+
+const FREE_ONLY_KEY = 'out-and-about:free-only'
+
+// Free only sticks between opens like the mode does. Now or This weekend doesn't, since the app's
+// mostly about tonight.
+export function loadFreeOnly(storage: () => Pick<Storage, 'getItem'>): boolean {
+  try {
+    return storage().getItem(FREE_ONLY_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+export function saveFreeOnly(
+  storage: () => Pick<Storage, 'setItem'>,
+  freeOnly: boolean,
+): void {
+  try {
+    storage().setItem(FREE_ONLY_KEY, String(freeOnly))
+  } catch {
+    // Blocked storage only means it isn't remembered next time
+  }
+}

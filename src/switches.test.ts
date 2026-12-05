@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { WeeklyHours } from './hours.ts'
 import type { Kind, Place } from './place.ts'
-import { describeOpening, isFree, placesFor } from './switches.ts'
+import type { Event } from './event.ts'
+import { describeOpening, eventsFor, isFree, placesFor } from './switches.ts'
 
 // Monday 7 Dec 2026, given as Perth time
 const perth = (dateAndTime: string) => new Date(`${dateAndTime}:00+08:00`)
@@ -112,5 +113,76 @@ describe('describeOpening', () => {
 
   it('says nothing for an outdoor place', () => {
     expect(describeOpening(park, 'now', mondayMorning)).toBeUndefined()
+  })
+})
+
+describe('eventsFor', () => {
+  const event = (
+    name: string,
+    start: string,
+    end: string,
+    price: Event['price'],
+  ): Event => ({
+    id: `test:${name}`,
+    kind: 'event',
+    name,
+    start: `${start}:00+08:00`,
+    end: `${end}:00+08:00`,
+    allDay: false,
+    venue: 'Wellington Square',
+    lat: -31.95,
+    lon: 115.87,
+    price,
+    source: 'test',
+    credit: 'Test data',
+  })
+  const tonight = event(
+    'Tonight',
+    '2026-12-07T18:00',
+    '2026-12-07T21:00',
+    'free',
+  )
+  const saturday = event(
+    'Saturday',
+    '2026-12-12T10:00',
+    '2026-12-12T14:00',
+    'free',
+  )
+  const paidSaturday = event(
+    'Paid',
+    '2026-12-12T20:00',
+    '2026-12-12T23:00',
+    'paid',
+  )
+  const notSure = event(
+    'Not sure',
+    '2026-12-07T18:00',
+    '2026-12-07T21:00',
+    'unknown',
+  )
+  const names = (events: Event[]) => events.map(({ name }) => name)
+  const all = [tonight, saturday, paidSaturday, notSure]
+
+  it("keeps what's on later today for Now", () => {
+    expect(
+      names(eventsFor(all, { when: 'now', freeOnly: false }, mondayMorning)),
+    ).toEqual(['Tonight', 'Not sure'])
+  })
+
+  it('keeps what is on at the weekend for This weekend', () => {
+    expect(
+      names(
+        eventsFor(all, { when: 'weekend', freeOnly: false }, mondayMorning),
+      ),
+    ).toEqual(['Saturday', 'Paid'])
+  })
+
+  it("leaves out anything that isn't surely free for Free only", () => {
+    expect(
+      names(eventsFor(all, { when: 'now', freeOnly: true }, mondayMorning)),
+    ).toEqual(['Tonight'])
+    expect(
+      names(eventsFor(all, { when: 'weekend', freeOnly: true }, mondayMorning)),
+    ).toEqual(['Saturday'])
   })
 })

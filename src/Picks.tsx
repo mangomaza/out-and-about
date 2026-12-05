@@ -1,96 +1,87 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { distanceKm, type LatLon } from './distance.ts'
-import { isStale } from './location.ts'
-import {
-  appleMapsUrl,
-  describePick,
-  googleMapsUrl,
-  kindLabel,
-} from './pick-details.ts'
+import type { Event } from './event.ts'
+import PickCard from './PickCard.tsx'
 import type { Place } from './place.ts'
-import { roundsOf, type Mode } from './ranking.ts'
-import Scene from './Scene.tsx'
-import { describeOpening, placesFor, type Switches } from './switches.ts'
+import { roundsOf } from './ranking.ts'
+import { eventsFor, placesFor } from './switches.ts'
+import {
+  describeNothing,
+  wideningsFor,
+  type Choices,
+  type Widening,
+} from './widen.ts'
 
-const NOTHING_IN_RANGE: Record<Mode, string> = {
-  walk: 'Nothing within 2 km. Try Drive.',
-  drive: 'Nothing within 15 km. Out and About only covers Perth for now.',
+const WIDEN_LABELS: Record<Widening, string> = {
+  drive: 'Try Drive',
+  weekend: 'Try this weekend',
+  'paid too': 'Show paid ones too',
 }
-
-// The Now/This weekend and Free only switches come with the new screen. Until then it's what's open
-// now, free or not.
-const SWITCHES: Switches = { when: 'now', freeOnly: false }
 
 interface PicksProps {
   places: Place[]
+  events: Event[]
   here: LatLon
-  mode: Mode
+  choices: Choices
+  now: Date
+  choose: (choices: Choices) => void
 }
 
-// App gives this a key per mode and location, so a new one starts back at round 0
-function Picks({ places, here, mode }: PicksProps) {
-  // Fixed while it's on screen, so a café shutting doesn't reshuffle the round under my thumb. iOS
-  // keeps the app in memory though, so coming back to it later catches up with the time.
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const onReturn = () => {
-      if (
-        document.visibilityState === 'visible' &&
-        isStale(now.getTime(), Date.now())
-      ) {
-        setNow(new Date())
-      }
-    }
-    document.addEventListener('visibilitychange', onReturn)
-    return () => document.removeEventListener('visibilitychange', onReturn)
-  }, [now])
-  const rounds = useMemo(
-    () => roundsOf(placesFor(places, SWITCHES, now), here, mode),
-    [places, here, mode, now],
+// App gives this a key per choice and location, so a new one starts back at round 0
+function Picks({ places, events, here, choices, now, choose }: PicksProps) {
+  // Places and events go round in the same rounds, since an event has a kind and a position too
+  const roundsFor = useCallback(
+    (wanted: Choices) =>
+      roundsOf<Place | Event>(
+        [...placesFor(places, wanted, now), ...eventsFor(events, wanted, now)],
+        here,
+        wanted.mode,
+      ),
+    [places, events, here, now],
   )
+  const rounds = useMemo(() => roundsFor(choices), [roundsFor, choices])
   const [round, setRound] = useState(0)
 
   if (rounds.length === 0) {
-    return <p className="status">{NOTHING_IN_RANGE[mode]}</p>
+    const widenings = wideningsFor(
+      choices,
+      (wider) => roundsFor(wider).length > 0,
+    )
+    return (
+      <div className="nothing">
+        <p>{describeNothing(choices, widenings.length > 0)}</p>
+        {widenings.length > 0 && (
+          <div className="widen">
+            {widenings.map(({ widening, choices: wider }) => (
+              <button
+                key={widening}
+                type="button"
+                className="retry"
+                onClick={() => choose(wider)}
+              >
+                {WIDEN_LABELS[widening]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    )
   }
 
   return (
     <>
       {/* Safari drops the list role once list-style is none */}
       <ul className="picks" role="list">
-        {rounds[round % rounds.length].map((place) => {
-          const label = kindLabel(place.kind)
-          const detail = describePick(
-            distanceKm(here, place),
-            mode,
-            describeOpening(place, SWITCHES.when, now),
-          )
-          return (
-            <li key={place.id} className="pick" data-kind={place.kind}>
-              <a
-                className="pick-main"
-                href={googleMapsUrl(place)}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={`${place.name}, ${label}, ${detail}, in Google Maps`}
-              >
-                <Scene kind={place.kind} />
-                <span className="pick-kind">{label}</span>
-                <span className="pick-name">{place.name}</span>
-                <span className="pick-detail">{detail}</span>
-              </a>
-              <a
-                className="pick-apple"
-                href={appleMapsUrl(place)}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={`${place.name} in Apple Maps`}
-              >
-                Apple Maps
-              </a>
-            </li>
-          )
-        })}
+        {rounds[round % rounds.length].map((pick) => (
+          <PickCard
+            key={pick.id}
+            pick={pick}
+            km={distanceKm(here, pick)}
+            mode={choices.mode}
+            when={choices.when}
+            now={now}
+          />
+        ))}
       </ul>
       {rounds.length > 1 && (
         <button
