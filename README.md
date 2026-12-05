@@ -14,7 +14,7 @@ deploy          places.json -> scripts/build-places.ts -> vite build -> GitHub P
 phone           places.json + your location -> ranking -> 3 to 5 picks
 ```
 
-`scripts/places.ts` does the conversion and the trimming, and its tests sit next to it. The data branch keeps each park's outline so the park filter can work out how big each one is, because most of Perth's 2,200 or so named parks are small suburban reserves. The trim drops the outlines and the walks Overpass places outside Perth, so the app gets about 26 KB gzipped instead of 300 KB. The reasons behind each of these choices are in [docs/adrs](docs/adrs).
+`scripts/places.ts` does the conversion and the trimming, and its tests sit next to it. The data branch keeps each park's outline so the park filter can work out how big each one is, because most of Perth's 2,200 or so named parks are small suburban reserves. The trim drops the outlines and the walks Overpass places outside Perth, so the app gets about 26 KB gzipped instead of 460 KB. The reasons behind each of these choices are in [docs/adrs](docs/adrs).
 
 ## Running it
 

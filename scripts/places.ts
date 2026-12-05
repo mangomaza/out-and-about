@@ -143,7 +143,8 @@ export function isInsideRing([lat, lon]: Point, ring: Point[]): boolean {
   return inside
 }
 
-// Perth Zoo tags its enclosures as viewpoints, and a zoo costs money and shuts at night
+// Perth Zoo tags its enclosures as viewpoints and has a nature reserve inside it, and a zoo
+// costs money and shuts at night, so nothing inside one counts
 export function toPlaces(elements: OverpassElement[]): Place[] {
   const zoos = elements
     .filter((element) => element.tags?.tourism === 'zoo')
@@ -151,14 +152,11 @@ export function toPlaces(elements: OverpassElement[]): Place[] {
   const isInZoo = ({ lat, lon }: Place) =>
     zoos.some((ring) => isInsideRing([lat, lon], ring))
 
-  return (
-    elements
-      .map(toPlace)
-      .filter((place) => place !== undefined)
-      // A zoo costs money and shuts at night, so nothing inside one counts, enclosure or not
-      .filter((place) => !isInZoo(place))
-      .sort((a, b) => a.id.localeCompare(b.id))
-  )
+  return elements
+    .map(toPlace)
+    .filter((place) => place !== undefined)
+    .filter((place) => !isInZoo(place))
+    .sort((a, b) => a.id.localeCompare(b.id))
 }
 
 const isInPerth = ({ lat, lon }: Place) =>
@@ -252,9 +250,10 @@ const tidyName = (place: Place): Place => ({
 })
 
 // The pin is the middle of the outline's bounding box, which can miss an L-shaped park
-// altogether, so one that's outside every ring moves to the nearest corner of the outline
+// altogether, so one that's outside every ring moves to the nearest corner of the outline.
+// A relation whose rings wouldn't close has no outline to move onto.
 function pinInside(place: Place): Place {
-  if (!place.outline) return place
+  if (!place.outline?.length) return place
   const pin: Point = [place.lat, place.lon]
   if (place.outline.some((ring) => isInsideRing(pin, ring))) return place
   const away = ([lat, lon]: Point) => distanceKm({ lat, lon }, place)

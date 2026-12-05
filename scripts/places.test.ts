@@ -374,6 +374,18 @@ describe('shippedPlaces', () => {
     ])
   })
 
+  it('leaves the pin of a linked park whose outline would not close', () => {
+    const park = {
+      ...place('relation/34', 'park', -31.905, 115.805),
+      wikidata: 'Q3',
+      outline: [],
+    }
+    expect(shippedPlaces([park])[0]).toMatchObject({
+      lat: -31.905,
+      lon: 115.805,
+    })
+  })
+
   it('leaves a pin that is already inside its outline', () => {
     const park = {
       ...place('way/33', 'park', -31.905, 115.805),
