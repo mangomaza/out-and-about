@@ -196,15 +196,30 @@ const isSeaIsland = (tags: Record<string, string>) =>
   /^(island|islet)$/.test(tags.place ?? '') &&
   (tags.natural === 'coastline' || kindOf(tags) === undefined)
 
+const isInsideAny = (point: Point, rings: Point[][]) =>
+  rings.some((ring) => isInsideRing(point, ring))
+
 // Perth Zoo tags its enclosures as viewpoints and has a nature reserve inside it, and a zoo
 // costs money and shuts at night. Penguin Island and Carnac Island need a boat and Garden Island
-// is a naval base. So nothing inside a zoo or on an island out in the sea counts.
+// is a naval base. So nothing inside a zoo or on an island out in the sea counts. A strip of sand
+// round an island's edge, or a reserve made of a few islets, can have its pin out in the water, so
+// a corner of the outline on an island is enough. Zoos only go by the pin, since a park next door
+// can share the zoo's fence line.
 export function toPlaces(elements: OverpassElement[]): Place[] {
-  const offLimits = elements
-    .filter(({ tags = {} }) => tags.tourism === 'zoo' || isSeaIsland(tags))
+  const zoos = elements
+    .filter(({ tags = {} }) => tags.tourism === 'zoo')
     .flatMap(outlineOf)
-  const isOffLimits = ({ lat, lon }: Place) =>
-    offLimits.some((ring) => isInsideRing([lat, lon], ring))
+  const seaIslands = elements
+    .filter(({ tags = {} }) => isSeaIsland(tags))
+    .flatMap(outlineOf)
+  const isOffLimits = (place: Place) => {
+    const pin: Point = [place.lat, place.lon]
+    const corners = place.outline?.flat() ?? []
+    return (
+      isInsideAny(pin, zoos) ||
+      [pin, ...corners].some((point) => isInsideAny(point, seaIslands))
+    )
+  }
 
   const suburbs = suburbsIn(elements)
 

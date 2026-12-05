@@ -231,6 +231,45 @@ describe('toPlaces', () => {
     expect(places).toEqual([])
   })
 
+  it('drops a strip of sand on an island whose pin sits out in the water', () => {
+    // Runs from inside the island's west edge out past it, so the middle of its bounds is offshore
+    const strip: Point[] = [
+      [-31.9, 115.799],
+      [-31.9, 115.8005],
+      [-31.91, 115.8005],
+      [-31.91, 115.799],
+      [-31.9, 115.799],
+    ]
+    const places = toPlaces([
+      {
+        type: 'node',
+        id: 10,
+        lat: -31.9,
+        lon: 115.79,
+        tags: { place: 'suburb', name: 'Shoalwater' },
+      },
+      {
+        type: 'way',
+        id: 11,
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: { natural: 'coastline', place: 'islet', name: 'Penguin Island' },
+      },
+      {
+        type: 'way',
+        id: 12,
+        bounds: {
+          minlat: -31.91,
+          minlon: 115.799,
+          maxlat: -31.9,
+          maxlon: 115.8005,
+        },
+        geometry: strip.map(([lat, lon]) => ({ lat, lon })),
+        tags: { natural: 'beach' },
+      },
+    ])
+    expect(places).toEqual([])
+  })
+
   it('keeps a park on a river island', () => {
     const [kuljak] = toPlaces([
       {
