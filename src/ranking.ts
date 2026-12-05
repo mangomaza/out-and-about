@@ -19,47 +19,56 @@ function nearbyPlaces(places: Place[], here: LatLon, mode: Mode): Nearby[] {
     .sort((a, b) => a.km - b.km)
 }
 
-// Round n is the nth closest of each kind, starting over once the longest kind runs out
-function oneOfEachKind(nearby: Nearby[], round: number): Nearby[] {
-  const byKind = new Map<Kind, Nearby[]>()
+// One line per kind, closest first
+function linesByKind(nearby: Nearby[]): Nearby[][] {
+  const lines = new Map<Kind, Nearby[]>()
   for (const candidate of nearby) {
-    const group = byKind.get(candidate.place.kind) ?? []
-    group.push(candidate)
-    byKind.set(candidate.place.kind, group)
+    const line = lines.get(candidate.place.kind) ?? []
+    line.push(candidate)
+    lines.set(candidate.place.kind, line)
   }
-
-  const groups = [...byKind.values()]
-  const longest = Math.max(...groups.map((group) => group.length))
-  const index = round % longest
-  return groups
-    .map((group) => group[index])
-    .filter((pick) => pick !== undefined)
+  return [...lines.values()]
 }
 
-function topUp(picks: Nearby[], nearby: Nearby[]): Nearby[] {
-  const topped = [...picks]
-  for (const candidate of nearby) {
-    if (topped.length >= MIN_PICKS) break
-    const sameKind = topped.filter(
-      (pick) => pick.place.kind === candidate.place.kind,
+// Takes the front of every line, then tops up from the fronts with at most 2 of a kind.
+// Everything it picks comes off its line, so a later round can't show it again.
+function nextRound(lines: Nearby[][]): Nearby[] {
+  const picks = lines
+    .filter((line) => line.length > 0)
+    .map((line) => line.shift() as Nearby)
+
+  while (picks.length < MIN_PICKS) {
+    const open = lines.filter(
+      (line) =>
+        line.length > 0 &&
+        picks.filter((pick) => pick.place.kind === line[0].place.kind).length <
+          MAX_OF_A_KIND,
     )
-    if (!topped.includes(candidate) && sameKind.length < MAX_OF_A_KIND) {
-      topped.push(candidate)
-    }
+    if (open.length === 0) break
+    const closest = open.reduce((best, line) =>
+      line[0].km < best[0].km ? line : best,
+    )
+    picks.push(closest.shift() as Nearby)
   }
-  return topped
+  return picks.sort((a, b) => a.km - b.km)
 }
 
+export function roundsOf(places: Place[], here: LatLon, mode: Mode): Place[][] {
+  const lines = linesByKind(nearbyPlaces(places, here, mode))
+  const rounds: Place[][] = []
+  while (lines.some((line) => line.length > 0)) {
+    rounds.push(nextRound(lines).map(({ place }) => place))
+  }
+  return rounds
+}
+
+// Shuffle goes back to the first round after the last
 export function pickPlaces(
   places: Place[],
   here: LatLon,
   mode: Mode,
   round: number,
 ): Place[] {
-  const nearby = nearbyPlaces(places, here, mode)
-  if (nearby.length === 0) return []
-
-  return topUp(oneOfEachKind(nearby, round), nearby)
-    .sort((a, b) => a.km - b.km)
-    .map(({ place }) => place)
+  const rounds = roundsOf(places, here, mode)
+  return rounds.length === 0 ? [] : rounds[round % rounds.length]
 }
