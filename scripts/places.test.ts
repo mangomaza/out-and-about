@@ -479,19 +479,19 @@ describe('mergeDoubles', () => {
     expect(mergeDoubles([first, beach('way/2', -31.8227)])).toEqual([first])
   })
 
-  it('joins same-name places up to 2 km apart', () => {
+  it('joins same-name places up to 4 km apart', () => {
     const first = beach('way/1', -31.82)
-    expect(mergeDoubles([first, beach('way/2', -31.835)])).toEqual([first])
+    expect(mergeDoubles([first, beach('way/2', -31.855)])).toEqual([first])
   })
 
-  it('keeps same-name places that are 3 km apart', () => {
-    const places = [beach('way/1', -31.82), beach('way/2', -31.847)]
+  it('keeps same-name places that are 5 km apart', () => {
+    const places = [beach('way/1', -31.82), beach('way/2', -31.865)]
     expect(mergeDoubles(places)).toEqual(places)
   })
 
   it('joins a park split into pieces that chain together', () => {
-    // Each piece is 1.5 km from the next, so the two ends are 3 km apart
-    const [west, middle, east] = [-31.82, -31.8335, -31.847].map(
+    // Each piece is 3 km from the next, so the two ends are 6 km apart
+    const [west, middle, east] = [-31.82, -31.847, -31.874].map(
       (lat, index) => ({
         ...beach(`way/${index + 1}`, lat),
         kind: 'park' as const,
@@ -501,9 +501,9 @@ describe('mergeDoubles', () => {
   })
 
   it('keeps the first by id when a later piece joins two groups', () => {
-    // way/4 sits between way/1 and way/2, which are 3 km apart, and way/3 only touches way/1
+    // way/4 sits between way/1 and way/2, which are 6 km apart, and way/3 only reaches way/1
     const [first, second, third, fourth] = [
-      -31.82, -31.847, -31.8065, -31.8335,
+      -31.82, -31.874, -31.793, -31.847,
     ].map((lat, index) => ({
       ...beach(`way/${index + 1}`, lat),
       kind: 'park' as const,

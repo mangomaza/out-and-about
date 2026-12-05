@@ -169,7 +169,7 @@ const isInPerth = ({ lat, lon }: Place) =>
   lon >= PERTH_BBOX.west &&
   lon <= PERTH_BBOX.east
 
-const SAME_PLACE_KM = 2
+const SAME_PLACE_KM = 4
 const TOUCHING_KM = 0.05
 
 const isReserve = (place: Place) =>
