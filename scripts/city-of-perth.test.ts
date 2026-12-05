@@ -274,15 +274,32 @@ describe('toEvents', () => {
     ])
   })
 
-  it("leaves out private permits, ones with no position, and seasons it can't place", () => {
+  it('leaves out private permits and ones with no position', () => {
     const noPosition = { ...permit(), geometry: null }
-    const season = permit({
-      EVT_START: storedDay('2026-10-23'),
-      EVT_FINISH: storedDay('2027-01-31'),
-    })
     expect(
-      toEvents([permit({ PUBLIC_PRIVATE: 'Private' }), noPosition, season]),
+      toEvents([permit({ PUBLIC_PRIVATE: 'Private' }), noPosition]),
     ).toEqual([])
+  })
+
+  it('only counts a season with no days listed on its weekends, and keeps its last day', () => {
+    const skyVista = permit({
+      EVT_DESC:
+        'SkyVista at Langley Park – Spring, Christmas & Summer Season 26/27',
+      EVT_START: storedDay('2026-12-02'),
+      EVT_FINISH: storedDay('2026-12-19'),
+      SCHEDULE: 'OPEN: \r23/10/2026 - 27/11/2026',
+    })
+    const events = toEvents([skyVista])
+    expect(events.map(({ start, end }) => [start, end])).toEqual([
+      ['2026-12-05T00:00:00+08:00', '2026-12-07T00:00:00+08:00'],
+      ['2026-12-12T00:00:00+08:00', '2026-12-14T00:00:00+08:00'],
+      ['2026-12-19T00:00:00+08:00', '2026-12-20T00:00:00+08:00'],
+    ])
+    expect(events.map(({ onUntil }) => onUntil)).toEqual([
+      '2026-12-19',
+      '2026-12-19',
+      '2026-12-19',
+    ])
   })
 })
 

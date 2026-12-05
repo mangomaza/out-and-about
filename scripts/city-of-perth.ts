@@ -164,6 +164,15 @@ const EVERY_WEEKDAY = new RegExp(
   'gi',
 )
 
+// 0 is Sunday
+function onWeekdays(first: Day, last: Day, weekdays: Set<number>): Day[] {
+  return everyDay(first, last).filter((day) =>
+    weekdays.has(new Date(dayToUtc(day)).getUTCDay()),
+  )
+}
+
+const WEEKEND = new Set([0, 6])
+
 // "Fridays" on a season's permit means every Friday in it. "Friday" on its own is just one day.
 function weeklyDays(schedule: string, first: Day, last: Day): Day[] {
   const weekdays = new Set(
@@ -171,9 +180,7 @@ function weeklyDays(schedule: string, first: Day, last: Day): Day[] {
       WEEKDAYS.indexOf(name.toLowerCase()),
     ),
   )
-  return everyDay(first, last).filter((day) =>
-    weekdays.has(new Date(dayToUtc(day)).getUTCDay()),
-  )
+  return onWeekdays(first, last, weekdays)
 }
 
 // Up to a week with no days listed, a permit is a festival or a weekend that runs every day
@@ -260,9 +267,13 @@ function eventsFor({ attributes, geometry }: Permit): Event[] {
   }
   const first = perthDay(EVT_START)
   const last = perthDay(EVT_FINISH)
-  const days =
-    last < first ? undefined : daysOn(first, last, attributes.SCHEDULE)
-  return (days ? runsOf(days) : []).map((run) => ({
+  if (last < first) return []
+  const listed = daysOn(first, last, attributes.SCHEDULE)
+  // A season that doesn't say which days it's on, like SkyVista or Fringe World's hub, only counts
+  // on its weekends, which is the safe guess. It keeps its last day so the screen can say so.
+  const days = listed ?? onWeekdays(first, last, WEEKEND)
+  const season = listed ? {} : { onUntil: last }
+  return runsOf(days).map((run) => ({
     id: `city-of-perth:${attributes.PERMIT_NUM}:${run[0]}`,
     kind: 'event',
     name: tidyName(EVT_DESC),
@@ -276,6 +287,7 @@ function eventsFor({ attributes, geometry }: Permit): Event[] {
     price: 'unknown',
     source: 'city-of-perth',
     credit: CREDIT,
+    ...season,
   }))
 }
 

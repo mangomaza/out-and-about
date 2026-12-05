@@ -12,6 +12,9 @@ export interface Event {
   end: string
   // The source only gives the days, so it counts as on the whole of each day
   allDay: boolean
+  // The last day of a season whose days the source doesn't give, like 2027-01-31. It only counts
+  // on the weekends, and the screen says "On till 31 Jan" instead of a day it made up.
+  onUntil?: string
   venue: string
   lat: number
   lon: number
