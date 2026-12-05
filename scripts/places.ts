@@ -151,11 +151,14 @@ export function toPlaces(elements: OverpassElement[]): Place[] {
   const isInZoo = ({ lat, lon }: Place) =>
     zoos.some((ring) => isInsideRing([lat, lon], ring))
 
-  return elements
-    .map(toPlace)
-    .filter((place) => place !== undefined)
-    .filter((place) => place.kind !== 'lookout' || !isInZoo(place))
-    .sort((a, b) => a.id.localeCompare(b.id))
+  return (
+    elements
+      .map(toPlace)
+      .filter((place) => place !== undefined)
+      // A zoo costs money and shuts at night, so nothing inside one counts, enclosure or not
+      .filter((place) => !isInZoo(place))
+      .sort((a, b) => a.id.localeCompare(b.id))
+  )
 }
 
 const isInPerth = ({ lat, lon }: Place) =>
@@ -218,18 +221,58 @@ export function mergeDoubles(places: Place[]): Place[] {
   return places.filter((place) => keepers.has(place))
 }
 
+// DBCA's imports name some reserves after their land records ("Unnamed WA51385"), private
+// covenants or stretches of water, and none of those are somewhere to go
+const LAND_RECORD_NAMES = [
+  /^Unnamed /,
+  /^Crown Reserve:/,
+  /Conservation Covenant$/,
+  /Management Area$/,
+  /Marine (Park|Reserve)$/,
+  /Fish Habitat Protection Area$/,
+]
+const LAND_ACT_PURPOSE = / \d\(\d\)\([a-z]\) Reserve$/
+
+const isLandRecord = (place: Place) =>
+  isReserve(place) && LAND_RECORD_NAMES.some((name) => name.test(place.name))
+
+// "Matilda Bay Reserve 5(1)(g) Reserve" is Matilda Bay Reserve
+const tidyName = (place: Place): Place => ({
+  ...place,
+  name: place.name.replace(LAND_ACT_PURPOSE, ''),
+})
+
+// The pin is the middle of the outline's bounding box, which can miss an L-shaped park
+// altogether, so one that's outside every ring moves to the nearest corner of the outline
+function pinInside(place: Place): Place {
+  if (!place.outline) return place
+  const pin: Point = [place.lat, place.lon]
+  if (place.outline.some((ring) => isInsideRing(pin, ring))) return place
+  const away = ([lat, lon]: Point) => distanceKm({ lat, lon }, place)
+  const [lat, lon] = place.outline
+    .flat()
+    .reduce((nearest, corner) =>
+      away(corner) < away(nearest) ? corner : nearest,
+    )
+  return { ...place, lat, lon }
+}
+
 // Parks always get it, and so do nature reserves, which come in as walks with an outline
 const needsSizeCheck = (place: Place) =>
   place.kind === 'park' || place.outline !== undefined
 
 // What the app gets from the raw pull. Overpass puts a route at the centre of the whole thing,
 // so a long trail that only starts in Perth (the Bibbulmun lands near Albany) is no use as a walk.
-// The size filter needs the outlines, so it runs before they're dropped, and doubles get
-// merged after it so a small double can't knock out a big one.
+// The size filter and the pins need the outlines, so they run before they're dropped. Names get
+// tidied before doubles get merged, and the merge comes after the size filter so a small double
+// can't knock out a big one.
 export function shippedPlaces(places: Place[]): Place[] {
   const kept = places
     .filter((place) => place.kind !== 'walk' || isInPerth(place))
     .filter((place) => !needsSizeCheck(place) || isGoodPark(place))
+    .filter((place) => !isLandRecord(place))
+    .map(tidyName)
+    .map(pinInside)
   return mergeDoubles(kept).map((place) => {
     const shipped = { ...place }
     delete shipped.outline
