@@ -180,25 +180,28 @@ describe('toPlaces', () => {
   })
 
   it('drops everything on an island out in the sea, the island too', () => {
-    const places = toPlaces([
-      {
-        type: 'way',
-        id: 6,
-        bounds: {
-          minlat: -31.91,
-          minlon: 115.8,
-          maxlat: -31.9,
-          maxlon: 115.81,
-        },
-        geometry: square.map(([lat, lon]) => ({ lat, lon })),
-        tags: {
-          leisure: 'nature_reserve',
-          natural: 'coastline',
-          place: 'islet',
-          name: 'Carnac Island',
-          wikidata: 'Q3289994',
-        },
+    const carnac: OverpassElement = {
+      type: 'way',
+      id: 6,
+      bounds: {
+        minlat: -31.91,
+        minlon: 115.8,
+        maxlat: -31.9,
+        maxlon: 115.81,
       },
+      geometry: square.map(([lat, lon]) => ({ lat, lon })),
+      tags: {
+        leisure: 'nature_reserve',
+        natural: 'coastline',
+        place: 'islet',
+        name: 'Carnac Island',
+        wikidata: 'Q3289994',
+      },
+    }
+    // Overpass prints it once with the reserves and again with the islands
+    const places = toPlaces([
+      carnac,
+      carnac,
       {
         type: 'node',
         id: 7,
@@ -220,6 +223,37 @@ describe('toPlaces', () => {
         members: [{ type: 'way', role: 'outer', geometry: toLatLon(square) }],
         tags: { place: 'island', name: 'Garden Island' },
       },
+      {
+        type: 'node',
+        id: 8,
+        lat: -31.905,
+        lon: 115.805,
+        tags: { natural: 'beach', name: 'Sulphur Bay' },
+      },
+    ])
+    expect(places).toEqual([])
+  })
+
+  it('drops a place on a multipolygon island that is a reserve as well', () => {
+    const garden: OverpassElement = {
+      type: 'relation',
+      id: 21701685,
+      members: [
+        {
+          type: 'way',
+          role: 'outer',
+          geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        },
+      ],
+      tags: {
+        place: 'island',
+        leisure: 'nature_reserve',
+        name: 'Garden Island',
+      },
+    }
+    const places = toPlaces([
+      garden,
+      garden,
       {
         type: 'node',
         id: 8,

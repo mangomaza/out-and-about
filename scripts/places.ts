@@ -189,12 +189,29 @@ export function isInsideRing([lat, lon]: Point, ring: Point[]): boolean {
   return inside
 }
 
-// The query only asks for islands that touch the coastline. Carnac Island also comes in as a
-// nature reserve, with its own edge tagged as coastline, but a river island like Kuljak Island
-// comes in as a park and has no coastline, so it isn't one.
-const isSeaIsland = (tags: Record<string, string>) =>
-  /^(island|islet)$/.test(tags.place ?? '') &&
-  (tags.natural === 'coastline' || kindOf(tags) === undefined)
+const isIsland = ({ tags = {} }: OverpassElement) =>
+  /^(island|islet)$/.test(tags.place ?? '')
+
+const keyOf = ({ type, id }: OverpassElement) => `${type}/${id}`
+
+// The query asks for islands that touch the coastline in a statement of their own, and Overpass
+// prints an element again for every statement that finds it. So a reserve on a sea island, like
+// Carnac Island, comes out twice, once with the reserves and once with the islands, while a river
+// island like Kuljak only comes out once, as a park. An island with no park or reserve tag can only
+// have come from the islands. None of that leans on natural=coastline, which a multipolygon island
+// like Garden Island only has on its member ways.
+export function seaIslandsIn(elements: OverpassElement[]): OverpassElement[] {
+  const islands = elements.filter(isIsland)
+  const timesSeen = new Map<string, number>()
+  for (const island of islands) {
+    timesSeen.set(keyOf(island), (timesSeen.get(keyOf(island)) ?? 0) + 1)
+  }
+  return islands.filter(
+    (island) =>
+      kindOf(island.tags ?? {}) === undefined ||
+      (timesSeen.get(keyOf(island)) ?? 0) > 1,
+  )
+}
 
 const isInsideAny = (point: Point, rings: Point[][]) =>
   rings.some((ring) => isInsideRing(point, ring))
@@ -209,9 +226,7 @@ export function toPlaces(elements: OverpassElement[]): Place[] {
   const zoos = elements
     .filter(({ tags = {} }) => tags.tourism === 'zoo')
     .flatMap(outlineOf)
-  const seaIslands = elements
-    .filter(({ tags = {} }) => isSeaIsland(tags))
-    .flatMap(outlineOf)
+  const seaIslands = seaIslandsIn(elements).flatMap(outlineOf)
   const isOffLimits = (place: Place) => {
     const pin: Point = [place.lat, place.lon]
     const corners = place.outline?.flat() ?? []
