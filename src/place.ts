@@ -11,6 +11,9 @@ export interface Place {
   lon: number
   wikipedia?: string
   wikidata?: string
-  // Parks and nature reserves only, so the size filter can work them out. Outer rings, holes ignored.
+  // Parks, nature reserves and unnamed beaches only, so the size filters can work them out. Outer
+  // rings, holes ignored.
   outline?: Point[][]
+  // A coastal beach OpenStreetMap has no name for, so it's named after the nearest suburb
+  unnamed?: boolean
 }

@@ -179,6 +179,149 @@ describe('toPlaces', () => {
     expect(places).toEqual([])
   })
 
+  it('drops everything on an island out in the sea, the island too', () => {
+    const carnac: OverpassElement = {
+      type: 'way',
+      id: 6,
+      bounds: {
+        minlat: -31.91,
+        minlon: 115.8,
+        maxlat: -31.9,
+        maxlon: 115.81,
+      },
+      geometry: square.map(([lat, lon]) => ({ lat, lon })),
+      tags: {
+        leisure: 'nature_reserve',
+        natural: 'coastline',
+        place: 'islet',
+        name: 'Carnac Island',
+        wikidata: 'Q3289994',
+      },
+    }
+    // Overpass prints it once with the reserves and again with the islands
+    const places = toPlaces([
+      carnac,
+      carnac,
+      {
+        type: 'node',
+        id: 7,
+        lat: -31.905,
+        lon: 115.805,
+        tags: { tourism: 'viewpoint', name: 'Lookout' },
+      },
+    ])
+    expect(places).toEqual([])
+  })
+
+  it('drops a place on an island that comes in as a multipolygon', () => {
+    const toLatLon = (points: Point[]) =>
+      points.map(([lat, lon]) => ({ lat, lon }))
+    const places = toPlaces([
+      {
+        type: 'relation',
+        id: 21701685,
+        members: [{ type: 'way', role: 'outer', geometry: toLatLon(square) }],
+        tags: { place: 'island', name: 'Garden Island' },
+      },
+      {
+        type: 'node',
+        id: 8,
+        lat: -31.905,
+        lon: 115.805,
+        tags: { natural: 'beach', name: 'Sulphur Bay' },
+      },
+    ])
+    expect(places).toEqual([])
+  })
+
+  it('drops a place on a multipolygon island that is a reserve as well', () => {
+    const garden: OverpassElement = {
+      type: 'relation',
+      id: 21701685,
+      members: [
+        {
+          type: 'way',
+          role: 'outer',
+          geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        },
+      ],
+      tags: {
+        place: 'island',
+        leisure: 'nature_reserve',
+        name: 'Garden Island',
+      },
+    }
+    const places = toPlaces([
+      garden,
+      garden,
+      {
+        type: 'node',
+        id: 8,
+        lat: -31.905,
+        lon: 115.805,
+        tags: { natural: 'beach', name: 'Sulphur Bay' },
+      },
+    ])
+    expect(places).toEqual([])
+  })
+
+  it('drops a strip of sand on an island whose pin sits out in the water', () => {
+    // Runs from inside the island's west edge out past it, so the middle of its bounds is offshore
+    const strip: Point[] = [
+      [-31.9, 115.799],
+      [-31.9, 115.8005],
+      [-31.91, 115.8005],
+      [-31.91, 115.799],
+      [-31.9, 115.799],
+    ]
+    const places = toPlaces([
+      {
+        type: 'node',
+        id: 10,
+        lat: -31.9,
+        lon: 115.79,
+        tags: { place: 'suburb', name: 'Shoalwater' },
+      },
+      {
+        type: 'way',
+        id: 11,
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: { natural: 'coastline', place: 'islet', name: 'Penguin Island' },
+      },
+      {
+        type: 'way',
+        id: 12,
+        bounds: {
+          minlat: -31.91,
+          minlon: 115.799,
+          maxlat: -31.9,
+          maxlon: 115.8005,
+        },
+        geometry: strip.map(([lat, lon]) => ({ lat, lon })),
+        tags: { natural: 'beach' },
+      },
+    ])
+    expect(places).toEqual([])
+  })
+
+  it('keeps a park on a river island', () => {
+    const [kuljak] = toPlaces([
+      {
+        type: 'way',
+        id: 9,
+        bounds: {
+          minlat: -31.91,
+          minlon: 115.8,
+          maxlat: -31.9,
+          maxlon: 115.81,
+        },
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: { leisure: 'park', place: 'islet', name: 'Kuljak Island' },
+      },
+    ])
+    expect(kuljak).toMatchObject({ kind: 'park', name: 'Kuljak Island' })
+  })
+
   it('drops a place tagged as not open to the public', () => {
     const places = toPlaces([
       {
@@ -218,6 +361,71 @@ describe('toPlaces', () => {
       { type: 'node', id: 6, lat: 0, lon: 0, tags: { natural: 'beach' } },
     ]
     expect(toPlaces(elements)).toEqual([])
+  })
+
+  const squareBounds = {
+    minlat: -31.91,
+    minlon: 115.8,
+    maxlat: -31.9,
+    maxlon: 115.81,
+  }
+
+  it('names an unnamed beach after the nearest suburb or town and keeps its outline', () => {
+    // The town is the nearer of the two, and it comes second
+    const places = toPlaces([
+      {
+        type: 'node',
+        id: 20,
+        lat: -31.95,
+        lon: 115.8,
+        tags: { place: 'suburb', name: 'Safety Bay' },
+      },
+      {
+        type: 'node',
+        id: 21,
+        lat: -31.87,
+        lon: 115.8,
+        tags: { place: 'town', name: 'Rockingham' },
+      },
+      {
+        type: 'way',
+        id: 22,
+        bounds: squareBounds,
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: { natural: 'beach', surface: 'sand' },
+      },
+    ])
+    expect(places).toEqual([
+      {
+        id: 'way/22',
+        kind: 'beach',
+        name: 'Rockingham Beach',
+        lat: -31.905,
+        lon: 115.805,
+        outline: [square],
+        unnamed: true,
+      },
+    ])
+  })
+
+  it('uses the suburb name as it is when it already ends in Beach', () => {
+    const [beach] = toPlaces([
+      {
+        type: 'node',
+        id: 23,
+        lat: -31.9,
+        lon: 115.8,
+        tags: { place: 'suburb', name: 'Kwinana Beach' },
+      },
+      {
+        type: 'way',
+        id: 24,
+        bounds: squareBounds,
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: { natural: 'beach' },
+      },
+    ])
+    expect(beach.name).toBe('Kwinana Beach')
   })
 
   it('rounds positions to 5 decimal places', () => {
@@ -271,12 +479,18 @@ describe('shippedPlaces', () => {
     expect(shippedPlaces([bibbulmun, kingsPark])).toEqual([kingsPark])
   })
 
+  it('keeps walks from Two Rocks down to Singleton', () => {
+    const yanchep = place('relation/2', 'walk', -31.54, 115.66)
+    const singleton = place('relation/3', 'walk', -32.45, 115.76)
+    expect(shippedPlaces([yanchep, singleton])).toEqual([yanchep, singleton])
+  })
+
   it('keeps other kinds that sit just past the edge', () => {
-    const quinnsRocksPark = {
-      ...place('way/1', 'park', -31.648, 115.6999),
+    const madoraBayPark = {
+      ...place('way/1', 'park', -32.4605, 115.755),
       wikidata: 'Q1',
     }
-    expect(shippedPlaces([quinnsRocksPark])).toEqual([quinnsRocksPark])
+    expect(shippedPlaces([madoraBayPark])).toEqual([madoraBayPark])
   })
 
   it('drops a small park with no Wikipedia or Wikidata link', () => {
@@ -345,6 +559,7 @@ describe('shippedPlaces', () => {
       'NTWA Bushland covenant (0121) Conservation Covenant',
       'Swan River Management Area',
       'Marmion Marine Park',
+      'Two Rocks National Park Zone',
       'Swan Estuary - Milyu Marine Reserve',
       'Cottesloe Reef Fish Habitat Protection Area',
       'Mandoon Farm 5(1)(h) Reserve',
@@ -386,6 +601,27 @@ describe('shippedPlaces', () => {
       park('way/53', 'College Park'),
     ])
     expect(shipped.map((kept) => kept.name)).toEqual(['College Park'])
+  })
+
+  it('drops ovals and sports grounds, even ones with a Wikidata link', () => {
+    const park = (id: string, name: string): Place => ({
+      ...place(id, 'park', -31.905, 115.805),
+      name,
+      wikidata: 'Q6',
+    })
+    const shipped = shippedPlaces([
+      park('way/60', 'Baldivis Cricket Oval'),
+      park('way/61', 'Wembley Sports Park'),
+      park('way/62', 'Arthur Pexton Memorial Playing Fields'),
+      park('way/63', 'Bennet Springs Sportsfield Oval'),
+      park('way/64', 'Penistone Park Community Sporting Facility'),
+      park('way/65', 'Sportsmans Park'),
+      park('way/66', 'Lake Monger Reserve'),
+    ])
+    expect(shipped.map((kept) => kept.name)).toEqual([
+      'Sportsmans Park',
+      'Lake Monger Reserve',
+    ])
   })
 
   it('takes the land act purpose off the end of a reserve name', () => {
@@ -474,6 +710,69 @@ describe('shippedPlaces', () => {
       lat: -31.905,
       lon: 115.805,
     })
+  })
+
+  // A square of sand with the pin in the middle. 0.002 degrees a side is about 4 hectares.
+  const unnamedBeach = (
+    id: string,
+    name: string,
+    lat: number,
+    size = 0.002,
+  ): Place => ({
+    id,
+    kind: 'beach',
+    name,
+    lat,
+    lon: 115.7,
+    outline: [
+      [
+        [lat + size / 2, 115.7 - size / 2],
+        [lat + size / 2, 115.7 + size / 2],
+        [lat - size / 2, 115.7 + size / 2],
+        [lat - size / 2, 115.7 - size / 2],
+        [lat + size / 2, 115.7 - size / 2],
+      ],
+    ],
+    unnamed: true,
+  })
+
+  it('drops an unnamed beach within 1.5 km of a named one', () => {
+    const shipped = shippedPlaces([
+      place('way/70', 'beach', -32.0, 115.7),
+      unnamedBeach('way/71', 'Cottesloe Beach', -32.01),
+      unnamedBeach('way/72', 'Mosman Park Beach', -32.02),
+    ])
+    expect(shipped.map((beach) => beach.id)).toEqual(['way/70', 'way/72'])
+  })
+
+  it('drops an unnamed beach that is only a strip of sand', () => {
+    const shipped = shippedPlaces([
+      unnamedBeach('way/73', 'Peron Beach', -32.27, 0.0005),
+      unnamedBeach('way/74', 'Shoalwater Beach', -32.3),
+    ])
+    expect(shipped.map((beach) => beach.name)).toEqual(['Shoalwater Beach'])
+  })
+
+  it('ships an unnamed beach like any other beach', () => {
+    expect(
+      shippedPlaces([unnamedBeach('way/75', 'Two Rocks Beach', -31.49)]),
+    ).toEqual([
+      {
+        id: 'way/75',
+        kind: 'beach',
+        name: 'Two Rocks Beach',
+        lat: -31.49,
+        lon: 115.7,
+      },
+    ])
+  })
+
+  it('joins unnamed pieces named after the same suburb and keeps the biggest', () => {
+    const shipped = shippedPlaces([
+      unnamedBeach('way/76', 'Safety Bay Beach', -32.3),
+      unnamedBeach('way/77', 'Safety Bay Beach', -32.31, 0.004),
+    ])
+    expect(shipped.map((beach) => beach.id)).toEqual(['way/77'])
   })
 
   it('leaves the park outlines behind', () => {
@@ -581,6 +880,21 @@ describe('mergeDoubles', () => {
       kind: 'park',
     }
     expect(mergeDoubles([reserve, park])).toEqual([park])
+  })
+
+  it('keeps the named beach when a bigger unnamed one got the same name', () => {
+    // Warnbro Beach is a point, and the unnamed sand 2.4 km up the coast is 22 hectares
+    const named: Place = {
+      ...beach('node/1', -32.35669),
+      name: 'Warnbro Beach',
+    }
+    const madeUp: Place = {
+      ...beach('relation/2', -32.3373),
+      name: 'Warnbro Beach',
+      outline: [square],
+      unnamed: true,
+    }
+    expect(mergeDoubles([named, madeUp])).toEqual([named])
   })
 
   it('keeps a park and a lookout that share a name and a spot', () => {

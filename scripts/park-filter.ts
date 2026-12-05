@@ -1,7 +1,7 @@
 import type { Place, Point } from '../src/place.ts'
 
 // ADR-003
-const MIN_HECTARES = 2
+const MIN_HECTARES = 3
 const METRES_PER_DEGREE = (6_371_000 * Math.PI) / 180
 
 // Flattens the ring around its first point, which is close enough at the size of a park,

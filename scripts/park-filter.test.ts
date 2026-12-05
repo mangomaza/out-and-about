@@ -54,6 +54,11 @@ describe('isGoodPark', () => {
     expect(isGoodPark(park([small]))).toBe(false)
   })
 
+  it('drops a park under 3 hectares, like a reserve named after its street', () => {
+    const streetReserve = square(-31.95, 115.86, 0.0016) // about 2.7 hectares
+    expect(isGoodPark(park([streetReserve]))).toBe(false)
+  })
+
   it('keeps a small park that has a Wikipedia link', () => {
     expect(isGoodPark(park([small], { wikipedia: 'en:Test Park' }))).toBe(true)
   })

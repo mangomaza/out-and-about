@@ -2,11 +2,13 @@ import { distanceKm, type LatLon } from '../src/distance.ts'
 import type { Kind, Place, Point } from '../src/place.ts'
 import { isGoodPark, parkHectares } from './park-filter.ts'
 
-// Joondalup in the north to Rockingham in the south, and out to the hills
+// The metro area, Two Rocks in the north to Singleton in the south, and out to the hills. The
+// west edge sits between the coast at Two Rocks (115.561) and the east end of Rottnest (115.559),
+// and the south edge between Singleton and Madora Bay, which is Mandurah.
 export const PERTH_BBOX = {
-  south: -32.4,
-  west: 115.7,
-  north: -31.6,
+  south: -32.46,
+  west: 115.56,
+  north: -31.45,
   east: 116.2,
 }
 
@@ -30,13 +32,24 @@ export interface OverpassElement {
 
 export function buildQuery(bbox: typeof PERTH_BBOX): string {
   const box = `${bbox.south},${bbox.west},${bbox.north},${bbox.east}`
-  // Parks and nature reserves come out with their full outline for the size filter, and zoos
-  // for the zoo rule. Everything else just needs a point.
+  // Parks and nature reserves come out with their full outline for the size filter, and zoos and
+  // islands in the sea for the rule that drops what's on them. Unnamed beaches only count on the
+  // coast, so river sand at Applecross and Como stays out, and they come with their outline for
+  // the beach size filter and the suburbs and towns to name them after. Everything else just
+  // needs a point.
   return `[out:json][timeout:180][bbox:${box}];
 (way[leisure=park][name];relation[leisure=park][name];
 way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];
 way[tourism=zoo];relation[tourism=zoo];);
 out geom;
+way[natural=coastline]->.coast;
+(way[place~"^(island|islet)$"](around.coast:10);
+relation[place~"^(island|islet)$"](around.coast:10);
+way[natural=beach][!name](around.coast:50);
+relation[natural=beach][!name](around.coast:50););
+out geom;
+node[place~"^(suburb|town)$"][name];
+out;
 (node[tourism=viewpoint][name];
 node[natural=beach][name];way[natural=beach][name];relation[natural=beach][name];
 relation[route~"^(hiking|foot|walking)$"][name];);
@@ -107,24 +120,58 @@ function outlineOf(element: OverpassElement): Point[][] {
 const isClosed = (tags: Record<string, string>) =>
   tags.access === 'private' || tags.access === 'no'
 
-function toPlace(element: OverpassElement): Place | undefined {
+interface Suburb extends LatLon {
+  name: string
+}
+
+// WA maps its suburbs as place=suburb points, and Yanchep, Two Rocks and Rockingham as towns
+const suburbsIn = (elements: OverpassElement[]): Suburb[] =>
+  elements.flatMap(({ tags = {}, lat, lon }) =>
+    /^(suburb|town)$/.test(tags.place ?? '') &&
+    tags.name &&
+    lat !== undefined &&
+    lon !== undefined
+      ? [{ name: tags.name, lat, lon }]
+      : [],
+  )
+
+// "Safety Bay Beach", but Burns Beach and Kwinana Beach are beach names already
+function beachNameNear(position: LatLon, suburbs: Suburb[]) {
+  if (suburbs.length === 0) return undefined
+  const { name } = suburbs.reduce((nearest, suburb) =>
+    distanceKm(position, suburb) < distanceKm(position, nearest)
+      ? suburb
+      : nearest,
+  )
+  return /\bBeach$/.test(name) ? name : `${name} Beach`
+}
+
+function toPlace(
+  element: OverpassElement,
+  suburbs: Suburb[],
+): Place | undefined {
   const tags = element.tags ?? {}
   const kind = kindOf(tags)
   const position = positionOf(element)
-  if (!kind || !tags.name || !position || isClosed(tags)) return undefined
+  if (!kind || !position || isClosed(tags)) return undefined
+  // The query only asks for unnamed beaches on the coast (ADR-003)
+  const unnamed = kind === 'beach' && !tags.name
+  const name = unnamed ? beachNameNear(position, suburbs) : tags.name
+  if (!name) return undefined
 
   const place: Place = {
     id: `${element.type}/${element.id}`,
     kind,
-    name: tags.name,
+    name,
     lat: round(position.lat),
     lon: round(position.lon),
   }
   if (tags.wikipedia) place.wikipedia = tags.wikipedia
   if (tags.wikidata) place.wikidata = tags.wikidata
-  if (tags.leisure === 'park' || tags.leisure === 'nature_reserve') {
+  if (tags.leisure === 'park' || tags.leisure === 'nature_reserve' || unnamed) {
     place.outline = outlineOf(element)
   }
+  if (unnamed) place.unnamed = true
   return place
 }
 
@@ -142,19 +189,59 @@ export function isInsideRing([lat, lon]: Point, ring: Point[]): boolean {
   return inside
 }
 
+const isIsland = ({ tags = {} }: OverpassElement) =>
+  /^(island|islet)$/.test(tags.place ?? '')
+
+const keyOf = ({ type, id }: OverpassElement) => `${type}/${id}`
+
+// The query asks for islands that touch the coastline in a statement of their own, and Overpass
+// prints an element again for every statement that finds it. So a reserve on a sea island, like
+// Carnac Island, comes out twice, once with the reserves and once with the islands, while a river
+// island like Kuljak only comes out once, as a park. An island with no park or reserve tag can only
+// have come from the islands. None of that leans on natural=coastline, which a multipolygon island
+// like Garden Island only has on its member ways.
+export function seaIslandsIn(elements: OverpassElement[]): OverpassElement[] {
+  const islands = elements.filter(isIsland)
+  const timesSeen = new Map<string, number>()
+  for (const island of islands) {
+    timesSeen.set(keyOf(island), (timesSeen.get(keyOf(island)) ?? 0) + 1)
+  }
+  return islands.filter(
+    (island) =>
+      kindOf(island.tags ?? {}) === undefined ||
+      (timesSeen.get(keyOf(island)) ?? 0) > 1,
+  )
+}
+
+const isInsideAny = (point: Point, rings: Point[][]) =>
+  rings.some((ring) => isInsideRing(point, ring))
+
 // Perth Zoo tags its enclosures as viewpoints and has a nature reserve inside it, and a zoo
-// costs money and shuts at night, so nothing inside one counts
+// costs money and shuts at night. Penguin Island and Carnac Island need a boat and Garden Island
+// is a naval base. So nothing inside a zoo or on an island out in the sea counts. A strip of sand
+// round an island's edge, or a reserve made of a few islets, can have its pin out in the water, so
+// a corner of the outline on an island is enough. Zoos only go by the pin, since a park next door
+// can share the zoo's fence line.
 export function toPlaces(elements: OverpassElement[]): Place[] {
   const zoos = elements
-    .filter((element) => element.tags?.tourism === 'zoo')
+    .filter(({ tags = {} }) => tags.tourism === 'zoo')
     .flatMap(outlineOf)
-  const isInZoo = ({ lat, lon }: Place) =>
-    zoos.some((ring) => isInsideRing([lat, lon], ring))
+  const seaIslands = seaIslandsIn(elements).flatMap(outlineOf)
+  const isOffLimits = (place: Place) => {
+    const pin: Point = [place.lat, place.lon]
+    const corners = place.outline?.flat() ?? []
+    return (
+      isInsideAny(pin, zoos) ||
+      [pin, ...corners].some((point) => isInsideAny(point, seaIslands))
+    )
+  }
+
+  const suburbs = suburbsIn(elements)
 
   return elements
-    .map(toPlace)
+    .map((element) => toPlace(element, suburbs))
     .filter((place) => place !== undefined)
-    .filter((place) => !isInZoo(place))
+    .filter((place) => !isOffLimits(place))
     .sort((a, b) => a.id.localeCompare(b.id))
 }
 
@@ -200,7 +287,8 @@ const hectaresOf = (place: Place) =>
 
 // OpenStreetMap often has one place several times (Sorrento Beach three times) or splits a big
 // park into pieces (Whiteman Park in three), so same-name places that chain together become one.
-// A park beats a reserve whatever their sizes, then the biggest piece wins, so Munday Swamp's link
+// A park beats a reserve whatever their sizes, and a real name beats one made up from a suburb, so
+// the Warnbro Beach someone named stays put. Then the biggest piece wins, so Munday Swamp's link
 // goes to the main swamp and not an offcut. Pieces the same size keep the first by id.
 export function mergeDoubles(places: Place[]): Place[] {
   let groups: Place[][] = []
@@ -217,7 +305,10 @@ export function mergeDoubles(places: Place[]): Place[] {
     groups.map((group) => {
       const inIdOrder = places.filter((place) => group.includes(place))
       const parks = inIdOrder.filter((place) => place.kind === 'park')
-      return (parks.length > 0 ? parks : inIdOrder).reduce((kept, place) =>
+      const named = inIdOrder.filter((place) => !place.unnamed)
+      const candidates =
+        parks.length > 0 ? parks : named.length > 0 ? named : inIdOrder
+      return candidates.reduce((kept, place) =>
         hectaresOf(place) > hectaresOf(kept) ? place : kept,
       )
     }),
@@ -235,6 +326,8 @@ const LAND_RECORD_NAMES = [
   /Conservation Covenant$/,
   /Management Area$/,
   /Marine (Park|Reserve)$/,
+  // A marine park's zones, like Two Rocks National Park Zone out to sea off Mindarie
+  /Zone$/,
   /Fish Habitat Protection Area$/,
 ]
 const LAND_ACT_PURPOSE = / \d\(\d\)\([a-z]\) Reserve$/
@@ -248,6 +341,14 @@ const PRIVATE_GROUNDS = /\b(School|Grammar|Club)\b/
 
 const isPrivateGrounds = (place: Place) =>
   place.kind === 'park' && PRIVATE_GROUNDS.test(place.name)
+
+// An oval or a sports ground is mostly grass for club games, not somewhere to go of an evening,
+// and some of them have Wikidata links that would keep them in whatever their size
+const SPORTS_GROUNDS =
+  /\b(Ovals?|Sports?|Sporting|Sportsfields?|Playing Fields?)\b/
+
+const isSportsGround = (place: Place) =>
+  place.kind === 'park' && SPORTS_GROUNDS.test(place.name)
 
 const isBuildingFloor = (place: Place) =>
   place.kind === 'lookout' && BUILDING_FLOOR.test(place.name)
@@ -283,7 +384,19 @@ function pinInside(place: Place): Place {
 
 // Parks always get it, and so do nature reserves, which come in as walks with an outline
 const needsSizeCheck = (place: Place) =>
-  place.kind === 'park' || place.outline !== undefined
+  place.kind === 'park' || isReserve(place)
+
+// ADR-003
+const MIN_BEACH_HECTARES = 1
+const NAMED_BEACH_KM = 1.5
+
+// An unnamed beach next to a named one is mostly more of the same sand, and it would ship as a
+// second Cottesloe Beach a few hundred metres from the real one. A small one is a strip of sand
+// by a groyne.
+const isSpareBeach = (place: Place, namedBeaches: Place[]) =>
+  place.unnamed === true &&
+  (hectaresOf(place) < MIN_BEACH_HECTARES ||
+    namedBeaches.some((named) => distanceKm(named, place) <= NAMED_BEACH_KM))
 
 // What the app gets from the raw pull. Overpass puts a route at the centre of the whole thing,
 // so a long trail that only starts in Perth (the Bibbulmun lands near Albany) is no use as a walk.
@@ -291,20 +404,26 @@ const needsSizeCheck = (place: Place) =>
 // tidied before doubles get merged, and the merge comes after the size filter so a small double
 // can't knock out a big one.
 export function shippedPlaces(places: Place[]): Place[] {
+  const namedBeaches = places.filter(
+    (place) => place.kind === 'beach' && !place.unnamed,
+  )
   const kept = places
     .filter((place) => place.kind !== 'walk' || isInPerth(place))
     .filter((place) => !needsSizeCheck(place) || isGoodPark(place))
+    .filter((place) => !isSpareBeach(place, namedBeaches))
     .filter(
       (place) =>
         !isLandRecord(place) &&
         !isBuildingFloor(place) &&
-        !isPrivateGrounds(place),
+        !isPrivateGrounds(place) &&
+        !isSportsGround(place),
     )
     .map(tidyName)
     .map(pinInside)
   return mergeDoubles(kept).map((place) => {
     const shipped = { ...place }
     delete shipped.outline
+    delete shipped.unnamed
     return shipped
   })
 }

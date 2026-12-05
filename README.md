@@ -6,7 +6,7 @@ It's being built in slices. Slice 1 is the weekday evening version, so it's all 
 
 ## How it works
 
-There's no server. Once a week a GitHub Action asks OpenStreetMap's Overpass API for every named park, nature reserve, lookout, beach and walk trail between Joondalup and Rockingham, turns the answer into one JSON file and commits it to the `data` branch. The deploy trims that file down to what the app needs, builds the React app with it and puts it on GitHub Pages. The ranking runs on the phone, so your location never leaves it.
+There's no server. Once a week a GitHub Action asks OpenStreetMap's Overpass API for every named park, nature reserve, lookout, beach and walk trail in the metro area from Two Rocks to Singleton, plus the unnamed beaches along the coast, turns the answer into one JSON file and commits it to the `data` branch. The deploy trims that file down to what the app needs, builds the React app with it and puts it on GitHub Pages. The ranking runs on the phone, so your location never leaves it.
 
 ```
 weekly Action   Overpass -> scripts/fetch-places.ts -> places.json on the data branch
@@ -14,7 +14,7 @@ deploy          places.json -> scripts/build-places.ts -> vite build -> GitHub P
 phone           places.json + your location -> ranking -> up to 4 picks
 ```
 
-`scripts/places.ts` does the conversion and the trimming, and its tests sit next to it. The data branch keeps each park's outline so the park filter can work out how big each one is, because most of Perth's 2,200 or so named parks are small suburban reserves. The trim drops the outlines and the walks Overpass places outside Perth, so the app gets about 26 KB gzipped instead of 460 KB. The reasons behind each of these choices are in [docs/adrs](docs/adrs).
+`scripts/places.ts` does the conversion and the trimming, and its tests sit next to it. The data branch keeps each park's outline so the park filter can work out how big each one is, because most of Perth's 2,400 or so named parks are small suburban reserves. The trim drops the outlines and the walks Overpass places outside Perth, so the app gets about 23 KB gzipped instead of 500 KB. The reasons behind each of these choices are in [docs/adrs](docs/adrs).
 
 On the phone, it asks for your location as soon as it opens and shows a few places within 2 km for Walk or 15 km for Drive, and it remembers which one you used last. `src/ranking.ts` builds the shuffle rounds, one line of places per kind so each Shuffle shows places you haven't seen yet. `src/pick-details.ts` writes each pick's label, a rough time and its maps links. Tapping a pick opens Google Maps, with a smaller Apple Maps link next to it. `src/use-location.ts` and `src/use-places.ts` handle the two things the screen waits on, and `src/App.tsx` and `src/Picks.tsx` are the screen itself. It installs from Safari's share menu with "Add to Home Screen", and a service worker in `src/sw/` lets it open with no signal once it's been opened with some. The page and the places still go to the network first, so with signal you always get the latest deploy (ADR-010). [docs/design.md](docs/design.md) has the full design.
 
