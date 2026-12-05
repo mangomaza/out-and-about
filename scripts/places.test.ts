@@ -290,6 +290,70 @@ describe('toPlaces', () => {
     expect(toPlaces(elements)).toEqual([])
   })
 
+  const squareBounds = {
+    minlat: -31.91,
+    minlon: 115.8,
+    maxlat: -31.9,
+    maxlon: 115.81,
+  }
+
+  it('names an unnamed beach after the nearest suburb and keeps its outline', () => {
+    const places = toPlaces([
+      {
+        type: 'node',
+        id: 20,
+        lat: -31.95,
+        lon: 115.8,
+        tags: { place: 'suburb', name: 'Safety Bay' },
+      },
+      {
+        type: 'node',
+        id: 21,
+        lat: -31.85,
+        lon: 115.8,
+        tags: { place: 'town', name: 'Rockingham' },
+      },
+      {
+        type: 'way',
+        id: 22,
+        bounds: squareBounds,
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: { natural: 'beach', surface: 'sand' },
+      },
+    ])
+    expect(places).toEqual([
+      {
+        id: 'way/22',
+        kind: 'beach',
+        name: 'Safety Bay Beach',
+        lat: -31.905,
+        lon: 115.805,
+        outline: [square],
+        unnamed: true,
+      },
+    ])
+  })
+
+  it('uses the suburb name as it is when it already ends in Beach', () => {
+    const [beach] = toPlaces([
+      {
+        type: 'node',
+        id: 23,
+        lat: -31.9,
+        lon: 115.8,
+        tags: { place: 'suburb', name: 'Kwinana Beach' },
+      },
+      {
+        type: 'way',
+        id: 24,
+        bounds: squareBounds,
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: { natural: 'beach' },
+      },
+    ])
+    expect(beach.name).toBe('Kwinana Beach')
+  })
+
   it('rounds positions to 5 decimal places', () => {
     const [beach] = toPlaces([
       {
@@ -573,6 +637,69 @@ describe('shippedPlaces', () => {
     })
   })
 
+  // A square of sand with the pin in the middle. 0.002 degrees a side is about 4 hectares.
+  const unnamedBeach = (
+    id: string,
+    name: string,
+    lat: number,
+    size = 0.002,
+  ): Place => ({
+    id,
+    kind: 'beach',
+    name,
+    lat,
+    lon: 115.7,
+    outline: [
+      [
+        [lat + size / 2, 115.7 - size / 2],
+        [lat + size / 2, 115.7 + size / 2],
+        [lat - size / 2, 115.7 + size / 2],
+        [lat - size / 2, 115.7 - size / 2],
+        [lat + size / 2, 115.7 - size / 2],
+      ],
+    ],
+    unnamed: true,
+  })
+
+  it('drops an unnamed beach within 1.5 km of a named one', () => {
+    const shipped = shippedPlaces([
+      place('way/70', 'beach', -32.0, 115.7),
+      unnamedBeach('way/71', 'Cottesloe Beach', -32.01),
+      unnamedBeach('way/72', 'Mosman Park Beach', -32.02),
+    ])
+    expect(shipped.map((beach) => beach.id)).toEqual(['way/70', 'way/72'])
+  })
+
+  it('drops an unnamed beach that is only a strip of sand', () => {
+    const shipped = shippedPlaces([
+      unnamedBeach('way/73', 'Peron Beach', -32.27, 0.0005),
+      unnamedBeach('way/74', 'Shoalwater Beach', -32.3),
+    ])
+    expect(shipped.map((beach) => beach.name)).toEqual(['Shoalwater Beach'])
+  })
+
+  it('ships an unnamed beach like any other beach', () => {
+    expect(
+      shippedPlaces([unnamedBeach('way/75', 'Two Rocks Beach', -31.49)]),
+    ).toEqual([
+      {
+        id: 'way/75',
+        kind: 'beach',
+        name: 'Two Rocks Beach',
+        lat: -31.49,
+        lon: 115.7,
+      },
+    ])
+  })
+
+  it('joins unnamed pieces named after the same suburb and keeps the biggest', () => {
+    const shipped = shippedPlaces([
+      unnamedBeach('way/76', 'Safety Bay Beach', -32.3),
+      unnamedBeach('way/77', 'Safety Bay Beach', -32.31, 0.004),
+    ])
+    expect(shipped.map((beach) => beach.id)).toEqual(['way/77'])
+  })
+
   it('leaves the park outlines behind', () => {
     const park = { ...place('way/2', 'park', -31.9, 115.8), outline: [square] }
     expect(shippedPlaces([park])).toEqual([
@@ -678,6 +805,21 @@ describe('mergeDoubles', () => {
       kind: 'park',
     }
     expect(mergeDoubles([reserve, park])).toEqual([park])
+  })
+
+  it('keeps the named beach when a bigger unnamed one got the same name', () => {
+    // Warnbro Beach is a point, and the unnamed sand 2.4 km up the coast is 22 hectares
+    const named: Place = {
+      ...beach('node/1', -32.35669),
+      name: 'Warnbro Beach',
+    }
+    const madeUp: Place = {
+      ...beach('relation/2', -32.3373),
+      name: 'Warnbro Beach',
+      outline: [square],
+      unnamed: true,
+    }
+    expect(mergeDoubles([named, madeUp])).toEqual([named])
   })
 
   it('keeps a park and a lookout that share a name and a spot', () => {
