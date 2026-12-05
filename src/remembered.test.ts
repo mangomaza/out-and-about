@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loadMode, saveMode } from './mode.ts'
+import { loadFreeOnly, loadMode, saveFreeOnly, saveMode } from './remembered.ts'
 
 const storing = (value: string | null) => () => ({ getItem: () => value })
 
@@ -30,5 +30,26 @@ describe('loadMode', () => {
 describe('saveMode', () => {
   it('carries on when the browser blocks storage', () => {
     expect(() => saveMode(blocked, 'drive')).not.toThrow()
+  })
+})
+
+describe('loadFreeOnly', () => {
+  it('stays on when it was on last time', () => {
+    expect(loadFreeOnly(storing('true'))).toBe(true)
+  })
+
+  it('starts off the first time, or when the stored value is junk', () => {
+    expect(loadFreeOnly(storing(null))).toBe(false)
+    expect(loadFreeOnly(storing('yes'))).toBe(false)
+  })
+
+  it('starts off when the browser blocks storage', () => {
+    expect(loadFreeOnly(blocked)).toBe(false)
+  })
+})
+
+describe('saveFreeOnly', () => {
+  it('carries on when the browser blocks storage', () => {
+    expect(() => saveFreeOnly(blocked, true)).not.toThrow()
   })
 })

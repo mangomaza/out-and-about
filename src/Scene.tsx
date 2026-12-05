@@ -40,7 +40,7 @@ const SCENES: Record<Kind, { light: string; dark: string }> = {
 function Scene({ kind }: { kind: Kind }) {
   const { light, dark } = SCENES[kind]
   return (
-    <picture className="pick-picture">
+    <picture className="pick-picture pick-scene">
       <source srcSet={dark} media="(prefers-color-scheme: dark)" />
       <img src={light} alt="" />
     </picture>
