@@ -524,6 +524,7 @@ describe('shippedPlaces', () => {
       'NTWA Bushland covenant (0121) Conservation Covenant',
       'Swan River Management Area',
       'Marmion Marine Park',
+      'Two Rocks National Park Zone',
       'Swan Estuary - Milyu Marine Reserve',
       'Cottesloe Reef Fish Habitat Protection Area',
       'Mandoon Farm 5(1)(h) Reserve',

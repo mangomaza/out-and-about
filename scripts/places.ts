@@ -311,6 +311,8 @@ const LAND_RECORD_NAMES = [
   /Conservation Covenant$/,
   /Management Area$/,
   /Marine (Park|Reserve)$/,
+  // A marine park's zones, like Two Rocks National Park Zone out to sea off Mindarie
+  /Zone$/,
   /Fish Habitat Protection Area$/,
 ]
 const LAND_ACT_PURPOSE = / \d\(\d\)\([a-z]\) Reserve$/
