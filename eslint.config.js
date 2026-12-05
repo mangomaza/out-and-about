@@ -19,6 +19,10 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
+    files: ['src/sw/**/*.ts'],
+    languageOptions: { globals: globals.serviceworker },
+  },
+  {
     files: ['scripts/**/*.ts', '*.config.ts'],
     languageOptions: { globals: globals.node },
   },

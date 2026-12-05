@@ -23,5 +23,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // The service worker has its own config, since the WebWorker lib clashes with DOM
+  "exclude": ["src/sw"]
 }
