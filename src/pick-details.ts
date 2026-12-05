@@ -17,11 +17,16 @@ function minutesAway(km: number, mode: Mode): number {
   return Math.max(1, Math.round(((km * DETOUR) / KM_PER_HOUR[mode]) * 60))
 }
 
+// Rounding first, so 9.97 km reads 10 km and not 10.0 km
 function describeDistance(km: number): string {
-  return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`
+  const tenths = Math.round(km * 10) / 10
+  return tenths < 10 ? `${tenths.toFixed(1)} km` : `${Math.round(km)} km`
 }
 
+const HERE_KM = 0.05
+
 export function describePick(kind: Kind, km: number, mode: Mode): string {
+  if (km < HERE_KM) return `${KIND_LABELS[kind]} · here`
   const minutes = minutesAway(km, mode)
   return `${KIND_LABELS[kind]} · ${describeDistance(km)} · ~${minutes} min ${mode}`
 }

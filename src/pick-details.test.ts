@@ -30,6 +30,18 @@ describe('describePick', () => {
   })
 })
 
+describe('describePick near the edges', () => {
+  it('shows just under 10 km as 10 km', () => {
+    expect(describePick('beach', 9.97, 'drive')).toBe(
+      'Beach · 10 km · ~19 min drive',
+    )
+  })
+
+  it('says here when you are standing in it', () => {
+    expect(describePick('park', 0.02, 'walk')).toBe('Park · here')
+  })
+})
+
 describe('maps links', () => {
   it('opens Google Maps at the place', () => {
     expect(googleMapsUrl(kingsPark)).toBe(
