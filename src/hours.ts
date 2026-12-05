@@ -1,3 +1,5 @@
+import { perthTime } from './perth-time.ts'
+
 // Each day's openings as [open, close] in minutes from that day's midnight, Monday first. An
 // evening that runs past midnight closes after 1440, so 5 pm to 2 am is [1020, 1560], and a place
 // that's open all day has [0, 1440] (ADR-012).
@@ -8,29 +10,10 @@ const WEEK = 7 * DAY
 const SATURDAY = 5
 const SUNDAY = 6
 
-// Perth has no daylight saving, but the phone could be set to any timezone, so the clock comes
-// from Intl rather than the phone's own
-const perthClock = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Australia/Perth',
-  year: 'numeric',
-  month: 'numeric',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: 'numeric',
-  hourCycle: 'h23',
-})
-
-// Minutes since Monday midnight, Perth time
+// Minutes since Monday midnight, Perth time, whatever timezone the phone is in
 export function perthWeekMinute(now: Date): number {
-  const parts = Object.fromEntries(
-    perthClock
-      .formatToParts(now)
-      .map(({ type, value }) => [type, Number(value)]),
-  )
-  const sundayFirst = new Date(
-    Date.UTC(parts.year, parts.month - 1, parts.day),
-  ).getUTCDay()
-  return ((sundayFirst + 6) % 7) * DAY + parts.hour * 60 + parts.minute
+  const { weekday, hour, minute } = perthTime(now)
+  return ((weekday + 6) % 7) * DAY + hour * 60 + minute
 }
 
 const openingsInWeek = (hours: WeeklyHours): [number, number][] =>
