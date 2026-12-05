@@ -353,6 +353,24 @@ describe('shippedPlaces', () => {
     expect(matildaBay.name).toBe('Matilda Bay Reserve')
   })
 
+  it('takes stray punctuation and spaces off the end of a name', () => {
+    const shipped = shippedPlaces([
+      {
+        ...place('way/35', 'park', -31.905, 115.805),
+        name: 'Jorgensen Park,',
+        wikidata: 'Q4',
+      },
+      {
+        ...place('node/36', 'lookout', -31.905, 115.805),
+        name: 'Golden View ',
+      },
+    ])
+    expect(shipped.map((tidied) => tidied.name)).toEqual([
+      'Jorgensen Park',
+      'Golden View',
+    ])
+  })
+
   it('moves a pin that misses its outline onto the nearest corner', () => {
     // An L shape, so the middle of its bounding box is outside it
     const elbow: Point[] = [

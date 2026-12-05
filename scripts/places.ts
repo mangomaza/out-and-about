@@ -243,10 +243,12 @@ const isBuildingFloor = (place: Place) =>
 const isLandRecord = (place: Place) =>
   isReserve(place) && LAND_RECORD_NAMES.some((name) => name.test(place.name))
 
-// "Matilda Bay Reserve 5(1)(g) Reserve" is Matilda Bay Reserve
+// "Matilda Bay Reserve 5(1)(g) Reserve" is Matilda Bay Reserve, and "Jorgensen Park," is a typo
+const STRAY_END = /[\s,;:]+$/
+
 const tidyName = (place: Place): Place => ({
   ...place,
-  name: place.name.replace(LAND_ACT_PURPOSE, ''),
+  name: place.name.replace(LAND_ACT_PURPOSE, '').replace(STRAY_END, ''),
 })
 
 // The pin is the middle of the outline's bounding box, which can miss an L-shaped park
