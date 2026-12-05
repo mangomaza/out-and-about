@@ -36,17 +36,29 @@ function fileInfo(title: string) {
   }
 }
 
+const tooMany = (retryAfter?: string) =>
+  new Response('Slow down', {
+    status: 429,
+    headers: retryAfter ? { 'Retry-After': retryAfter } : {},
+  })
+
 interface Fake {
   // Wikidata id to its image, or null for an item with none. An id that isn't here doesn't exist.
   images: Record<string, string | null>
-  // A thumbnail's status when it isn't 200
-  thumbs?: Record<string, number>
+  // A thumbnail's answers in turn, with the last one repeating, when it isn't just a 200
+  thumbs?: Record<string, (number | Response)[]>
 }
 
 function fakeWikimedia({ images, thumbs = {} }: Fake) {
   const asked: { url: string; init: RequestInit }[] = []
+  // Requests and waits in the order they happened
+  const events: string[] = []
+  const sleep = async (ms: number) => {
+    events.push(`wait ${ms}`)
+  }
   const fetcher = async (url: string, init: RequestInit) => {
     asked.push({ url, init })
+    events.push(url)
     if (url.startsWith('https://www.wikidata.org/')) {
       const ids = new URL(url).searchParams.get('ids')?.split('|') ?? []
       const gone = ids.find((id) => !(id in images))
@@ -76,14 +88,16 @@ function fakeWikimedia({ images, thumbs = {} }: Fake) {
       return Response.json({ query: { pages } })
     }
     const title = url.replace(thumbOf(''), '')
-    const status = thumbs[title] ?? 200
-    return status === 200
+    const answers = thumbs[title] ?? [200]
+    const answer = answers.length > 1 ? answers.shift() : answers[0]
+    if (answer instanceof Response) return answer
+    return answer === 200
       ? new Response(`photo of ${title}`, {
           headers: { 'Content-Type': 'image/jpeg' },
         })
-      : new Response('Not here', { status })
+      : new Response('Not here', { status: answer })
   }
-  return { asked, fetcher }
+  return { asked, events, fetcher, sleep }
 }
 
 async function dataFolder(files: Record<string, string> = {}) {
@@ -121,11 +135,16 @@ describe('updatePhotos', () => {
       ...LAST_WEEK,
       'photos/bold-960.jpg': 'not used any more',
     })
-    const { asked, fetcher } = fakeWikimedia({
+    const { asked, fetcher, sleep } = fakeWikimedia({
       images: { Q1: 'Cottesloe.jpg', Q2: 'Kings.jpg', Q3: null },
     })
 
-    await updatePhotos([place('Q1'), place('Q2'), place('Q3')], folder, fetcher)
+    await updatePhotos(
+      [place('Q1'), place('Q2'), place('Q3')],
+      folder,
+      fetcher,
+      sleep,
+    )
 
     expect(Object.keys(await manifestIn(folder))).toEqual(['Q1', 'Q2'])
     expect((await manifestIn(folder)).Q2).toMatchObject({
@@ -141,8 +160,10 @@ describe('updatePhotos', () => {
   })
 
   it("names the app on every request, as Wikimedia's policy asks", async () => {
-    const { asked, fetcher } = fakeWikimedia({ images: { Q2: 'Kings.jpg' } })
-    await updatePhotos([place('Q2')], await dataFolder(), fetcher)
+    const { asked, fetcher, sleep } = fakeWikimedia({
+      images: { Q2: 'Kings.jpg' },
+    })
+    await updatePhotos([place('Q2')], await dataFolder(), fetcher, sleep)
     for (const { init } of asked) {
       expect(init.headers).toMatchObject({
         'User-Agent': expect.stringContaining('github.com/mangomaza'),
@@ -152,12 +173,12 @@ describe('updatePhotos', () => {
 
   it("leaves out a photo that won't download and keeps the rest", async () => {
     const folder = await dataFolder()
-    const { fetcher } = fakeWikimedia({
+    const { fetcher, sleep } = fakeWikimedia({
       images: { Q1: 'Cottesloe.jpg', Q2: 'Kings.jpg' },
-      thumbs: { 'Kings.jpg': 404 },
+      thumbs: { 'Kings.jpg': [404] },
     })
 
-    await updatePhotos([place('Q1'), place('Q2')], folder, fetcher)
+    await updatePhotos([place('Q1'), place('Q2')], folder, fetcher, sleep)
 
     expect(Object.keys(await manifestIn(folder))).toEqual(['Q1'])
     expect(await photosIn(folder)).toEqual(['cottesloe-960.jpg'])
@@ -165,9 +186,11 @@ describe('updatePhotos', () => {
 
   it('carries on without a Wikidata item that has been deleted', async () => {
     const folder = await dataFolder()
-    const { fetcher } = fakeWikimedia({ images: { Q1: 'Cottesloe.jpg' } })
+    const { fetcher, sleep } = fakeWikimedia({
+      images: { Q1: 'Cottesloe.jpg' },
+    })
 
-    await updatePhotos([place('Q404'), place('Q1')], folder, fetcher)
+    await updatePhotos([place('Q404'), place('Q1')], folder, fetcher, sleep)
 
     expect(Object.keys(await manifestIn(folder))).toEqual(['Q1'])
   })
@@ -185,17 +208,84 @@ describe('updatePhotos', () => {
     )
   })
 
-  it("stops and keeps last week's photos when Wikimedia asks it to slow down", async () => {
-    const folder = await dataFolder(LAST_WEEK)
-    const { fetcher } = fakeWikimedia({
-      images: { Q2: 'Kings.jpg' },
-      thumbs: { 'Kings.jpg': 429 },
+  it('waits a second before each download, so they go one at a time', async () => {
+    const { events, fetcher, sleep } = fakeWikimedia({
+      images: { Q1: 'Cottesloe.jpg', Q2: 'Kings.jpg' },
     })
 
-    await updatePhotos([place('Q2')], folder, fetcher)
+    await updatePhotos(
+      [place('Q1'), place('Q2')],
+      await dataFolder(),
+      fetcher,
+      sleep,
+    )
 
-    expect(await read(folder, 'photos.json')).toBe(LAST_WEEK['photos.json'])
-    expect(await photosIn(folder)).toEqual(['cottesloe-960.jpg'])
+    const downloads = events.filter((event) => event.startsWith(thumbOf('')))
+    expect(downloads).toHaveLength(2)
+    for (const download of downloads) {
+      expect(events[events.indexOf(download) - 1]).toBe('wait 1000')
+    }
+  })
+
+  it('waits as long as a 429 asks and then tries again', async () => {
+    const folder = await dataFolder()
+    const { events, fetcher, sleep } = fakeWikimedia({
+      images: { Q2: 'Kings.jpg' },
+      thumbs: { 'Kings.jpg': [tooMany('7'), 200] },
+    })
+
+    await updatePhotos([place('Q2')], folder, fetcher, sleep)
+
+    expect(events).toContain('wait 7000')
+    expect(Object.keys(await manifestIn(folder))).toEqual(['Q2'])
+    expect(log).not.toHaveBeenCalledWith(expect.stringMatching(/^::warning::/))
+  })
+
+  it("keeps what it downloaded when Wikimedia won't stop saying 429, and leaves the rest for the next run", async () => {
+    const folder = await dataFolder(LAST_WEEK)
+    const { asked, events, fetcher, sleep } = fakeWikimedia({
+      images: {
+        Q1: 'Cottesloe.jpg',
+        Q2: 'Swan.jpg',
+        Q3: 'Kings.jpg',
+        Q4: 'Bold.jpg',
+      },
+      thumbs: { 'Kings.jpg': [tooMany()] },
+    })
+
+    await updatePhotos(
+      [place('Q1'), place('Q2'), place('Q3'), place('Q4')],
+      folder,
+      fetcher,
+      sleep,
+    )
+
+    expect(Object.keys(await manifestIn(folder))).toEqual(['Q1', 'Q2'])
+    expect(await photosIn(folder)).toEqual([
+      'cottesloe-960.jpg',
+      'swan-960.jpg',
+    ])
+    // Five seconds when a 429 doesn't say, three times, and then it gives up
+    expect(events.filter((event) => event === 'wait 5000')).toHaveLength(3)
+    expect(asked.map(({ url }) => url)).not.toContain(thumbOf('Bold.jpg'))
+    expect(log).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^::warning::The downloads stopped early \(Kings.jpg answered 429\), so 2 photos wait/,
+      ),
+    )
+  })
+
+  it('stops straight away when a 429 asks for a longer wait than the step has', async () => {
+    const folder = await dataFolder()
+    const { events, fetcher, sleep } = fakeWikimedia({
+      images: { Q1: 'Cottesloe.jpg', Q2: 'Kings.jpg' },
+      thumbs: { 'Cottesloe.jpg': [tooMany('3600')] },
+    })
+
+    await updatePhotos([place('Q1'), place('Q2')], folder, fetcher, sleep)
+
+    expect(events).not.toContain('wait 3600000')
+    expect(await manifestIn(folder)).toEqual({})
     expect(log).toHaveBeenCalledWith(expect.stringMatching(/^::warning::/))
   })
 })

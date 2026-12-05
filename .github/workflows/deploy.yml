@@ -44,8 +44,9 @@ jobs:
 
       # The photos are extra, so nothing that goes wrong here can stop the places going through.
       # The script keeps last week's photos when Wikimedia fails, and this covers a bug or a hang.
-      # The first run downloads about 180 photos, which took 3 and a half minutes from Perth, and
-      # after that it's a few seconds (ADR-011).
+      # Downloads go a second apart, so a first run of about 170 takes 3 to 4 minutes, plus at
+      # most 3 minutes of waiting when Wikimedia says 429. After that it's a few seconds a week.
+      # Each photo is saved as it comes down, so even a timeout keeps what worked (ADR-011).
       - run: node scripts/fetch-photos.ts data/places.json
         continue-on-error: true
         timeout-minutes: 10

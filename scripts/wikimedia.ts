@@ -1,5 +1,6 @@
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { setTimeout as pause } from 'node:timers/promises'
 import type { Place } from '../src/place.ts'
 import {
   type Claim,
@@ -12,6 +13,7 @@ import {
 } from './photos.ts'
 
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>
+type Sleeper = (ms: number) => Promise<unknown>
 
 // The same as the Overpass one. Wikimedia's policy wants the app's name and a way to reach it.
 const HEADERS = {
@@ -20,6 +22,16 @@ const HEADERS = {
 // The most ids or titles either API takes in one call without a bot account
 const BATCH = 50
 const TIMEOUT_MS = 30_000
+// Wikimedia's robot policy asks for one or two downloads at a time. Flat out, a GitHub runner got
+// about 15 a second and a 429 after roughly 110, and a second apart stays well under the 200 a
+// minute its API docs give a bot that names itself.
+const PAUSE_MS = 1_000
+// Waits for a 429 in one run, before the downloads stop until the next one
+const RETRIES = 3
+// What Wikimedia's docs say to wait when a 429 has no Retry-After
+const DEFAULT_WAIT_MS = 5_000
+// A 429 that asks for longer than this stops the downloads, so the step fits its timeout
+const MAX_WAIT_MS = 60_000
 
 const WIKIDATA_API = 'https://www.wikidata.org/w/api.php'
 const COMMONS_API = 'https://commons.wikimedia.org/w/api.php'
@@ -165,21 +177,76 @@ async function findPhotos(ids: string[], fetcher: Fetcher): Promise<Found> {
   return { photos, withImage: images.size, dropped }
 }
 
-// A 429 means Wikimedia wants us to stop, and a fetch that throws means it isn't there, so both
-// end the whole update. Any other bad answer is about one file, which waits for next week.
-async function download(
-  url: string,
+// Retry-After is in seconds or an HTTP date
+function waitOf(response: Response): number {
+  const value = response.headers.get('retry-after') ?? ''
+  if (/^\d+$/.test(value)) return Number(value) * 1000
+  const at = Date.parse(value)
+  return Number.isNaN(at) ? DEFAULT_WAIT_MS : Math.max(0, at - Date.now())
+}
+
+interface Wanted {
+  url: string
+  title: string
+}
+
+interface Downloads {
+  saved: Set<string>
+  missed: string[]
+  // Why the downloads stopped early, if they did
+  stopped?: string
+}
+
+// One at a time with a pause between. A 429 gets the wait its Retry-After asks for, a few times a
+// run, and then the downloads stop until next week. A fetch that throws stops them too. Either
+// way, each photo is saved as soon as it's down, so what worked is kept and the set builds up
+// over a few runs. Any other bad answer is about one file, which waits for next week.
+async function downloadAll(
+  wanted: Map<string, Wanted>,
+  folder: string,
   fetcher: Fetcher,
-): Promise<Uint8Array | undefined> {
-  const response = await fetcher(url, {
-    headers: HEADERS,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  })
-  if (response.status === 429) throw new Error(`${url} answered 429`)
-  if (!response.ok || response.headers.get('content-type') !== 'image/jpeg') {
-    return undefined
+  sleep: Sleeper,
+): Promise<Downloads> {
+  const saved = new Set<string>()
+  const missed: string[] = []
+  let retriesLeft = RETRIES
+  for (const [file, { url, title }] of wanted) {
+    let bytes: Uint8Array | undefined
+    try {
+      let response: Response
+      for (;;) {
+        await sleep(PAUSE_MS)
+        response = await fetcher(url, {
+          headers: HEADERS,
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        })
+        if (response.status !== 429) break
+        const wait = waitOf(response)
+        if (retriesLeft === 0 || wait > MAX_WAIT_MS) {
+          return { saved, missed, stopped: `${title} answered 429` }
+        }
+        retriesLeft -= 1
+        console.log(`Wikimedia asked for a ${wait / 1000} s wait`)
+        await sleep(wait)
+      }
+      if (
+        response.ok &&
+        response.headers.get('content-type') === 'image/jpeg'
+      ) {
+        bytes = new Uint8Array(await response.arrayBuffer())
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error)
+      return { saved, missed, stopped: `${title} failed: ${reason}` }
+    }
+    if (!bytes) {
+      missed.push(title)
+      continue
+    }
+    await writeFile(join(folder, file), bytes)
+    saved.add(file)
   }
-  return new Uint8Array(await response.arrayBuffer())
+  return { saved, missed }
 }
 
 async function filesIn(folder: string): Promise<string[]> {
@@ -195,12 +262,13 @@ const count = (counts: Map<string, number>) =>
   [...counts].map(([reason, times]) => `${times} ${reason}`).join(', ')
 
 // Resolves every place's photo again and writes photos.json and photos/ in `folder`, downloading
-// only the files that aren't there yet and deleting the ones nothing uses any more. Nothing gets
-// written until Wikimedia has answered everything, so when it fails, last week's photos stay.
+// only the files that aren't there yet and deleting the ones nothing uses any more. The API calls
+// are all or nothing: when one fails, last week's photos stay just as they were.
 export async function updatePhotos(
   places: Place[],
   folder: string,
   fetcher: Fetcher,
+  sleep: Sleeper = pause,
 ): Promise<void> {
   const photosFolder = join(folder, 'photos')
   const have = new Set(await filesIn(photosFolder))
@@ -212,23 +280,9 @@ export async function updatePhotos(
     ),
   ]
 
-  const photos: Record<string, StoredPhoto> = {}
-  const downloads = new Map<string, Uint8Array>()
-  const missed: string[] = []
   let found: Found
   try {
     found = await findPhotos(ids, fetcher)
-    for (const [id, { photo, url }] of found.photos) {
-      if (!have.has(photo.file) && !downloads.has(photo.file)) {
-        const bytes = await download(url, fetcher)
-        if (!bytes) {
-          missed.push(photo.title)
-          continue
-        }
-        downloads.set(photo.file, bytes)
-      }
-      photos[id] = photo
-    }
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     // A GitHub Actions annotation, so it shows on the run's summary
@@ -238,9 +292,23 @@ export async function updatePhotos(
     return
   }
 
+  const wanted = new Map<string, Wanted>()
+  for (const { photo, url } of found.photos.values()) {
+    if (!have.has(photo.file)) {
+      wanted.set(photo.file, { url, title: photo.title })
+    }
+  }
   await mkdir(photosFolder, { recursive: true })
-  for (const [file, bytes] of downloads) {
-    await writeFile(join(photosFolder, file), bytes)
+  const { saved, missed, stopped } = await downloadAll(
+    wanted,
+    photosFolder,
+    fetcher,
+    sleep,
+  )
+
+  const photos: Record<string, StoredPhoto> = {}
+  for (const [id, { photo }] of found.photos) {
+    if (have.has(photo.file) || saved.has(photo.file)) photos[id] = photo
   }
   const used = new Set(Object.values(photos).map(({ file }) => file))
   const unused = [...have].filter((file) => !used.has(file))
@@ -252,12 +320,19 @@ export async function updatePhotos(
 
   console.log(
     `${ids.length} Wikidata items, ${found.withImage} with an image, ` +
-      `${Object.keys(photos).length} with a photo (dropped: ${count(found.dropped) || 'none'})`,
+      `${found.photos.size} with a photo (dropped: ${count(found.dropped) || 'none'})`,
   )
   console.log(
-    `Downloaded ${downloads.size} photos and deleted ${unused.length} nobody uses`,
+    `Downloaded ${saved.size} photos and deleted ${unused.length} nobody uses, ` +
+      `so ${Object.keys(photos).length} have one`,
   )
   for (const title of missed) {
     console.log(`Couldn't download ${title}, so it waits for next week`)
+  }
+  if (stopped) {
+    const left = wanted.size - saved.size - missed.length
+    console.log(
+      `::warning::The downloads stopped early (${stopped}), so ${left} photos wait for the next run`,
+    )
   }
 }
