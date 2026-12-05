@@ -12,6 +12,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "fetch-places": "node scripts/fetch-places.ts data/places.json",
+    "fetch-photos": "node scripts/fetch-photos.ts data/places.json",
     "build-places": "node scripts/build-places.ts data/places.json public/places.json",
     "fetch-events": "node scripts/fetch-events.ts public/events.json"
   },

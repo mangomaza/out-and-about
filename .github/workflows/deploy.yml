@@ -23,8 +23,9 @@ jobs:
     # run pull them. This has to match the weekly cron above exactly.
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 18 * * 0'
     runs-on: ubuntu-latest
-    # Room for two goes at two Overpass servers, 4 minutes each, and the pause between (ADR-009)
-    timeout-minutes: 20
+    # Room for two goes at two Overpass servers, 4 minutes each, and the pause between (ADR-009),
+    # plus the photos' 10
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:
@@ -41,12 +42,20 @@ jobs:
 
       - run: node scripts/fetch-places.ts data/places.json
 
-      - name: Save places.json
+      # The photos are extra, so nothing that goes wrong here can stop the places going through.
+      # The script keeps last week's photos when Wikimedia fails, and this covers a bug or a hang.
+      # The first run downloads about 180 photos, which took 3 and a half minutes from Perth, and
+      # after that it's a few seconds (ADR-011).
+      - run: node scripts/fetch-photos.ts data/places.json
+        continue-on-error: true
+        timeout-minutes: 10
+
+      - name: Save places.json and the photos
         working-directory: data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add places.json
+          git add -A
           git diff --cached --quiet || git commit -q -m "chore: places pulled $(date -u +%F)"
           git push -q
 
@@ -71,11 +80,12 @@ jobs:
           cache: npm
       - run: npm ci
 
-      - name: Get places.json from the data branch
+      # build-places copies only the shipped places' photos into the site
+      - name: Get places.json and the photos from the data branch
         run: |
           git fetch -q --depth 1 origin data
           mkdir -p data
-          git show FETCH_HEAD:places.json > data/places.json
+          git archive FETCH_HEAD | tar -x -C data
 
       - run: npm run build-places
       # Straight into the site and never committed. A source that's down ships no events and

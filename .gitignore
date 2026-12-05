@@ -25,6 +25,8 @@ dist-ssr
 
 # Pulled from OpenStreetMap by npm run fetch-places, the deployed copy lives on the data branch
 public/places.json
+# The shipped places' photos, copied in by npm run build-places
+public/photos
 
 # Fetched by npm run fetch-events in every deploy, and never committed anywhere (ADR-014)
 public/events.json

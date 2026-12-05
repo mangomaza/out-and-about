@@ -13,6 +13,7 @@ const SCOPE = 'https://mangomaza.github.io/out-and-about/'
 const PLACES = `${SCOPE}places.json`
 const EVENTS = `${SCOPE}events.json`
 const SCRIPT = `${SCOPE}assets/index-DSwIh2jf.js`
+const PHOTO = `${SCOPE}photos/0a1b2c3d4e5f60718293a4b5c6d7e8f901234567-960.jpg`
 
 function fakeStore(entries: Record<string, string> = {}) {
   const saved = new Map(
@@ -82,6 +83,10 @@ describe('isHashed', () => {
   it("picks out the build's hashed JS and CSS", () => {
     expect(isHashed(SCRIPT, SCOPE)).toBe(true)
     expect(isHashed(`${SCOPE}assets/index-D2i_a-YJ.css`, SCOPE)).toBe(true)
+  })
+
+  it('picks out the place photos, which are named after their sha1', () => {
+    expect(isHashed(PHOTO, SCOPE)).toBe(true)
   })
 
   it('leaves out the page, the places, the events and the files from public/', () => {
@@ -264,6 +269,18 @@ describe('cacheFirst', () => {
     expect(await (await result.response).text()).toBe('code')
     await result.saved
     expect(await saved.get(SCRIPT)?.text()).toBe('code')
+  })
+
+  it("fails like the network does for a photo that's never been seen, so the card can fall back", async () => {
+    const { saved, store } = fakeStore()
+    const result = cacheFirst(
+      PHOTO,
+      () => Promise.reject(new TypeError('Failed to fetch')),
+      store,
+    )
+    await expect(result.response).rejects.toThrow('Failed to fetch')
+    await result.saved
+    expect(saved.has(PHOTO)).toBe(false)
   })
 
   it("passes an error on and doesn't keep it", async () => {
