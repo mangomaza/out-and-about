@@ -7,10 +7,8 @@ on:
     - cron: '0 18 * * 0' # 2 am Monday in Perth, which has no daylight saving
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pages: write
-  id-token: write
+# Each job asks for what it needs, so the deploy's npm ci never runs with a token that can push
+permissions: {}
 
 concurrency:
   group: deploy
@@ -23,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     # Room for two Overpass servers at 4 minutes each (ADR-009)
     timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,6 +52,10 @@ jobs:
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
