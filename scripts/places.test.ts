@@ -897,6 +897,25 @@ describe('mergeDoubles', () => {
     expect(mergeDoubles([named, madeUp])).toEqual([named])
   })
 
+  it("gives the kept piece a dropped piece's Wikidata id when it has none", () => {
+    // Yanchep National Park's tag is on the reserve, but the park piece is the one that ships
+    const reserve: Place = {
+      ...beach('relation/1', -31.55),
+      name: 'Yanchep National Park',
+      kind: 'walk',
+      outline: [square],
+      wikidata: 'Q932964',
+    }
+    const park: Place = {
+      ...beach('way/2', -31.551),
+      name: 'Yanchep National Park',
+      kind: 'park',
+    }
+    expect(mergeDoubles([reserve, park])).toEqual([
+      { ...park, wikidata: 'Q932964' },
+    ])
+  })
+
   it('keeps a park and a lookout that share a name and a spot', () => {
     const park = { ...beach('way/1', -31.82), kind: 'park' as const }
     const lookout = { ...beach('node/2', -31.82), kind: 'lookout' as const }
