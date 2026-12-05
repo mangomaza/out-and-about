@@ -4,7 +4,7 @@ This is how Out and About works under the hood. The why behind each choice is in
 
 ## What it's for
 
-It answers "what can we do near here tonight?" on my phone. You open it, it finds where you are, and it shows 3 or 4 good places close by, a mix of parks, lookouts, walking trails and beaches, with a shuffle if none of them grab you. Tapping one opens it in Google Maps. Slice 1 is weekday evenings, so it's all free places and nothing has dates or prices.
+It answers "what can we do near here tonight?" on my phone. You open it, it finds where you are, and it shows a few good places close by, a mix of parks, lookouts, walking trails and beaches, with a shuffle if none of them grab you. Tapping one opens it in Google Maps. Slice 1 is weekday evenings, so it's all free places and nothing has dates or prices.
 
 The thing it must never turn into is another map you scroll around, which is what most apps for this already are. It shouldn't need an account, cost money per use, or send my location anywhere. Slice 1 is done when I've used it for a real outing, by 31 Jan 2027.
 
@@ -19,7 +19,7 @@ The trim drops the walks Overpass places outside Perth, then runs the size filte
 ```
 weekly Action   Overpass -> scripts/fetch-places.ts -> places.json on the data branch
 deploy          places.json -> scripts/build-places.ts -> public/places.json -> vite build -> Pages
-phone           places.json + your location -> pickPlaces -> 3 to 5 picks
+phone           places.json + your location -> pickPlaces -> up to 4 picks
 ```
 
 The app fetches `places.json` when it opens instead of bundling it into the code. The file only exists in the deploy, since `public/places.json` is gitignored and CI's build has no data, so importing it would break CI. Keeping it separate also means a data change doesn't change the code bundle.
