@@ -48,9 +48,10 @@ export interface Permit {
 const NOT_GOING_AHEAD = /postpone|cancel|withdrawn|refused/i
 const PROMOTION = new Set(['Exhibition/ Promotion', 'Flyer distribution'])
 // Public permits that aren't somewhere to go: stalls and literature tables, outreach and services for
-// people sleeping rough, the council's consultation pop-ups, and permits for a season's banners or stage
+// people sleeping rough, the council's consultation pop-ups, permits for a season's banners or stage,
+// and junior clubs' games, which are really for the families
 const NOT_AN_OUTING =
-  /\b(?:stall|table|outreach|homeless|engagements?|coordination|wraps?)\b/i
+  /\b(?:stall|table|outreach|homeless|engagements?|coordination|wraps?|junior)\b/i
 
 // The permit's own Public flag does most of the work. Work functions, promotions and flyer
 // handouts can still be marked Public, so they go too, and so does anything postponed.
