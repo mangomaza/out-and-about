@@ -82,13 +82,15 @@ describe('isForThePublic', () => {
     expect(isForThePublic(flyers)).toBe(false)
   })
 
-  it("drops stalls, outreach and consultations that aren't an outing", () => {
+  it("drops stalls, outreach, consultations, junior games and shops that aren't an outing", () => {
     for (const name of [
       'Islam Australia Literature Table',
       'Community Christmas Outreach Stall',
       "Christ's Divine Restoration Ministries Homeless BBQ",
       'Community Pop Up Engagements 2026/2027',
       'Old Court House Law Museum - Light pole wraps in Stirling Gardens',
+      'Wembley District Junior Cricket Club matches for season 2026/27',
+      'Rugby World Cup Merchandise & Ticketing Store',
     ]) {
       expect(isForThePublic(permit({ EVT_DESC: name }))).toBe(false)
     }
@@ -273,15 +275,32 @@ describe('toEvents', () => {
     ])
   })
 
-  it("leaves out private permits, ones with no position, and seasons it can't place", () => {
+  it('leaves out private permits and ones with no position', () => {
     const noPosition = { ...permit(), geometry: null }
-    const season = permit({
-      EVT_START: storedDay('2026-10-23'),
-      EVT_FINISH: storedDay('2027-01-31'),
-    })
     expect(
-      toEvents([permit({ PUBLIC_PRIVATE: 'Private' }), noPosition, season]),
+      toEvents([permit({ PUBLIC_PRIVATE: 'Private' }), noPosition]),
     ).toEqual([])
+  })
+
+  it('only counts a season with no days listed on its weekends, and keeps its last day', () => {
+    const skyVista = permit({
+      EVT_DESC:
+        'SkyVista at Langley Park – Spring, Christmas & Summer Season 26/27',
+      EVT_START: storedDay('2026-12-02'),
+      EVT_FINISH: storedDay('2026-12-19'),
+      SCHEDULE: 'OPEN: \r23/10/2026 - 27/11/2026',
+    })
+    const events = toEvents([skyVista])
+    expect(events.map(({ start, end }) => [start, end])).toEqual([
+      ['2026-12-05T00:00:00+08:00', '2026-12-07T00:00:00+08:00'],
+      ['2026-12-12T00:00:00+08:00', '2026-12-14T00:00:00+08:00'],
+      ['2026-12-19T00:00:00+08:00', '2026-12-20T00:00:00+08:00'],
+    ])
+    expect(events.map(({ onUntil }) => onUntil)).toEqual([
+      '2026-12-19',
+      '2026-12-19',
+      '2026-12-19',
+    ])
   })
 })
 

@@ -48,7 +48,14 @@ function dayLabel(at: Date, daysAhead: number): string {
     : `${WEEKDAYS[weekday]} ${day} ${MONTHS[month - 1]}`
 }
 
+// "2027-01-31" is 31 Jan. It's a calendar day, so there's no timezone to get wrong.
+function tillLabel(day: string): string {
+  const [, month, date] = day.split('-').map(Number)
+  return `on till ${date} ${MONTHS[month - 1]}`
+}
+
 function whenLabel(event: Event, now: Date): string {
+  if (event.onUntil) return tillLabel(event.onUntil)
   const start = new Date(event.start)
   if (start <= now) return event.allDay ? 'today' : 'on now'
   const daysAhead = Math.round(
@@ -60,7 +67,7 @@ function whenLabel(event: Event, now: Date): string {
   return `${dayLabel(start, daysAhead)} ${clockLabel(start)}`
 }
 
-// "Free · 7:30 pm", "Sat 10 am", "from $25 · Sat 8 pm", all in Perth time
+// "Free · 7:30 pm", "Sat 10 am", "from $25 · Sat 8 pm" or "On till 31 Jan", all in Perth time
 export function describeEvent(event: Event, now: Date): string {
   const price = priceLabel(event)
   const when = whenLabel(event, now)

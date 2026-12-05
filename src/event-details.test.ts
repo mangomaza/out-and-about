@@ -103,6 +103,17 @@ describe('describeEvent', () => {
     ).toBe('Wed 16 Dec')
   })
 
+  it("says how long a season's on for, with no made-up day or time", () => {
+    const skyVista = {
+      ...allDay('2026-12-12', '2026-12-14', 'unknown'),
+      onUntil: '2027-01-31',
+    }
+    expect(describeEvent(skyVista, wednesday6pm)).toBe('On till 31 Jan')
+    expect(describeEvent({ ...skyVista, price: 'free' }, wednesday6pm)).toBe(
+      'Free · on till 31 Jan',
+    )
+  })
+
   it('reads noon as 12 pm', () => {
     const lunch = event({ start: '2026-12-12T12:00:00+08:00' })
     expect(describeEvent(lunch, wednesday6pm)).toBe('Sat 12 pm')

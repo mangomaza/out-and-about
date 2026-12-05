@@ -2,6 +2,7 @@ import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import sharp from 'sharp'
 import type { Place } from '../src/place.ts'
+import { isNeverOpen, weeklyHours } from './opening-hours.ts'
 import {
   type PhotosFile,
   WEBP_QUALITY,
@@ -74,8 +75,15 @@ async function main(inputPath: string, outputPath: string) {
     throw new Error(`${inputPath} has no places list`)
   }
 
+  // npm run build-places sets TZ to Perth, so today is Perth's today
+  const today = new Date()
+  logHours(raw.places, today)
   const photos = await readPhotos(join(dirname(inputPath), 'photos.json'))
-  const places = withPhotos(shippedPlaces(raw.places), photos, SKIPPED_PHOTOS)
+  const places = withPhotos(
+    shippedPlaces(raw.places, today),
+    photos,
+    SKIPPED_PHOTOS,
+  )
   if (places.length < MIN_SHIPPED) {
     throw new Error(
       `Only ${places.length} of ${raw.places.length} places passed the trim, so nothing was written`,
@@ -90,12 +98,34 @@ async function main(inputPath: string, outputPath: string) {
     dirname(outputPath),
   )
   console.log(
-    `Shipped ${places.length} of ${raw.places.length} places to ${outputPath} (${Math.round(text.length / 1024)} KB)`,
+    `Shipped ${places.length} of ${raw.places.length} places to ${outputPath} (${Math.round(text.length / 1024)} KB, ${countByKind(places)})`,
   )
   console.log(
     `${places.filter(({ photo }) => photo).length} of them have a photo. ` +
       `${encoded.files} files went from ${megabytes(encoded.before)} MB of JPEG to ` +
       `${megabytes(encoded.after)} MB of WebP in ${encoded.seconds.toFixed(1)} s`,
+  )
+}
+
+function countByKind(places: Place[]): string {
+  const counts = new Map<string, number>()
+  for (const place of places) {
+    counts.set(place.kind, (counts.get(place.kind) ?? 0) + 1)
+  }
+  return [...counts].map(([kind, count]) => `${kind}: ${count}`).join(', ')
+}
+
+// The trim drops these, and a jump in either means a change in opening_hours.js or in how
+// people tag hours, so it's worth seeing on every deploy (ADR-012)
+function logHours(places: Place[], today: Date) {
+  const tags = places.flatMap(({ openingHours }) =>
+    openingHours ? [openingHours] : [],
+  )
+  const weeks = tags.map((tag) => weeklyHours(tag, today))
+  const unreadable = weeks.filter((week) => week === undefined).length
+  const shut = weeks.filter((week) => week && isNeverOpen(week)).length
+  console.log(
+    `Opening hours: dropped ${unreadable} of ${tags.length} it couldn't read and ${shut} shut all week`,
   )
 }
 

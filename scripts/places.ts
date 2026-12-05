@@ -1,5 +1,6 @@
 import { distanceKm, type LatLon } from '../src/distance.ts'
 import type { Kind, Place, Point } from '../src/place.ts'
+import { isNeverOpen, weeklyHours } from './opening-hours.ts'
 import { isGoodPark, parkHectares } from './park-filter.ts'
 
 // The metro area, Two Rocks in the north to Singleton in the south, and out to the hills. The
@@ -35,8 +36,9 @@ export function buildQuery(bbox: typeof PERTH_BBOX): string {
   // Parks and nature reserves come out with their full outline for the size filter, and zoos and
   // islands in the sea for the rule that drops what's on them. Unnamed beaches only count on the
   // coast, so river sand at Applecross and Como stays out, and they come with their outline for
-  // the beach size filter and the suburbs and towns to name them after. Everything else just
-  // needs a point.
+  // the beach size filter. The suburbs and towns name the unnamed beaches and go on every place for
+  // its maps links. Cafés, bars and the rest only count with opening hours (ADR-012). Everything
+  // else just needs a point.
   return `[out:json][timeout:180][bbox:${box}];
 (way[leisure=park][name];relation[leisure=park][name];
 way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];
@@ -52,7 +54,10 @@ node[place~"^(suburb|town)$"][name];
 out;
 (node[tourism=viewpoint][name];
 node[natural=beach][name];way[natural=beach][name];relation[natural=beach][name];
-relation[route~"^(hiking|foot|walking)$"][name];);
+relation[route~"^(hiking|foot|walking)$"][name];
+nwr[amenity~"^(cafe|ice_cream|bar|pub)$"][name][opening_hours];
+nwr[shop=ice_cream][name][opening_hours];
+nwr[tourism~"^(museum|gallery)$"][name][opening_hours];);
 out center;`
 }
 
@@ -63,8 +68,17 @@ function kindOf(tags: Record<string, string>): Kind | undefined {
   if (tags.tourism === 'viewpoint') return 'lookout'
   if (tags.natural === 'beach') return 'beach'
   if (['hiking', 'foot', 'walking'].includes(tags.route ?? '')) return 'walk'
+  if (tags.amenity === 'cafe') return 'cafe'
+  if (tags.amenity === 'ice_cream' || tags.shop === 'ice_cream')
+    return 'dessert'
+  if (tags.amenity === 'bar' || tags.amenity === 'pub') return 'bar'
+  if (tags.tourism === 'museum') return 'museum'
+  if (tags.tourism === 'gallery') return 'gallery'
   return undefined
 }
+
+// The kinds that are only worth showing when they're open, so they need opening hours (ADR-012)
+const NEEDS_HOURS: Kind[] = ['cafe', 'dessert', 'bar', 'museum', 'gallery']
 
 const round = (value: number) => Math.round(value * 1e5) / 1e5
 
@@ -135,16 +149,18 @@ const suburbsIn = (elements: OverpassElement[]): Suburb[] =>
       : [],
   )
 
-// "Safety Bay Beach", but Burns Beach and Kwinana Beach are beach names already
-function beachNameNear(position: LatLon, suburbs: Suburb[]) {
+function nearestSuburb(position: LatLon, suburbs: Suburb[]) {
   if (suburbs.length === 0) return undefined
-  const { name } = suburbs.reduce((nearest, suburb) =>
+  return suburbs.reduce((nearest, suburb) =>
     distanceKm(position, suburb) < distanceKm(position, nearest)
       ? suburb
       : nearest,
-  )
-  return /\bBeach$/.test(name) ? name : `${name} Beach`
+  ).name
 }
+
+// "Safety Bay Beach", but Burns Beach and Kwinana Beach are beach names already
+const beachNameNear = (suburb: string) =>
+  /\bBeach$/.test(suburb) ? suburb : `${suburb} Beach`
 
 function toPlace(
   element: OverpassElement,
@@ -154,9 +170,12 @@ function toPlace(
   const kind = kindOf(tags)
   const position = positionOf(element)
   if (!kind || !position || isClosed(tags)) return undefined
+  const needsHours = NEEDS_HOURS.includes(kind)
+  if (needsHours && !tags.opening_hours) return undefined
+  const suburb = nearestSuburb(position, suburbs)
   // The query only asks for unnamed beaches on the coast (ADR-003)
   const unnamed = kind === 'beach' && !tags.name
-  const name = unnamed ? beachNameNear(position, suburbs) : tags.name
+  const name = unnamed && suburb ? beachNameNear(suburb) : tags.name
   if (!name) return undefined
 
   const place: Place = {
@@ -168,6 +187,9 @@ function toPlace(
   }
   if (tags.wikipedia) place.wikipedia = tags.wikipedia
   if (tags.wikidata) place.wikidata = tags.wikidata
+  if (suburb) place.suburb = suburb
+  if (needsHours) place.openingHours = tags.opening_hours
+  if (needsHours && tags.fee) place.fee = tags.fee
   if (tags.leisure === 'park' || tags.leisure === 'nature_reserve' || unnamed) {
     place.outline = outlineOf(element)
   }
@@ -253,6 +275,8 @@ const isInPerth = ({ lat, lon }: Place) =>
 
 const SAME_PLACE_KM = 4
 const TOUCHING_KM = 0.05
+// A café can be mapped as a point and as its building, but chains have branches a kilometre apart
+const SAME_VENUE_KM = 0.1
 
 const isReserve = (place: Place) =>
   place.kind === 'walk' && place.outline !== undefined
@@ -280,7 +304,9 @@ function outlineGapKm(a: Place, b: Place): number {
 const isSamePlace = (a: Place, b: Place) =>
   a.name === b.name &&
   isSameSort(a, b) &&
-  (distanceKm(a, b) <= SAME_PLACE_KM || outlineGapKm(a, b) <= TOUCHING_KM)
+  (NEEDS_HOURS.includes(a.kind)
+    ? distanceKm(a, b) <= SAME_VENUE_KM
+    : distanceKm(a, b) <= SAME_PLACE_KM || outlineGapKm(a, b) <= TOUCHING_KM)
 
 const hectaresOf = (place: Place) =>
   place.outline ? parkHectares(place.outline) : 0
@@ -402,12 +428,28 @@ const isSpareBeach = (place: Place, namedBeaches: Place[]) =>
   (hectaresOf(place) < MIN_BEACH_HECTARES ||
     namedBeaches.some((named) => distanceKm(named, place) <= NAMED_BEACH_KM))
 
+// Free only counts a museum or gallery tagged fee=no, and never a café, ice cream shop or bar
+const CAN_BE_FREE: Kind[] = ['museum', 'gallery']
+
+// Turns the opening_hours tag into the week the app checks against, from today, and drops a place
+// whose hours can't be read or that's shut all week (ADR-012)
+function withHours(place: Place, today: Date): Place | undefined {
+  if (!NEEDS_HOURS.includes(place.kind)) return place
+  const hours = place.openingHours
+    ? weeklyHours(place.openingHours, today)
+    : undefined
+  if (!hours || isNeverOpen(hours)) return undefined
+  const free = CAN_BE_FREE.includes(place.kind) && place.fee === 'no'
+  return free ? { ...place, hours, free } : { ...place, hours }
+}
+
 // What the app gets from the raw pull. Overpass puts a route at the centre of the whole thing,
 // so a long trail that only starts in Perth (the Bibbulmun lands near Albany) is no use as a walk.
 // The size filter and the pins need the outlines, so they run before they're dropped. Names get
 // tidied before doubles get merged, and the merge comes after the size filter so a small double
-// can't knock out a big one.
-export function shippedPlaces(places: Place[]): Place[] {
+// can't knock out a big one. The hours are worked out for the week from today, since that's the
+// week this deploy is live for.
+export function shippedPlaces(places: Place[], today = new Date()): Place[] {
   const namedBeaches = places.filter(
     (place) => place.kind === 'beach' && !place.unnamed,
   )
@@ -424,10 +466,14 @@ export function shippedPlaces(places: Place[]): Place[] {
     )
     .map(tidyName)
     .map(pinInside)
+    .map((place) => withHours(place, today))
+    .filter((place) => place !== undefined)
+  // The unnamed mark stays, so the maps links go by position for a made-up name
   return mergeDoubles(kept).map((place) => {
     const shipped = { ...place }
     delete shipped.outline
-    delete shipped.unnamed
+    delete shipped.openingHours
+    delete shipped.fee
     return shipped
   })
 }

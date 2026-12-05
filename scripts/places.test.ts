@@ -349,7 +349,7 @@ describe('toPlaces', () => {
     expect(places.map((place) => place.name)).toEqual(['Open Beach'])
   })
 
-  it('leaves out anything that is not a park, walk, lookout or beach', () => {
+  it('leaves out a café with no opening hours and anything it does not count', () => {
     const elements: OverpassElement[] = [
       {
         type: 'node',
@@ -358,9 +358,137 @@ describe('toPlaces', () => {
         lon: 0,
         tags: { amenity: 'cafe', name: 'Cafe' },
       },
-      { type: 'node', id: 6, lat: 0, lon: 0, tags: { natural: 'beach' } },
+      {
+        type: 'node',
+        id: 6,
+        lat: 0,
+        lon: 0,
+        tags: { shop: 'bakery', name: 'Bakery', opening_hours: '24/7' },
+      },
+      { type: 'node', id: 7, lat: 0, lon: 0, tags: { natural: 'beach' } },
     ]
     expect(toPlaces(elements)).toEqual([])
+  })
+
+  const suburbNode = (
+    id: number,
+    name: string,
+    lat: number,
+  ): OverpassElement => ({
+    type: 'node',
+    id,
+    lat,
+    lon: 115.8,
+    tags: { place: 'suburb', name },
+  })
+
+  it('turns a café with opening hours into a café with its hours and suburb', () => {
+    const places = toPlaces([
+      suburbNode(30, 'Mount Lawley', -31.93),
+      suburbNode(31, 'Inglewood', -31.9),
+      {
+        type: 'node',
+        id: 32,
+        lat: -31.931,
+        lon: 115.8,
+        tags: {
+          amenity: 'cafe',
+          name: 'Bread & Butter',
+          opening_hours: 'Mo-Fr 07:00-15:00',
+          cuisine: 'coffee_shop',
+        },
+      },
+    ])
+    expect(places).toEqual([
+      {
+        id: 'node/32',
+        kind: 'cafe',
+        name: 'Bread & Butter',
+        lat: -31.931,
+        lon: 115.8,
+        suburb: 'Mount Lawley',
+        openingHours: 'Mo-Fr 07:00-15:00',
+      },
+    ])
+  })
+
+  it('sorts the new kinds out by their tags', () => {
+    const hours = { opening_hours: 'Mo-Su 10:00-17:00' }
+    const kinds = (
+      [
+        { amenity: 'ice_cream' },
+        { shop: 'ice_cream' },
+        { amenity: 'bar' },
+        { amenity: 'pub' },
+        { tourism: 'museum' },
+        { tourism: 'gallery' },
+      ] as Record<string, string>[]
+    ).map(
+      (tags, index) =>
+        toPlaces([
+          {
+            type: 'node',
+            id: index,
+            lat: -31.95,
+            lon: 115.86,
+            tags: { ...tags, ...hours, name: `Place ${index}` },
+          },
+        ])[0].kind,
+    )
+    expect(kinds).toEqual([
+      'dessert',
+      'dessert',
+      'bar',
+      'bar',
+      'museum',
+      'gallery',
+    ])
+  })
+
+  it('keeps the fee tag on a museum but not on a park', () => {
+    const [museum, park] = toPlaces([
+      {
+        type: 'node',
+        id: 40,
+        lat: -31.95,
+        lon: 115.86,
+        tags: {
+          tourism: 'museum',
+          name: 'WA Museum Boola Bardip',
+          opening_hours: 'Mo-Su 09:30-17:00',
+          fee: 'no',
+        },
+      },
+      {
+        type: 'way',
+        id: 41,
+        bounds: {
+          minlat: -31.91,
+          minlon: 115.8,
+          maxlat: -31.9,
+          maxlon: 115.81,
+        },
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: { leisure: 'park', name: 'Paid Park', fee: 'yes' },
+      },
+    ])
+    expect(museum.fee).toBe('no')
+    expect(park.fee).toBeUndefined()
+  })
+
+  it('puts the nearest suburb on every place', () => {
+    const [lookout] = toPlaces([
+      suburbNode(50, 'West Perth', -31.95),
+      suburbNode(51, 'Crawley', -31.98),
+      {
+        type: 'node',
+        id: 52,
+        lat: -31.96,
+        lon: 115.8,
+        tags: { tourism: 'viewpoint', name: 'Kings Park Lookout' },
+      },
+    ])
+    expect(lookout.suburb).toBe('West Perth')
   })
 
   const squareBounds = {
@@ -402,6 +530,7 @@ describe('toPlaces', () => {
         name: 'Rockingham Beach',
         lat: -31.905,
         lon: 115.805,
+        suburb: 'Rockingham',
         outline: [square],
         unnamed: true,
       },
@@ -753,7 +882,7 @@ describe('shippedPlaces', () => {
     expect(shipped.map((beach) => beach.name)).toEqual(['Shoalwater Beach'])
   })
 
-  it('ships an unnamed beach like any other beach', () => {
+  it('ships an unnamed beach with its mark, so its maps links go by position', () => {
     expect(
       shippedPlaces([unnamedBeach('way/75', 'Two Rocks Beach', -31.49)]),
     ).toEqual([
@@ -763,6 +892,7 @@ describe('shippedPlaces', () => {
         name: 'Two Rocks Beach',
         lat: -31.49,
         lon: 115.7,
+        unnamed: true,
       },
     ])
   })
@@ -780,6 +910,102 @@ describe('shippedPlaces', () => {
     expect(shippedPlaces([park])).toEqual([
       place('way/2', 'park', -31.9, 115.8),
     ])
+  })
+})
+
+describe('shippedPlaces with opening hours', () => {
+  const monday = new Date(2026, 11, 7)
+  const venue = (
+    id: string,
+    kind: Kind,
+    openingHours: string | undefined,
+    extra: Partial<Place> = {},
+  ): Place => ({
+    id,
+    kind,
+    name: id,
+    lat: -31.95,
+    lon: 115.86,
+    openingHours,
+    ...extra,
+  })
+
+  it('turns the opening hours into the week from today and leaves the tag behind', () => {
+    const [cafe] = shippedPlaces(
+      [venue('node/1', 'cafe', 'Mo-Fr 07:00-15:00')],
+      monday,
+    )
+    const sevenToThree = [[420, 900]]
+    expect(cafe).toEqual({
+      id: 'node/1',
+      kind: 'cafe',
+      name: 'node/1',
+      lat: -31.95,
+      lon: 115.86,
+      hours: [
+        sevenToThree,
+        sevenToThree,
+        sevenToThree,
+        sevenToThree,
+        sevenToThree,
+        [],
+        [],
+      ],
+    })
+  })
+
+  it('drops a place whose hours cannot be read, are shut all week or are missing', () => {
+    const shipped = shippedPlaces(
+      [
+        venue('node/2', 'cafe', 'ask at the counter'),
+        venue('node/3', 'bar', 'off'),
+        venue('node/4', 'museum', undefined),
+        venue('node/5', 'gallery', 'Sa 10:00-16:00'),
+      ],
+      monday,
+    )
+    expect(shipped.map((place) => place.id)).toEqual(['node/5'])
+  })
+
+  it('marks a museum or gallery tagged fee=no as free, and never a café', () => {
+    const shipped = shippedPlaces(
+      [
+        venue('node/6', 'museum', '24/7', { fee: 'no' }),
+        venue('node/7', 'gallery', '24/7', { fee: 'yes' }),
+        venue('node/8', 'cafe', '24/7', { fee: 'no' }),
+      ],
+      monday,
+    )
+    expect(shipped.map(({ id, free, fee }) => ({ id, free, fee }))).toEqual([
+      { id: 'node/6', free: true, fee: undefined },
+      { id: 'node/7', free: undefined, fee: undefined },
+      { id: 'node/8', free: undefined, fee: undefined },
+    ])
+  })
+
+  it('keeps two branches of a chain a kilometre apart', () => {
+    const shipped = shippedPlaces(
+      [
+        venue('node/9', 'cafe', '24/7', { name: 'Jamaica Blue' }),
+        venue('node/10', 'cafe', '24/7', {
+          name: 'Jamaica Blue',
+          lat: -31.959,
+        }),
+      ],
+      monday,
+    )
+    expect(shipped).toHaveLength(2)
+  })
+
+  it('joins a café mapped as a point and as its building', () => {
+    const shipped = shippedPlaces(
+      [
+        venue('node/11', 'cafe', '24/7', { name: 'Dôme' }),
+        venue('way/12', 'cafe', '24/7', { name: 'Dôme', lat: -31.9503 }),
+      ],
+      monday,
+    )
+    expect(shipped.map((place) => place.id)).toEqual(['node/11'])
   })
 })
 
