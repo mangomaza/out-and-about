@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "fetch-places": "node scripts/fetch-places.ts public/places.json"
+    "fetch-places": "node scripts/fetch-places.ts data/places.json",
+    "build-places": "node scripts/build-places.ts data/places.json public/places.json"
   },
   "dependencies": {
     "react": "^19.3.1",
