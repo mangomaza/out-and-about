@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Kind, Place, Point } from '../src/place.ts'
+import { placesWithHours } from './opening-hours.ts'
 import {
   isInsideRing,
   joinRings,
@@ -932,8 +933,7 @@ describe('shippedPlaces with opening hours', () => {
 
   it('turns the opening hours into the week from today and leaves the tag behind', () => {
     const [cafe] = shippedPlaces(
-      [venue('node/1', 'cafe', 'Mo-Fr 07:00-15:00')],
-      monday,
+      placesWithHours([venue('node/1', 'cafe', 'Mo-Fr 07:00-15:00')], monday),
     )
     const sevenToThree = [[420, 900]]
     expect(cafe).toEqual({
@@ -956,25 +956,29 @@ describe('shippedPlaces with opening hours', () => {
 
   it('drops a place whose hours cannot be read, are shut all week or are missing', () => {
     const shipped = shippedPlaces(
-      [
-        venue('node/2', 'cafe', 'ask at the counter'),
-        venue('node/3', 'bar', 'off'),
-        venue('node/4', 'museum', undefined),
-        venue('node/5', 'gallery', 'Sa 10:00-16:00'),
-      ],
-      monday,
+      placesWithHours(
+        [
+          venue('node/2', 'cafe', 'ask at the counter'),
+          venue('node/3', 'bar', 'off'),
+          venue('node/4', 'museum', undefined),
+          venue('node/5', 'gallery', 'Sa 10:00-16:00'),
+        ],
+        monday,
+      ),
     )
     expect(shipped.map((place) => place.id)).toEqual(['node/5'])
   })
 
   it('marks a museum or gallery tagged fee=no as free, and never a café', () => {
     const shipped = shippedPlaces(
-      [
-        venue('node/6', 'museum', '24/7', { fee: 'no' }),
-        venue('node/7', 'gallery', '24/7', { fee: 'yes' }),
-        venue('node/8', 'cafe', '24/7', { fee: 'no' }),
-      ],
-      monday,
+      placesWithHours(
+        [
+          venue('node/6', 'museum', '24/7', { fee: 'no' }),
+          venue('node/7', 'gallery', '24/7', { fee: 'yes' }),
+          venue('node/8', 'cafe', '24/7', { fee: 'no' }),
+        ],
+        monday,
+      ),
     )
     expect(shipped.map(({ id, free, fee }) => ({ id, free, fee }))).toEqual([
       { id: 'node/6', free: true, fee: undefined },
@@ -985,25 +989,29 @@ describe('shippedPlaces with opening hours', () => {
 
   it('keeps two branches of a chain a kilometre apart', () => {
     const shipped = shippedPlaces(
-      [
-        venue('node/9', 'cafe', '24/7', { name: 'Jamaica Blue' }),
-        venue('node/10', 'cafe', '24/7', {
-          name: 'Jamaica Blue',
-          lat: -31.959,
-        }),
-      ],
-      monday,
+      placesWithHours(
+        [
+          venue('node/9', 'cafe', '24/7', { name: 'Jamaica Blue' }),
+          venue('node/10', 'cafe', '24/7', {
+            name: 'Jamaica Blue',
+            lat: -31.959,
+          }),
+        ],
+        monday,
+      ),
     )
     expect(shipped).toHaveLength(2)
   })
 
   it('joins a café mapped as a point and as its building', () => {
     const shipped = shippedPlaces(
-      [
-        venue('node/11', 'cafe', '24/7', { name: 'Dôme' }),
-        venue('way/12', 'cafe', '24/7', { name: 'Dôme', lat: -31.9503 }),
-      ],
-      monday,
+      placesWithHours(
+        [
+          venue('node/11', 'cafe', '24/7', { name: 'Dôme' }),
+          venue('way/12', 'cafe', '24/7', { name: 'Dôme', lat: -31.9503 }),
+        ],
+        monday,
+      ),
     )
     expect(shipped.map((place) => place.id)).toEqual(['node/11'])
   })

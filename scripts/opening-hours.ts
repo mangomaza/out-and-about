@@ -1,5 +1,7 @@
 import opening_hours from 'opening_hours'
 import type { WeeklyHours } from '../src/hours.ts'
+import type { Kind, Place } from '../src/place.ts'
+import { NEEDS_HOURS } from './places.ts'
 
 // opening_hours.js needs a country and state for PH rules, and it knows WA's public holidays
 const PERTH = {
@@ -87,3 +89,24 @@ export function weeklyHours(
 
 export const isNeverOpen = (hours: WeeklyHours) =>
   hours.every((openings) => openings.length === 0)
+
+// Free only counts a museum or gallery tagged fee=no, and never a café, ice cream shop or bar
+const CAN_BE_FREE: Kind[] = ['museum', 'gallery']
+
+// Turns the opening_hours tag into the week the app checks against, from today, and drops a place
+// whose hours can't be read or that's shut all week (ADR-012)
+function withHours(place: Place, today: Date): Place | undefined {
+  if (!NEEDS_HOURS.includes(place.kind)) return place
+  const hours = place.openingHours
+    ? weeklyHours(place.openingHours, today)
+    : undefined
+  if (!hours || isNeverOpen(hours)) return undefined
+  const free = CAN_BE_FREE.includes(place.kind) && place.fee === 'no'
+  return free ? { ...place, hours, free } : { ...place, hours }
+}
+
+// The deploy runs this before the trim. It lives here, not in places.ts, because the pull job
+// imports places.ts and never installs npm packages, so it can't load opening_hours.js.
+export function placesWithHours(places: Place[], today: Date): Place[] {
+  return places.flatMap((place) => withHours(place, today) ?? [])
+}

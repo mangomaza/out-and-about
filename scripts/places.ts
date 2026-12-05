@@ -1,6 +1,5 @@
 import { distanceKm, type LatLon } from '../src/distance.ts'
 import type { Kind, Place, Point } from '../src/place.ts'
-import { isNeverOpen, weeklyHours } from './opening-hours.ts'
 import { isGoodPark, parkHectares } from './park-filter.ts'
 
 // The metro area, Two Rocks in the north to Singleton in the south, and out to the hills. The
@@ -78,7 +77,13 @@ function kindOf(tags: Record<string, string>): Kind | undefined {
 }
 
 // The kinds that are only worth showing when they're open, so they need opening hours (ADR-012)
-const NEEDS_HOURS: Kind[] = ['cafe', 'dessert', 'bar', 'museum', 'gallery']
+export const NEEDS_HOURS: Kind[] = [
+  'cafe',
+  'dessert',
+  'bar',
+  'museum',
+  'gallery',
+]
 
 const round = (value: number) => Math.round(value * 1e5) / 1e5
 
@@ -428,28 +433,13 @@ const isSpareBeach = (place: Place, namedBeaches: Place[]) =>
   (hectaresOf(place) < MIN_BEACH_HECTARES ||
     namedBeaches.some((named) => distanceKm(named, place) <= NAMED_BEACH_KM))
 
-// Free only counts a museum or gallery tagged fee=no, and never a café, ice cream shop or bar
-const CAN_BE_FREE: Kind[] = ['museum', 'gallery']
-
-// Turns the opening_hours tag into the week the app checks against, from today, and drops a place
-// whose hours can't be read or that's shut all week (ADR-012)
-function withHours(place: Place, today: Date): Place | undefined {
-  if (!NEEDS_HOURS.includes(place.kind)) return place
-  const hours = place.openingHours
-    ? weeklyHours(place.openingHours, today)
-    : undefined
-  if (!hours || isNeverOpen(hours)) return undefined
-  const free = CAN_BE_FREE.includes(place.kind) && place.fee === 'no'
-  return free ? { ...place, hours, free } : { ...place, hours }
-}
-
 // What the app gets from the raw pull. Overpass puts a route at the centre of the whole thing,
 // so a long trail that only starts in Perth (the Bibbulmun lands near Albany) is no use as a walk.
 // The size filter and the pins need the outlines, so they run before they're dropped. Names get
 // tidied before doubles get merged, and the merge comes after the size filter so a small double
-// can't knock out a big one. The hours are worked out for the week from today, since that's the
-// week this deploy is live for.
-export function shippedPlaces(places: Place[], today = new Date()): Place[] {
+// can't knock out a big one. The hours get worked out before this, by placesWithHours in
+// opening-hours.ts, which keeps opening_hours.js out of anything the pull job runs.
+export function shippedPlaces(places: Place[]): Place[] {
   const namedBeaches = places.filter(
     (place) => place.kind === 'beach' && !place.unnamed,
   )
@@ -466,8 +456,6 @@ export function shippedPlaces(places: Place[], today = new Date()): Place[] {
     )
     .map(tidyName)
     .map(pinInside)
-    .map((place) => withHours(place, today))
-    .filter((place) => place !== undefined)
   // The unnamed mark stays, so the maps links go by position for a made-up name
   return mergeDoubles(kept).map((place) => {
     const shipped = { ...place }
