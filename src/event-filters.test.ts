@@ -1,0 +1,188 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Event } from './event.ts'
+import {
+  isFree,
+  isInRange,
+  isOnNowOrLaterToday,
+  isOnThisWeekend,
+  thisWeekend,
+} from './event-filters.ts'
+
+const kingsPark = { lat: -31.96, lon: 115.83 }
+
+function event(overrides: Partial<Event> = {}): Event {
+  return {
+    id: 'test:1',
+    kind: 'event',
+    name: 'Brass on the Grass',
+    start: '2026-12-09T19:30:00+08:00',
+    end: '2026-12-09T21:00:00+08:00',
+    allDay: false,
+    venue: 'Victoria Gardens',
+    lat: kingsPark.lat,
+    lon: kingsPark.lon,
+    price: 'unknown',
+    source: 'test',
+    credit: 'Test data',
+    ...overrides,
+  }
+}
+
+const allDay = (first: string, dayAfterLast: string) =>
+  event({
+    allDay: true,
+    start: `${first}T00:00:00+08:00`,
+    end: `${dayAfterLast}T00:00:00+08:00`,
+  })
+
+// 6 Dec 2026 is a Sunday, so the 9th is a Wednesday and the 12th and 13th are the weekend
+const wednesday6pm = new Date('2026-12-09T18:00:00+08:00')
+
+describe('isOnNowOrLaterToday', () => {
+  it("counts one that's already started and still going", () => {
+    const going = event({
+      start: '2026-12-09T17:00:00+08:00',
+      end: '2026-12-09T21:00:00+08:00',
+    })
+    expect(isOnNowOrLaterToday(going, wednesday6pm)).toBe(true)
+  })
+
+  it('counts one starting later tonight', () => {
+    expect(isOnNowOrLaterToday(event(), wednesday6pm)).toBe(true)
+  })
+
+  it('leaves out one that finished earlier today', () => {
+    const finished = event({
+      start: '2026-12-09T10:00:00+08:00',
+      end: '2026-12-09T17:00:00+08:00',
+    })
+    expect(isOnNowOrLaterToday(finished, wednesday6pm)).toBe(false)
+  })
+
+  it('leaves out one that starts tomorrow morning', () => {
+    const tomorrow = event({
+      start: '2026-12-10T09:00:00+08:00',
+      end: '2026-12-10T11:00:00+08:00',
+    })
+    expect(isOnNowOrLaterToday(tomorrow, wednesday6pm)).toBe(false)
+  })
+
+  it('counts a day-only event all the way to midnight', () => {
+    const lateNight = new Date('2026-12-09T23:30:00+08:00')
+    expect(
+      isOnNowOrLaterToday(allDay('2026-12-09', '2026-12-10'), lateNight),
+    ).toBe(true)
+  })
+
+  it("goes by Perth's day when UTC is still on yesterday", () => {
+    // 7 am Wednesday in Perth is 11 pm Tuesday in UTC
+    const earlyMorning = new Date('2026-12-08T23:00:00Z')
+    const lunchtime = event({
+      start: '2026-12-09T12:00:00+08:00',
+      end: '2026-12-09T14:00:00+08:00',
+    })
+    expect(isOnNowOrLaterToday(lunchtime, earlyMorning)).toBe(true)
+  })
+})
+
+describe('thisWeekend', () => {
+  it('is the coming Saturday and Sunday on a weekday', () => {
+    const { start, end } = thisWeekend(wednesday6pm)
+    expect(start.toISOString()).toBe('2026-12-11T16:00:00.000Z')
+    expect(end.toISOString()).toBe('2026-12-13T16:00:00.000Z')
+  })
+
+  it("is the weekend you're in on a Sunday", () => {
+    const { start } = thisWeekend(new Date('2026-12-13T15:00:00+08:00'))
+    expect(start.toISOString()).toBe('2026-12-11T16:00:00.000Z')
+  })
+})
+
+describe('isOnThisWeekend', () => {
+  it('counts Saturday and Sunday from a Wednesday', () => {
+    expect(
+      isOnThisWeekend(allDay('2026-12-12', '2026-12-13'), wednesday6pm),
+    ).toBe(true)
+    expect(
+      isOnThisWeekend(allDay('2026-12-13', '2026-12-14'), wednesday6pm),
+    ).toBe(true)
+  })
+
+  it('leaves out Friday night and Monday', () => {
+    const fridayNight = event({
+      start: '2026-12-11T19:00:00+08:00',
+      end: '2026-12-11T23:00:00+08:00',
+    })
+    expect(isOnThisWeekend(fridayNight, wednesday6pm)).toBe(false)
+    expect(
+      isOnThisWeekend(allDay('2026-12-14', '2026-12-15'), wednesday6pm),
+    ).toBe(false)
+  })
+
+  it('counts something that runs from Friday into Saturday', () => {
+    expect(
+      isOnThisWeekend(allDay('2026-12-11', '2026-12-13'), wednesday6pm),
+    ).toBe(true)
+  })
+
+  it("drops Saturday's events once it's Sunday", () => {
+    const sunday = new Date('2026-12-13T10:00:00+08:00')
+    expect(isOnThisWeekend(allDay('2026-12-12', '2026-12-13'), sunday)).toBe(
+      false,
+    )
+    expect(isOnThisWeekend(allDay('2026-12-13', '2026-12-14'), sunday)).toBe(
+      true,
+    )
+  })
+
+  it("leaves out next weekend when it's Saturday", () => {
+    const saturday = new Date('2026-12-12T09:00:00+08:00')
+    expect(isOnThisWeekend(allDay('2026-12-19', '2026-12-20'), saturday)).toBe(
+      false,
+    )
+  })
+})
+
+describe('on a phone set to another timezone', () => {
+  beforeEach(() => {
+    vi.stubEnv('TZ', 'America/Los_Angeles')
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('still goes by Perth time', () => {
+    expect(isOnNowOrLaterToday(event(), wednesday6pm)).toBe(true)
+    expect(
+      isOnThisWeekend(allDay('2026-12-12', '2026-12-13'), wednesday6pm),
+    ).toBe(true)
+  })
+})
+
+describe('isInRange', () => {
+  // About 1.1 km per 0.01 degrees of latitude
+  const away = (km: number) =>
+    event({ lat: kingsPark.lat - km / 111.2, lon: kingsPark.lon })
+
+  it('takes events within 2 km on Walk', () => {
+    expect(isInRange(away(1.5), kingsPark, 'walk')).toBe(true)
+    expect(isInRange(away(5), kingsPark, 'walk')).toBe(false)
+  })
+
+  it('takes events within 15 km on Drive', () => {
+    expect(isInRange(away(5), kingsPark, 'drive')).toBe(true)
+    expect(isInRange(away(20), kingsPark, 'drive')).toBe(false)
+  })
+})
+
+describe('isFree', () => {
+  it('only counts events the source says are free', () => {
+    expect(isFree(event({ price: 'free' }))).toBe(true)
+    expect(isFree(event({ price: 'paid', priceFrom: 25 }))).toBe(false)
+  })
+
+  it("leaves out events where the price isn't known", () => {
+    expect(isFree(event({ price: 'unknown' }))).toBe(false)
+  })
+})

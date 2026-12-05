@@ -3,7 +3,7 @@ import type { Kind, Place } from './place.ts'
 
 export type Mode = 'walk' | 'drive'
 
-const RANGE_KM: Record<Mode, number> = { walk: 2, drive: 15 }
+export const RANGE_KM: Record<Mode, number> = { walk: 2, drive: 15 }
 const MIN_PICKS = 3
 const MAX_OF_A_KIND = 2
 
