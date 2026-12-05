@@ -1,4 +1,4 @@
-import { distanceKm } from '../src/distance.ts'
+import { distanceKm, type LatLon } from '../src/distance.ts'
 import type { Kind, Place, Point } from '../src/place.ts'
 import { isGoodPark } from './park-filter.ts'
 
@@ -8,11 +8,6 @@ export const PERTH_BBOX = {
   west: 115.7,
   north: -31.6,
   east: 116.2,
-}
-
-interface LatLon {
-  lat: number
-  lon: number
 }
 
 interface OverpassMember {
@@ -112,7 +107,7 @@ function outlineOf(element: OverpassElement): Point[][] {
 const isClosed = (tags: Record<string, string>) =>
   tags.access === 'private' || tags.access === 'no'
 
-export function toPlace(element: OverpassElement): Place | undefined {
+function toPlace(element: OverpassElement): Place | undefined {
   const tags = element.tags ?? {}
   const kind = kindOf(tags)
   const position = positionOf(element)
