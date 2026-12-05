@@ -23,6 +23,25 @@ export function isStale(fixedAt: number, now: number): boolean {
   return now - fixedAt > STALE_AFTER_MS
 }
 
+const FIX_OPTIONS: PositionOptions = { maximumAge: 60_000, timeout: 15_000 }
+
+// Some browsers have no location at all, and without this Try again would sit on "Finding where you are" for good
+export function requestFix(
+  geolocation: Pick<Geolocation, 'getCurrentPosition'> | undefined,
+  onFound: (here: LatLon) => void,
+  onFailed: (denied: boolean) => void,
+): void {
+  if (!geolocation) {
+    onFailed(false)
+    return
+  }
+  geolocation.getCurrentPosition(
+    ({ coords }) => onFound({ lat: coords.latitude, lon: coords.longitude }),
+    (error) => onFailed(error.code === error.PERMISSION_DENIED),
+    FIX_OPTIONS,
+  )
+}
+
 export type Located =
   | { status: 'locating' }
   | { status: 'denied' }

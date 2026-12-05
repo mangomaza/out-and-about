@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   afterLocateError,
   afterLocateSuccess,
   isStale,
   positionFromQuery,
+  requestFix,
 } from './location.ts'
 
 describe('positionFromQuery', () => {
@@ -79,5 +80,38 @@ describe('afterLocateSuccess', () => {
       status: 'found',
       here,
     })
+  })
+})
+
+describe('requestFix', () => {
+  it('fails straight away when the browser has no location at all', () => {
+    const onFailed = vi.fn()
+    requestFix(undefined, vi.fn(), onFailed)
+    expect(onFailed).toHaveBeenCalledWith(false)
+  })
+
+  it('passes on a fix as a position', () => {
+    const onFound = vi.fn()
+    const geolocation = {
+      getCurrentPosition: (found: PositionCallback) =>
+        found({
+          coords: { latitude: -31.95, longitude: 115.86 },
+        } as GeolocationPosition),
+    }
+    requestFix(geolocation, onFound, vi.fn())
+    expect(onFound).toHaveBeenCalledWith({ lat: -31.95, lon: 115.86 })
+  })
+
+  it('says whether a failure was the location being turned off', () => {
+    const onFailed = vi.fn()
+    const deny = (code: number) => ({
+      getCurrentPosition: (
+        _found: PositionCallback,
+        failed?: PositionErrorCallback | null,
+      ) => failed?.({ code, PERMISSION_DENIED: 1 } as GeolocationPositionError),
+    })
+    requestFix(deny(1), vi.fn(), onFailed)
+    requestFix(deny(3), vi.fn(), onFailed)
+    expect(onFailed.mock.calls).toEqual([[true], [false]])
   })
 })
