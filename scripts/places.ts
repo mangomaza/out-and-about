@@ -2,11 +2,13 @@ import { distanceKm, type LatLon } from '../src/distance.ts'
 import type { Kind, Place, Point } from '../src/place.ts'
 import { isGoodPark, parkHectares } from './park-filter.ts'
 
-// Joondalup in the north to Rockingham in the south, and out to the hills
+// The metro area, Two Rocks in the north to Singleton in the south, and out to the hills. The
+// west edge sits between the coast at Two Rocks (115.561) and the east end of Rottnest (115.559),
+// and the south edge between Singleton and Madora Bay, which is Mandurah.
 export const PERTH_BBOX = {
-  south: -32.4,
-  west: 115.7,
-  north: -31.6,
+  south: -32.46,
+  west: 115.56,
+  north: -31.45,
   east: 116.2,
 }
 

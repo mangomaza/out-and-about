@@ -271,12 +271,18 @@ describe('shippedPlaces', () => {
     expect(shippedPlaces([bibbulmun, kingsPark])).toEqual([kingsPark])
   })
 
+  it('keeps walks from Two Rocks down to Singleton', () => {
+    const yanchep = place('relation/2', 'walk', -31.54, 115.66)
+    const singleton = place('relation/3', 'walk', -32.45, 115.76)
+    expect(shippedPlaces([yanchep, singleton])).toEqual([yanchep, singleton])
+  })
+
   it('keeps other kinds that sit just past the edge', () => {
-    const quinnsRocksPark = {
-      ...place('way/1', 'park', -31.648, 115.6999),
+    const madoraBayPark = {
+      ...place('way/1', 'park', -32.4605, 115.755),
       wikidata: 'Q1',
     }
-    expect(shippedPlaces([quinnsRocksPark])).toEqual([quinnsRocksPark])
+    expect(shippedPlaces([madoraBayPark])).toEqual([madoraBayPark])
   })
 
   it('drops a small park with no Wikipedia or Wikidata link', () => {
