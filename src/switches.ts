@@ -1,0 +1,57 @@
+import {
+  describeClosing,
+  describeWeekend,
+  isOpenThisWeekend,
+  minutesLeftOpen,
+  perthWeekMinute,
+} from './hours.ts'
+import { GROUP_OF, type Place } from './place.ts'
+
+export type When = 'now' | 'weekend'
+
+export interface Switches {
+  when: When
+  freeOnly: boolean
+}
+
+// Long enough to get there and order something, so a café that shuts in ten minutes stays off the
+// screen. A weekend opening needs the same time left once it's the weekend.
+export const OPEN_FOR_AT_LEAST = 30
+
+// Outdoor places are free. A museum or gallery is when it's tagged fee=no, and the trim never
+// marks a café, ice cream shop or bar as free.
+export const isFree = (place: Place) =>
+  GROUP_OF[place.kind] === 'outdoors' || place.free === true
+
+// A place with no hours is an outdoor one, which is always there
+function isOn(place: Place, when: When, at: number): boolean {
+  if (!place.hours) return true
+  return when === 'now'
+    ? minutesLeftOpen(place.hours, at) >= OPEN_FOR_AT_LEAST
+    : isOpenThisWeekend(place.hours, at, OPEN_FOR_AT_LEAST)
+}
+
+export function placesFor(
+  places: Place[],
+  { when, freeOnly }: Switches,
+  now: Date,
+): Place[] {
+  const at = perthWeekMinute(now)
+  return places.filter(
+    (place) => isOn(place, when, at) && (!freeOnly || isFree(place)),
+  )
+}
+
+// "open till 10 pm" for Now and "Sat 8 am to 4 pm" for This weekend, or nothing for a place
+// without hours
+export function describeOpening(
+  place: Place,
+  when: When,
+  now: Date,
+): string | undefined {
+  if (!place.hours) return undefined
+  const at = perthWeekMinute(now)
+  return when === 'now'
+    ? describeClosing(place.hours, at)
+    : describeWeekend(place.hours, at, OPEN_FOR_AT_LEAST)
+}
