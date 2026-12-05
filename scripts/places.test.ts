@@ -179,6 +179,76 @@ describe('toPlaces', () => {
     expect(places).toEqual([])
   })
 
+  it('drops everything on an island out in the sea, the island too', () => {
+    const places = toPlaces([
+      {
+        type: 'way',
+        id: 6,
+        bounds: {
+          minlat: -31.91,
+          minlon: 115.8,
+          maxlat: -31.9,
+          maxlon: 115.81,
+        },
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: {
+          leisure: 'nature_reserve',
+          natural: 'coastline',
+          place: 'islet',
+          name: 'Carnac Island',
+          wikidata: 'Q3289994',
+        },
+      },
+      {
+        type: 'node',
+        id: 7,
+        lat: -31.905,
+        lon: 115.805,
+        tags: { tourism: 'viewpoint', name: 'Lookout' },
+      },
+    ])
+    expect(places).toEqual([])
+  })
+
+  it('drops a place on an island that comes in as a multipolygon', () => {
+    const toLatLon = (points: Point[]) =>
+      points.map(([lat, lon]) => ({ lat, lon }))
+    const places = toPlaces([
+      {
+        type: 'relation',
+        id: 21701685,
+        members: [{ type: 'way', role: 'outer', geometry: toLatLon(square) }],
+        tags: { place: 'island', name: 'Garden Island' },
+      },
+      {
+        type: 'node',
+        id: 8,
+        lat: -31.905,
+        lon: 115.805,
+        tags: { natural: 'beach', name: 'Sulphur Bay' },
+      },
+    ])
+    expect(places).toEqual([])
+  })
+
+  it('keeps a park on a river island', () => {
+    const [kuljak] = toPlaces([
+      {
+        type: 'way',
+        id: 9,
+        bounds: {
+          minlat: -31.91,
+          minlon: 115.8,
+          maxlat: -31.9,
+          maxlon: 115.81,
+        },
+        geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        tags: { leisure: 'park', place: 'islet', name: 'Kuljak Island' },
+      },
+    ])
+    expect(kuljak).toMatchObject({ kind: 'park', name: 'Kuljak Island' })
+  })
+
   it('drops a place tagged as not open to the public', () => {
     const places = toPlaces([
       {

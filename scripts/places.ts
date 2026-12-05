@@ -32,12 +32,16 @@ export interface OverpassElement {
 
 export function buildQuery(bbox: typeof PERTH_BBOX): string {
   const box = `${bbox.south},${bbox.west},${bbox.north},${bbox.east}`
-  // Parks and nature reserves come out with their full outline for the size filter, and zoos
-  // for the zoo rule. Everything else just needs a point.
+  // Parks and nature reserves come out with their full outline for the size filter, and zoos and
+  // islands in the sea for the rule that drops what's on them. Everything else just needs a point.
   return `[out:json][timeout:180][bbox:${box}];
 (way[leisure=park][name];relation[leisure=park][name];
 way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];
 way[tourism=zoo];relation[tourism=zoo];);
+out geom;
+way[natural=coastline]->.coast;
+(way[place~"^(island|islet)$"](around.coast:10);
+relation[place~"^(island|islet)$"](around.coast:10););
 out geom;
 (node[tourism=viewpoint][name];
 node[natural=beach][name];way[natural=beach][name];relation[natural=beach][name];
@@ -144,19 +148,27 @@ export function isInsideRing([lat, lon]: Point, ring: Point[]): boolean {
   return inside
 }
 
+// The query only asks for islands that touch the coastline. Carnac Island also comes in as a
+// nature reserve, with its own edge tagged as coastline, but a river island like Kuljak Island
+// comes in as a park and has no coastline, so it isn't one.
+const isSeaIsland = (tags: Record<string, string>) =>
+  /^(island|islet)$/.test(tags.place ?? '') &&
+  (tags.natural === 'coastline' || kindOf(tags) === undefined)
+
 // Perth Zoo tags its enclosures as viewpoints and has a nature reserve inside it, and a zoo
-// costs money and shuts at night, so nothing inside one counts
+// costs money and shuts at night. Penguin Island and Carnac Island need a boat and Garden Island
+// is a naval base. So nothing inside a zoo or on an island out in the sea counts.
 export function toPlaces(elements: OverpassElement[]): Place[] {
-  const zoos = elements
-    .filter((element) => element.tags?.tourism === 'zoo')
+  const offLimits = elements
+    .filter(({ tags = {} }) => tags.tourism === 'zoo' || isSeaIsland(tags))
     .flatMap(outlineOf)
-  const isInZoo = ({ lat, lon }: Place) =>
-    zoos.some((ring) => isInsideRing([lat, lon], ring))
+  const isOffLimits = ({ lat, lon }: Place) =>
+    offLimits.some((ring) => isInsideRing([lat, lon], ring))
 
   return elements
     .map(toPlace)
     .filter((place) => place !== undefined)
-    .filter((place) => !isInZoo(place))
+    .filter((place) => !isOffLimits(place))
     .sort((a, b) => a.id.localeCompare(b.id))
 }
 
