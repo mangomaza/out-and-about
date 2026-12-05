@@ -1,0 +1,99 @@
+# Design
+
+This is how Out and About works under the hood. The why behind each choice is in [the ADRs](adrs), and what's being built when is in [PLAN.md](../PLAN.md).
+
+## What it's for
+
+It answers "what can we do near here tonight?" on my phone. You open it, it finds where you are, and it shows 3 or 4 good places close by, a mix of parks, lookouts, walking trails and beaches, with a shuffle if none of them grab you. Tapping one opens it in Google Maps. Slice 1 is weekday evenings, so it's all free places and nothing has dates or prices.
+
+The thing it must never turn into is another map you scroll around, which is what most apps for this already are. It shouldn't need an account, cost money per use, or send my location anywhere. Slice 1 is done when I've used it for a real outing, by 31 Jan 2027.
+
+## How the data gets to the phone
+
+There's no server (ADR-001). A weekly GitHub Action pulls every named park, nature reserve, lookout, beach and walk route between Joondalup and Rockingham from OpenStreetMap's Overpass API and commits it to the `data` branch as `places.json` (ADR-002). On each deploy, `scripts/build-places.ts` trims that file down to what the app needs (ADR-005). Then `vite build` runs and the site goes to GitHub Pages. On the 2 Dec pull, before the P3 changes below, the app got 988 places in about 23 KB gzipped.
+
+Which places count is ADR-003. Parks are `leisure=park`, and nature reserves (`leisure=nature_reserve`) come in as walks, since they're where people go for a bushwalk (Bold Park, say) and the 42 walk routes on their own leave Walk mode thin. Parks and reserves both keep their outlines in the pull, and both have to pass the size filter, so they need to be over 2 ha or have a Wikipedia or Wikidata link. Lookouts are `tourism=viewpoint`, except the ones inside a zoo. Perth Zoo tags 18 of its enclosures as viewpoints ("Tiger enclosure", "Red Panda"), and a zoo costs money and shuts at night. The pull also fetches zoo outlines (`tourism=zoo`), and the viewpoints inside one get dropped when the pull's turned into places, so they never reach the data branch. Beaches are `natural=beach`, and walk routes are named route relations tagged `hiking`, `foot` or `walking`.
+
+The trim drops the walks Overpass places outside Perth, then runs the size filter. After that it merges doubles, since OpenStreetMap often has the same place twice (Sorrento Beach three times, Bannister Creek four times). If two places share a kind and a name and sit within 500 m of each other, the first one by id stays and the other goes. Last of all it strips the outlines.
+
+```
+weekly Action   Overpass -> scripts/fetch-places.ts -> places.json on the data branch
+deploy          places.json -> scripts/build-places.ts -> public/places.json -> vite build -> Pages
+phone           places.json + your location -> pickPlaces -> 3 to 5 picks
+```
+
+The app fetches `places.json` when it opens instead of bundling it into the code. The file only exists in the deploy, since `public/places.json` is gitignored and CI's build has no data, so importing it would break CI. Keeping it separate also means a data change doesn't change the code bundle.
+
+## The logic
+
+Everything with a rule in it is a pure function with Vitest tests next to it.
+
+`distanceKm` in `src/distance.ts` is straight-line distance with haversine. `src/ranking.ts` turns the places in range into shuffle rounds, and a round never shows something an earlier round already showed (ADR-008). It keeps what's within 2 km for Walk or 15 km for Drive and lines each kind up closest first. Each round takes the next one off every kind's line. If that's fewer than 3, it tops up from the fronts of those same lines, closest first, with at most 2 of a kind. The rounds stop once every line's empty, and Shuffle goes back to the first round after the last. So with only parks in range you get parks 1 and 2, then 3 and 4, then 5 and 6. Picking the closest overall would give five parks most nights, which is why it goes by kind.
+
+`roundsOf(places, here, mode)` gives every round, and `pickPlaces(places, here, mode, round)` gives round n, wrapping past the end. The P2 specs all still hold under this rule. The new ones pin down that a round never repeats an earlier pick and that the rounds stop when the lines run out. Before this, the top-up took the closest place overall, so with only parks in range the first Shuffle showed the same two parks. That happened at 299 of 340 points across Perth that had picks, in a check on the 2 Dec pull.
+
+The time on each pick is a rough guess from the straight-line distance (ADR-006). It's the distance times 1.3 for the way roads and paths wind, at 5 km/h walking or 40 km/h driving, rounded to the minute with a minimum of 1. Real travel times need a routing API, and that either costs money or leans on someone's demo server.
+
+## The screen
+
+It's one screen and there's no router. From top to bottom it has the name, a Walk/Drive switch, the picks and a Shuffle button, with the OpenStreetMap credit at the bottom, which the data licence requires.
+
+```
+┌─────────────────────────────┐
+│ Out and About               │
+│ [ Walk ]  Drive             │
+│                             │
+│ Kings Park                  │
+│ Park · 1.4 km · ~22 min walk │
+│                 Apple Maps  │
+│ Point Walter                │
+│ Beach · 1.9 km · ~30 min walk│
+│                 Apple Maps  │
+│ ...                         │
+│        [ Shuffle ]          │
+│ Map data © OpenStreetMap    │
+└─────────────────────────────┘
+```
+
+Each pick shows its name, then its kind, the distance and the rough time. Kinds read as Park, Lookout, Beach and Walking trail, so a walking trail doesn't get mixed up with the Walk mode. Distances under 10 km get one decimal place (0.6 km, 4.2 km) and anything further is a whole number (12 km). Tapping the pick opens Google Maps at the place's position, which means the app if it's installed and Google's site if it isn't. A smaller Apple Maps link sits on each pick as the fallback, with the place's name as the pin's label. Google comes first because it's what I use for directions (ADR-007). A website can't tell which apps a phone has, so it's two links instead of an automatic fallback. From a home screen web app, iOS might open the Google link in its own browser sheet instead of the Google Maps app. If my phone does that, Apple Maps becomes the main tap and Google turns into the small link, since Apple's links always open the app. The pick and the Apple Maps link are separate links side by side, because a link can't sit inside another one. Both carry the place's position, never mine.
+
+Shuffle moves to the next round. Switching between Walk and Drive goes back to round 0, and so does a new location. The mode is remembered on the phone in `localStorage` under `out-and-about:mode`, so the app opens on whichever I used last. It's Walk the very first time, or if the stored value isn't `walk` or `drive`.
+
+## Location
+
+The app asks for my location as soon as it opens, through the browser's geolocation (`getCurrentPosition`, accepting a fix up to a minute old, with a 15 second timeout). The whole point is a quick answer, so there's no button to tap first. iOS keeps home screen web apps in memory, so when the app comes back to the front and the last fix is more than 10 minutes old, it asks again. A shorter gap doesn't, so going off to Maps and coming back doesn't reshuffle the picks.
+
+My position stays in the page. Nothing records it or sends it anywhere.
+
+## What it says when there are no picks
+
+| Situation                                  | What it shows                                                                                         |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Places loading or finding where you are    | Finding where you are...                                                                              |
+| Location turned off or denied              | How to turn it on (Settings, then Privacy & Security, then Location Services), and a Try again button |
+| No fix in time, or the phone can't get one | Couldn't find where you are, and Try again                                                            |
+| `places.json` didn't load                  | Couldn't load the places, and Try again                                                               |
+| Nothing within 2 km on Walk                | Nothing within 2 km, try Drive                                                                        |
+| Nothing within 15 km on Drive              | Nothing within 15 km, and that it only covers Perth for now                                           |
+
+Shuffle only shows when there's more than one round, so it's hidden when there are no picks and when everything in range already fits on one screen.
+
+## Installing it
+
+It installs from Safari's Add to Home Screen. `public/manifest.webmanifest` gives the name, "Out & About" as the short name so it fits under the icon, `standalone` display, the site's colours and 192 and 512 px icons. `index.html` links the manifest and a 180 px `apple-touch-icon`. The icons are the favicon's green circle with the cream dot, on a solid square, since iOS turns transparent corners black. There's no service worker and no offline mode. I'll be out with mobile data when I use it, and a service worker is one more thing that can serve a stale app.
+
+## Showing it somewhere else
+
+Adding `?at=-31.95,115.86` to the address uses that position instead of asking the phone. It's there so I can check the screen from my laptop and demo it in an interview that isn't in Perth. A malformed value gets ignored, and the app falls back to asking for my real location.
+
+## Testing
+
+The rules get Vitest tests: the distance, the size filter, the zoo check, merging doubles, the ranking, the time and distance labels, the two maps links, reading the stored mode and reading `?at=`. The mode's storage gets passed in, so the test doesn't need a browser. The React component has no tests of its own, since that would mean jsdom and Testing Library for one screen that's mostly glue. It gets checked by hand at phone size in the browser, and then on my phone.
+
+## How it gets built
+
+It goes in as three PRs. The first is the ranking change with its specs and ADR-008. The second is the data rules (nature reserves, the zoo, doubles), with ADR-003 and ADR-005 updated, then one fresh Overpass pull to check the numbers, and a manual run of the deploy after merging so the `data` branch gets the new query. The third is the screen, the install bits, ADR-006, ADR-007, `docs/interview-notes.md` and the README. The Google Maps check happens on my phone once the third one's deployed.
+
+## Left for later
+
+Weekend events and a budget are slice 2, and they're what brings in a small backend, since the event feeds need API keys that can't live on the phone. A suburb search for when location's denied stays out unless the message turns out not to be enough.
