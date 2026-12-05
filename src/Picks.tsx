@@ -8,6 +8,7 @@ import {
 } from './pick-details.ts'
 import type { Place } from './place.ts'
 import { roundsOf, type Mode } from './ranking.ts'
+import Scene from './Scene.tsx'
 
 const NOTHING_IN_RANGE: Record<Mode, string> = {
   walk: 'Nothing within 2 km. Try Drive.',
@@ -37,19 +38,19 @@ function Picks({ places, here, mode }: PicksProps) {
       {/* Safari drops the list role once list-style is none */}
       <ul className="picks" role="list">
         {rounds[round % rounds.length].map((place) => {
-          const detail = `${kindLabel(place.kind)} · ${describePick(
-            distanceKm(here, place),
-            mode,
-          )}`
+          const label = kindLabel(place.kind)
+          const detail = describePick(distanceKm(here, place), mode)
           return (
-            <li key={place.id} className="pick">
+            <li key={place.id} className="pick" data-kind={place.kind}>
               <a
                 className="pick-main"
                 href={googleMapsUrl(place)}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={`${place.name}, ${detail}, in Google Maps`}
+                aria-label={`${place.name}, ${label}, ${detail}, in Google Maps`}
               >
+                <Scene kind={place.kind} />
+                <span className="pick-kind">{label}</span>
                 <span className="pick-name">{place.name}</span>
                 <span className="pick-detail">{detail}</span>
               </a>

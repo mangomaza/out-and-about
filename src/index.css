@@ -1,14 +1,61 @@
+/* The field guide look. Every value here is a token from DESIGN.md, and the rules below only use the
+   names. */
+
+/* Self-hosted, so it works offline and nothing asks Google for it (OFL, see fonts/OFL.txt) */
+@font-face {
+  font-family: 'Young Serif';
+  src: url('./fonts/young-serif-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --paper: #f6f4ee;
   --card: #fffdf8;
+  --card-pressed: #f0ece2;
   --ink: #1f2a24;
   --muted: #5b665f;
-  --green: #2f6b4f;
   --line: #e2ddd0;
+  --primary: #2f6b4f;
+  --primary-pressed: #25573f;
+
+  --kind-park: #3b6a2c;
+  --kind-walk: #875812;
+  --kind-lookout: #ad4420;
+  --kind-beach: #1d5d84;
+  --kind-food: #8a4b2a;
+  --kind-culture: #6b4a8a;
+  --kind-event: #2f6b4f;
+
+  --font-serif: 'Young Serif', Georgia, serif;
+  --font-sans: system-ui, -apple-system, sans-serif;
+  --text-name: 400 28px/1.15 var(--font-serif);
+  --text-pick: 400 20px/1.25 var(--font-serif);
+  --text-body: 400 17px/1.5 var(--font-sans);
+  --text-ui: 600 17px/1 var(--font-sans);
+  --text-small: 500 15px/1.4 var(--font-sans);
+  --text-label: 700 13px/1.2 var(--font-sans);
+  --text-foot: 400 13px/1.5 var(--font-sans);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --gutter: 20px;
+  --page: 32rem;
+  --tap: 44px;
+
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-pill: 999px;
+  --shadow-float: 0 6px 20px rgb(0 0 0 / 0.2);
 
   color-scheme: light dark;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  font: var(--text-body);
   color: var(--ink);
   background: var(--paper);
   -webkit-text-size-adjust: 100%;
@@ -19,10 +66,21 @@
   :root {
     --paper: #131915;
     --card: #1b231e;
+    /* Lighter rather than darker, the way iOS lists show a press after dark */
+    --card-pressed: #26302a;
     --ink: #e7ebe4;
     --muted: #a6b0a9;
-    --green: #86c9a5;
     --line: #2c3730;
+    --primary: #86c9a5;
+    --primary-pressed: #6fb38e;
+
+    --kind-park: #a3cf88;
+    --kind-walk: #dfb15c;
+    --kind-lookout: #f0946c;
+    --kind-beach: #80bfe4;
+    --kind-food: #e3a27f;
+    --kind-culture: #c3a6e3;
+    --kind-event: #86c9a5;
   }
 }
 
@@ -31,96 +89,190 @@ body {
 }
 
 main {
-  max-width: 32rem;
+  max-width: var(--page);
   margin: 0 auto;
-  padding: max(1.5rem, env(safe-area-inset-top))
-    max(1.25rem, env(safe-area-inset-right))
-    calc(48px + 2.5rem + env(safe-area-inset-bottom))
-    max(1.25rem, env(safe-area-inset-left));
+  padding: max(var(--space-5), env(safe-area-inset-top))
+    max(var(--gutter), env(safe-area-inset-right))
+    calc(var(--tap) + var(--space-7) + env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
 }
 
 h1 {
-  margin: 0 0 1rem;
-  font-size: 1.6rem;
-  letter-spacing: -0.01em;
+  margin: 0 0 var(--space-3);
+  font: var(--text-name);
 }
 
 a {
-  color: var(--green);
+  color: var(--primary);
+  -webkit-tap-highlight-color: transparent;
 }
 
 button {
-  font: inherit;
+  font: var(--text-ui);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .modes {
   display: inline-flex;
-  border: 1.5px solid var(--green);
-  border-radius: 999px;
-  overflow: hidden;
+  gap: 2px;
+  padding: 2px;
+  border: 1.5px solid var(--primary);
+  border-radius: var(--radius-pill);
 }
 
 .modes button {
-  min-height: 44px;
-  padding: 0 1.5rem;
+  min-height: var(--tap);
+  padding: 0 var(--space-5);
   border: none;
+  border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--green);
-  font-weight: 600;
+  color: var(--primary);
+}
+
+.modes button:active {
+  background: var(--card-pressed);
 }
 
 .modes button[aria-pressed='true'] {
-  background: var(--green);
+  background: var(--primary);
   color: var(--paper);
 }
 
+.modes button[aria-pressed='true']:active {
+  background: var(--primary-pressed);
+}
+
 .picks {
-  margin: 1.5rem 0 1rem;
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 0;
   padding: 0;
   list-style: none;
 }
 
+/* The card's link holds the picture, label, name and detail, and Apple Maps sits on the detail's row.
+   Both share the card's columns through subgrid, so a long detail wraps before it reaches Apple Maps.
+   A photo credit can go in a row of its own below, outside the link. */
 .pick {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 0.75rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: repeat(4, auto);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--card);
 }
 
+.pick[data-kind='park'] {
+  --kind: var(--kind-park);
+}
+.pick[data-kind='walk'] {
+  --kind: var(--kind-walk);
+}
+.pick[data-kind='lookout'] {
+  --kind: var(--kind-lookout);
+}
+.pick[data-kind='beach'] {
+  --kind: var(--kind-beach);
+}
+.pick[data-kind='cafe'],
+.pick[data-kind='dessert'],
+.pick[data-kind='bar'] {
+  --kind: var(--kind-food);
+}
+.pick[data-kind='museum'],
+.pick[data-kind='gallery'] {
+  --kind: var(--kind-culture);
+}
+.pick[data-kind='event'] {
+  --kind: var(--kind-event);
+}
+
 .pick-main {
-  display: flex;
-  flex-direction: column;
-  padding: 0.9rem 1rem 0.2rem;
+  grid-column: 1 / -1;
+  grid-row: 1 / span 4;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  border-radius: calc(var(--radius-m) - 1px);
   color: inherit;
   text-decoration: none;
 }
 
+.pick-main:active {
+  background: var(--card-pressed);
+}
+
+.pick-main:active .pick-picture {
+  filter: brightness(0.92);
+}
+
+.pick-main > * {
+  grid-column: 1 / -1;
+  padding: 0 var(--space-4);
+}
+
+/* A drawn scene for now, and the place's photo once it has one. Both fill the same strip. */
+.pick-picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  padding: 0;
+  object-fit: cover;
+  border-radius: calc(var(--radius-m) - 1px) calc(var(--radius-m) - 1px) 0 0;
+}
+
+.pick-kind {
+  padding-top: var(--space-3);
+  font: var(--text-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--kind);
+}
+
 .pick-name {
-  font-size: 1.15rem;
-  font-weight: 600;
+  padding-top: var(--space-1);
+  font: var(--text-pick);
 }
 
 .pick-detail {
+  grid-column: 1;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-4);
   color: var(--muted);
 }
 
+/* Pulled up so its 44 px tap area centres on the detail's first line, which is 17 px at 1.5 under
+   4 px of padding */
 .pick-apple {
-  align-self: flex-end;
-  min-height: 44px;
-  padding: 0 1rem;
+  grid-column: 2;
+  grid-row: 4;
+  align-self: start;
   display: flex;
   align-items: center;
-  font-size: 0.9rem;
+  min-height: var(--tap);
+  margin: calc((17px * 1.5 + var(--space-1) * 2 - var(--tap)) / 2)
+    var(--space-2) 0 0;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-s);
+  font: var(--text-small);
+  color: var(--muted);
+  text-underline-offset: 3px;
+}
+
+.pick-apple:active {
+  color: var(--ink);
 }
 
 .shuffle,
 .retry {
   min-height: 48px;
-  border-radius: 12px;
-  font-weight: 600;
+  border-radius: var(--radius-m);
 }
 
 /* Fixed to the bottom, since the number of picks changes between rounds and a Shuffle button
@@ -128,30 +280,75 @@ button {
 .shuffle {
   position: fixed;
   left: 50%;
-  bottom: max(1rem, env(safe-area-inset-bottom));
+  bottom: max(var(--space-4), env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  width: min(32rem, calc(100% - 2.5rem));
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+  width: min(var(--page), calc(100% - 2 * var(--gutter)));
+  box-shadow: var(--shadow-float);
   border: none;
-  background: var(--green);
+  background: var(--primary);
   color: var(--paper);
-  font-size: 1.05rem;
+}
+
+.shuffle:active {
+  background: var(--primary-pressed);
 }
 
 .retry {
-  padding: 0 1.5rem;
-  border: 1.5px solid var(--green);
+  padding: 0 var(--space-5);
+  border: 1.5px solid var(--primary);
   background: transparent;
-  color: var(--green);
+  color: var(--primary);
+}
+
+.retry:active {
+  background: var(--card-pressed);
 }
 
 .status {
-  margin: 2rem 0;
+  margin: var(--space-7) 0;
+  text-align: center;
   color: var(--muted);
 }
 
+.loading::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0 auto var(--space-3);
+  border: 2.5px solid var(--line);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading::before {
+    animation: none;
+  }
+}
+
+.problem {
+  margin: var(--space-6) 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--card);
+}
+
+.problem p {
+  margin: 0 0 var(--space-4);
+}
+
 footer {
-  margin-top: 3rem;
-  font-size: 0.85rem;
+  margin-top: var(--space-6);
+  text-align: center;
+  font: var(--text-foot);
   color: var(--muted);
 }
