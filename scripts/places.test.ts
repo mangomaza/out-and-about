@@ -158,8 +158,17 @@ describe('shippedPlaces', () => {
   })
 
   it('keeps other kinds that sit just past the edge', () => {
-    const quinnsRocksPark = place('way/1', 'park', -31.648, 115.6999)
+    const quinnsRocksPark = {
+      ...place('way/1', 'park', -31.648, 115.6999),
+      wikidata: 'Q1',
+    }
     expect(shippedPlaces([quinnsRocksPark])).toEqual([quinnsRocksPark])
+  })
+
+  it('drops a small park with no Wikipedia or Wikidata link', () => {
+    const reserve = place('way/3', 'park', -31.9, 115.8)
+    const beach = place('way/4', 'beach', -31.9, 115.75)
+    expect(shippedPlaces([reserve, beach])).toEqual([beach])
   })
 
   it('leaves the park outlines behind', () => {

@@ -1,4 +1,5 @@
 import type { Kind, Place, Point } from '../src/place.ts'
+import { isGoodPark } from './park-filter.ts'
 
 // Joondalup in the north to Rockingham in the south, and out to the hills
 export const PERTH_BBOX = {
@@ -135,9 +136,11 @@ const isInPerth = ({ lat, lon }: Place) =>
 
 // What the app gets from the raw pull. Overpass puts a route at the centre of the whole thing,
 // so a long trail that only starts in Perth (the Bibbulmun lands near Albany) is no use as a walk.
+// The park filter needs the outlines, so it runs before they're dropped.
 export function shippedPlaces(places: Place[]): Place[] {
   return places
     .filter((place) => place.kind !== 'walk' || isInPerth(place))
+    .filter((place) => place.kind !== 'park' || isGoodPark(place))
     .map((place) => {
       const shipped = { ...place }
       delete shipped.outline
