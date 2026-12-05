@@ -1,3 +1,4 @@
+import { distanceKm } from '../src/distance.ts'
 import type { Kind, Place, Point } from '../src/place.ts'
 import { isGoodPark } from './park-filter.ts'
 
@@ -163,22 +164,41 @@ const isInPerth = ({ lat, lon }: Place) =>
   lon >= PERTH_BBOX.west &&
   lon <= PERTH_BBOX.east
 
+const DOUBLES_KM = 0.5
+
+// OpenStreetMap often has the same place twice (Sorrento Beach three times), so a later place
+// goes if a kept one has its kind and name and sits within 500 m
+export function mergeDoubles(places: Place[]): Place[] {
+  const kept: Place[] = []
+  for (const place of places) {
+    const isDouble = kept.some(
+      (other) =>
+        other.kind === place.kind &&
+        other.name === place.name &&
+        distanceKm(other, place) <= DOUBLES_KM,
+    )
+    if (!isDouble) kept.push(place)
+  }
+  return kept
+}
+
 // Parks always get it, and so do nature reserves, which come in as walks with an outline
 const needsSizeCheck = (place: Place) =>
   place.kind === 'park' || place.outline !== undefined
 
 // What the app gets from the raw pull. Overpass puts a route at the centre of the whole thing,
 // so a long trail that only starts in Perth (the Bibbulmun lands near Albany) is no use as a walk.
-// The size filter needs the outlines, so it runs before they're dropped.
+// The size filter needs the outlines, so it runs before they're dropped, and doubles get
+// merged after it so a small double can't knock out a big one.
 export function shippedPlaces(places: Place[]): Place[] {
-  return places
+  const kept = places
     .filter((place) => place.kind !== 'walk' || isInPerth(place))
     .filter((place) => !needsSizeCheck(place) || isGoodPark(place))
-    .map((place) => {
-      const shipped = { ...place }
-      delete shipped.outline
-      return shipped
-    })
+  return mergeDoubles(kept).map((place) => {
+    const shipped = { ...place }
+    delete shipped.outline
+    return shipped
+  })
 }
 
 // One place per line, so each week's commit on the data branch shows what changed

@@ -3,6 +3,7 @@ import type { Kind, Place, Point } from '../src/place.ts'
 import {
   isInsideRing,
   joinRings,
+  mergeDoubles,
   shippedPlaces,
   toJsonLines,
   toPlaces,
@@ -239,11 +240,48 @@ describe('shippedPlaces', () => {
     expect(shippedPlaces([reserve])).toEqual([])
   })
 
+  it('merges two same-name beaches in the same spot', () => {
+    const first = place('way/6', 'beach', -31.82, 115.75)
+    const second = place('way/7', 'beach', -31.82, 115.75)
+    expect(
+      shippedPlaces([
+        { ...first, name: 'Sorrento Beach' },
+        { ...second, name: 'Sorrento Beach' },
+      ]),
+    ).toEqual([{ ...first, name: 'Sorrento Beach' }])
+  })
+
   it('leaves the park outlines behind', () => {
     const park = { ...place('way/2', 'park', -31.9, 115.8), outline: [square] }
     expect(shippedPlaces([park])).toEqual([
       place('way/2', 'park', -31.9, 115.8),
     ])
+  })
+})
+
+describe('mergeDoubles', () => {
+  const beach = (id: string, lat: number): Place => ({
+    id,
+    kind: 'beach',
+    name: 'Sorrento Beach',
+    lat,
+    lon: 115.75,
+  })
+
+  it('keeps the first of two same-name beaches 300 m apart', () => {
+    const first = beach('way/1', -31.82)
+    expect(mergeDoubles([first, beach('way/2', -31.8227)])).toEqual([first])
+  })
+
+  it('keeps same-name places that are about a kilometre apart', () => {
+    const places = [beach('way/1', -31.82), beach('way/2', -31.829)]
+    expect(mergeDoubles(places)).toEqual(places)
+  })
+
+  it('keeps a park and a lookout that share a name and a spot', () => {
+    const park = { ...beach('way/1', -31.82), kind: 'park' as const }
+    const lookout = { ...beach('node/2', -31.82), kind: 'lookout' as const }
+    expect(mergeDoubles([park, lookout])).toEqual([park, lookout])
   })
 })
 

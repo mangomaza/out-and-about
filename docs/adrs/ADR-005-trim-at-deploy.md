@@ -12,7 +12,7 @@ The first pull also had three walks that aren't Perth walks at all. Overpass put
 
 ## Decision
 
-The data branch keeps the raw pull, and `scripts/build-places.ts` trims it in the deploy, just before `vite build`. It drops walks whose position falls outside the Perth box, it'll drop the parks that fail the park filter once that's written, and it strips the outlines. The deploy copies the data branch's file to `data/places.json` and the trimmed one goes to `public/places.json`. Locally it's the same two files, with `npm run fetch-places` and then `npm run build-places`.
+The data branch keeps the raw pull, and `scripts/build-places.ts` trims it in the deploy, just before `vite build`. It drops walks whose position falls outside the Perth box, then the parks and nature reserves that fail the size filter (ADR-003). Then it merges doubles, since OpenStreetMap often has the same place twice (Sorrento Beach three times, Bannister Creek four times), so a place goes if an earlier one by id has the same kind and name within 500 m. Last of all it strips the outlines. The deploy copies the data branch's file to `data/places.json` and the trimmed one goes to `public/places.json`. Locally it's the same two files, with `npm run fetch-places` and then `npm run build-places`.
 
 ## Consequences
 
