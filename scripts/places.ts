@@ -222,9 +222,11 @@ export function mergeDoubles(places: Place[]): Place[] {
 }
 
 // DBCA's imports name some reserves after their land records ("Unnamed WA51385"), private
-// covenants or stretches of water, and none of those are somewhere to go
+// covenants or stretches of water, and none of those are somewhere to go. 5(1)(h) reserves are
+// land the Conservation Commission holds for other uses, like a winery's farm.
 const LAND_RECORD_NAMES = [
   /^Unnamed /,
+  /5\(1\)\(h\) Reserve$/,
   /^Crown Reserve:/,
   /Conservation Covenant$/,
   /Management Area$/,
@@ -232,6 +234,13 @@ const LAND_RECORD_NAMES = [
   /Fish Habitat Protection Area$/,
 ]
 const LAND_ACT_PURPOSE = / \d\(\d\)\([a-z]\) Reserve$/
+
+// Someone's mapped the WA Museum's balconies as viewpoints, and a view from a floor of a building
+// isn't an outing
+const BUILDING_FLOOR = /\b(\d+(st|nd|rd|th)|ground) (level|floor)\b/i
+
+const isBuildingFloor = (place: Place) =>
+  place.kind === 'lookout' && BUILDING_FLOOR.test(place.name)
 
 const isLandRecord = (place: Place) =>
   isReserve(place) && LAND_RECORD_NAMES.some((name) => name.test(place.name))
@@ -270,7 +279,7 @@ export function shippedPlaces(places: Place[]): Place[] {
   const kept = places
     .filter((place) => place.kind !== 'walk' || isInPerth(place))
     .filter((place) => !needsSizeCheck(place) || isGoodPark(place))
-    .filter((place) => !isLandRecord(place))
+    .filter((place) => !isLandRecord(place) && !isBuildingFloor(place))
     .map(tidyName)
     .map(pinInside)
   return mergeDoubles(kept).map((place) => {

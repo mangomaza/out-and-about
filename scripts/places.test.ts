@@ -320,6 +320,7 @@ describe('shippedPlaces', () => {
       'Marmion Marine Park',
       'Swan Estuary - Milyu Marine Reserve',
       'Cottesloe Reef Fish Habitat Protection Area',
+      'Mandoon Farm 5(1)(h) Reserve',
     ].map((name, index) => reserveNamed(`way/${20 + index}`, name))
     const shipped = shippedPlaces([
       ...records,
@@ -328,6 +329,21 @@ describe('shippedPlaces', () => {
     expect(shipped.map((place) => place.name)).toEqual([
       'John Forrest National Park',
     ])
+  })
+
+  it('drops a lookout that is a floor of a building', () => {
+    const shipped = shippedPlaces([
+      place('node/40', 'lookout', -31.95, 115.86),
+      {
+        ...place('node/41', 'lookout', -31.95, 115.86),
+        name: 'Monkey - 1st level balcony',
+      },
+      {
+        ...place('node/42', 'lookout', -31.95, 115.86),
+        name: 'Ground Floor Viewing Deck',
+      },
+    ])
+    expect(shipped.map((lookout) => lookout.id)).toEqual(['node/40'])
   })
 
   it('takes the land act purpose off the end of a reserve name', () => {
