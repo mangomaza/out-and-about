@@ -145,6 +145,24 @@ describe('describeOpening', () => {
   it('says nothing for an outdoor place', () => {
     expect(describeOpening(park, 'now', mondayMorning)).toBeUndefined()
   })
+
+  it('says when a shut café opens next', () => {
+    expect(describeOpening(cafe, 'now', perth('2026-12-07T19:00'))).toBe(
+      'shut now, opens Tue 7 am',
+    )
+  })
+
+  it("says a café that's shut all weekend is shut this weekend", () => {
+    expect(describeOpening(cafe, 'weekend', mondayMorning)).toBe(
+      'shut this weekend',
+    )
+  })
+
+  it('says next weekend from a Sunday night', () => {
+    expect(describeOpening(cafe, 'weekend', perth('2026-12-13T19:00'))).toBe(
+      'shut next weekend',
+    )
+  })
 })
 
 describe('placesFor after dark', () => {

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { Event } from './event.ts'
 import type { Place } from './place.ts'
 import {
+  describeSaved,
   loadSaved,
+  savedPicks,
   storeSaved,
+  timedBy,
   toggleSaved,
   withoutEnded,
   type Saved,
@@ -123,5 +126,58 @@ describe('withoutEnded', () => {
     expect(withoutEnded([{ id: comedy.id, ends: 'soon' }], new Date())).toEqual(
       [],
     )
+  })
+})
+
+describe('savedPicks', () => {
+  const here = { lat: -31.95, lon: 115.86 }
+  // Straight north of here, since 0.009 degrees of latitude is about 1 km
+  const place = (id: string, km: number): Place => ({
+    ...kingsPark,
+    id,
+    lat: here.lat + km * 0.009,
+    lon: here.lon,
+  })
+  const nearCafe = place('node/1', 0.4)
+  const farBeach = place('way/2', 30)
+  const unsaved = place('way/3', 0.1)
+  const nearEvent = { ...comedy, lat: here.lat + 0.009, lon: here.lon }
+
+  it('lists the saved places and events closest first', () => {
+    const ids = new Set([farBeach.id, nearEvent.id, nearCafe.id])
+    expect(
+      savedPicks(ids, [farBeach, unsaved, nearCafe], [nearEvent], here),
+    ).toEqual([nearCafe, nearEvent, farBeach])
+  })
+
+  it('keeps one that is out of range, since it is your list', () => {
+    expect(savedPicks(new Set([farBeach.id]), [farBeach], [], here)).toEqual([
+      farBeach,
+    ])
+  })
+
+  it("leaves out a saved pick that's no longer in the data", () => {
+    expect(savedPicks(new Set(['way/gone']), [nearCafe], [], here)).toEqual([])
+  })
+})
+
+describe('timedBy', () => {
+  it('times a saved place by the chosen mode inside walking range', () => {
+    expect(timedBy(1.5, 'walk')).toBe('walk')
+    expect(timedBy(1.5, 'drive')).toBe('drive')
+  })
+
+  it('times one past walking range by car', () => {
+    expect(timedBy(30, 'walk')).toBe('drive')
+  })
+})
+
+describe('describeSaved', () => {
+  it('says how many are saved', () => {
+    expect(describeSaved(3)).toBe('3 saved.')
+  })
+
+  it('says when nothing is', () => {
+    expect(describeSaved(0)).toBe('Nothing saved yet.')
   })
 })

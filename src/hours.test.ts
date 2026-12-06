@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   describeClosing,
+  describeShut,
   describeWeekend,
   isOpenThisWeekend,
   minutesLeftOpen,
@@ -115,6 +116,39 @@ describe('describeClosing', () => {
 
   it('says nothing when it is shut', () => {
     expect(describeClosing(weekdayCafe, at('Sat', '10:00'))).toBeUndefined()
+  })
+})
+
+describe('describeShut', () => {
+  it('says when it opens later the same day', () => {
+    expect(describeShut(weekdayCafe, at('Mon', '06:00'))).toBe(
+      'shut now, opens 7 am',
+    )
+  })
+
+  it('gives the day when it next opens on another one', () => {
+    expect(describeShut(weekdayCafe, at('Mon', '16:00'))).toBe(
+      'shut now, opens Tue 7 am',
+    )
+  })
+
+  it('goes round the end of the week to Monday morning', () => {
+    expect(describeShut(weekdayCafe, at('Sat', '10:00'))).toBe(
+      'shut now, opens Mon 7 am',
+    )
+    expect(describeShut(weekdayCafe, at('Sun', '23:30'))).toBe(
+      'shut now, opens Mon 7 am',
+    )
+  })
+
+  it('waits most of a week for a place that only opens on Fridays', () => {
+    expect(describeShut(fridayBar, at('Sat', '03:00'))).toBe(
+      'shut now, opens Fri 5 pm',
+    )
+  })
+
+  it("just says shut when it doesn't open all week", () => {
+    expect(describeShut(week({}), at('Wed', '12:00'))).toBe('shut now')
   })
 })
 

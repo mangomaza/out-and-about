@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import type { Event } from './event.ts'
 import { weekendName } from './event-filters.ts'
 import Picks from './Picks.tsx'
+import SavedPicks from './SavedPicks.tsx'
 import type { Place, Suburb } from './place.ts'
 import type { Mode } from './ranking.ts'
 import { loadFreeOnly, loadMode, saveFreeOnly, saveMode } from './remembered.ts'
@@ -190,6 +191,22 @@ function Body({
 
   const { here } = location
   const { mode, when, freeOnly, show } = choices
+  // The saved list starts over when the app catches up with the time, so an ended event goes
+  if (show === 'saved') {
+    return (
+      <SavedPicks
+        key={`${mode}:${when}:${here.lat},${here.lon}:${now.getTime()}`}
+        places={places.places}
+        events={events}
+        here={here}
+        choices={choices}
+        now={now}
+        forecast={forecast}
+        savedIds={savedIds}
+        toggleSaved={toggleSaved}
+      />
+    )
+  }
   return (
     <Picks
       key={`${mode}:${when}:${freeOnly}:${show}:${here.lat},${here.lon}`}

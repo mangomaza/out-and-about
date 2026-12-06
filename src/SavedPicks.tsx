@@ -1,0 +1,83 @@
+import { useEffect, useMemo, useState } from 'react'
+import { announce } from './announce.ts'
+import { distanceKm, type LatLon } from './distance.ts'
+import type { Event } from './event.ts'
+import PickCard from './PickCard.tsx'
+import type { Place } from './place.ts'
+import { describeSaved, savedPicks, timedBy } from './saved.ts'
+import { sunTimes } from './sun.ts'
+import { conditionsFor } from './switches.ts'
+import type { Forecast } from './weather.ts'
+import type { Choices } from './widen.ts'
+
+interface SavedPicksProps {
+  places: Place[]
+  events: Event[]
+  here: LatLon
+  choices: Choices
+  now: Date
+  forecast?: Forecast
+  savedIds: ReadonlySet<string>
+  toggleSaved: (pick: Place | Event) => void
+}
+
+// Every saved pick in one list, with no rounds and no Shuffle. The cards say whether each one's
+// open for Now or This weekend, and when an event's on. App gives this a key, so it starts fresh
+// each time it opens, and until then a card stays put when its heart's turned off, so a slip of the
+// thumb can be undone (ADR-021).
+function SavedPicks({
+  places,
+  events,
+  here,
+  choices,
+  now,
+  forecast,
+  savedIds,
+  toggleSaved,
+}: SavedPicksProps) {
+  const [shownIds] = useState(savedIds)
+  const shown = useMemo(
+    () => savedPicks(shownIds, places, events, here),
+    [shownIds, places, events, here],
+  )
+  // A saved beach gets the sunset time too, the same as in the rounds (ADR-017)
+  const sun = useMemo(() => sunTimes(now, here), [now, here])
+  const sunset =
+    conditionsFor(choices.when, now, sun, forecast) === 'sunset'
+      ? sun.sunset
+      : undefined
+  const summary = describeSaved(shown.length)
+  useEffect(() => announce(summary), [summary])
+
+  if (shown.length === 0) {
+    return (
+      <div className="nothing">
+        <p>Nothing saved yet. Tap the heart on a card to keep it here.</p>
+      </div>
+    )
+  }
+
+  return (
+    // Safari drops the list role once list-style is none
+    <ul className="picks" role="list">
+      {shown.map((pick) => {
+        const km = distanceKm(here, pick)
+        return (
+          <PickCard
+            key={pick.id}
+            pick={pick}
+            km={km}
+            mode={timedBy(km, choices.mode)}
+            when={choices.when}
+            now={now}
+            sunset={sunset}
+            isSaved={savedIds.has(pick.id)}
+            toggleSaved={() => toggleSaved(pick)}
+          />
+        )
+      })}
+    </ul>
+  )
+}
+
+export default SavedPicks

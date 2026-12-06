@@ -45,6 +45,10 @@ describe('inGroup', () => {
     expect(inGroup(everything, 'events')).toEqual([event])
     expect(inGroup(everything, 'outdoors')).toEqual([park])
   })
+
+  it('has no rounds for Saved, which lists the saved picks instead', () => {
+    expect(inGroup(everything, 'saved')).toEqual([])
+  })
 })
 
 describe('the rounds with a group chosen', () => {

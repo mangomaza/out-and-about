@@ -1,5 +1,7 @@
+import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import type { Place } from './place.ts'
+import { RANGE_KM, type Mode } from './ranking.ts'
 
 const SAVED_KEY = 'out-and-about:saved'
 
@@ -57,3 +59,27 @@ export function withoutEnded(saved: Saved[], now: Date): Saved[] {
     ({ ends }) => ends === undefined || Date.parse(ends) > now.getTime(),
   )
 }
+
+// The Saved view is every saved pick that's still in the data, closest first, however far away it
+// is and whether or not it's free, since it's your list
+export function savedPicks(
+  ids: ReadonlySet<string>,
+  places: Place[],
+  events: Event[],
+  here: LatLon,
+): (Place | Event)[] {
+  return [...places, ...events]
+    .filter(({ id }) => ids.has(id))
+    .map((pick) => ({ pick, km: distanceKm(here, pick) }))
+    .sort((a, b) => a.km - b.km)
+    .map(({ pick }) => pick)
+}
+
+// A saved place can be across town, and "~470 min walk" isn't much use, so past walking range the
+// rough time is by car
+export const timedBy = (km: number, mode: Mode): Mode =>
+  km > RANGE_KM.walk ? 'drive' : mode
+
+// What VoiceOver hears on switching to the Saved view
+export const describeSaved = (count: number) =>
+  count === 0 ? 'Nothing saved yet.' : `${count} saved.`

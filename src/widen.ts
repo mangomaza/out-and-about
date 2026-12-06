@@ -1,5 +1,4 @@
 import { weekendName } from './event-filters.ts'
-import type { Group } from './place.ts'
 import { RANGE_KM, type Mode } from './ranking.ts'
 import type { Show } from './show.ts'
 import type { Switches } from './switches.ts'
@@ -38,11 +37,12 @@ export function wideningsFor(
   })
 }
 
-const LOOKED_FOR: Record<Group, string> = {
+const LOOKED_FOR: Record<Exclude<Show, 'all'>, string> = {
   outdoors: 'outdoor places',
   'food and drink': 'food or drink',
   culture: 'museums or galleries',
   events: 'events',
+  saved: 'saved picks',
 }
 
 // "Nothing free within 2 km right now.", or "No free events within 2 km right now." with a group
