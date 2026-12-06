@@ -9,16 +9,19 @@ import {
   type EventSource,
   withoutDuplicates,
 } from './events.ts'
+import { fremantle } from './fremantle.ts'
 import { visitPerth } from './visit-perth.ts'
 
 // Eventfinda needs its login, which only the deploy has, so CI and a laptop just skip it
 function sourcesToFetch(): EventSource[] {
   const credentials = credentialsFrom(process.env)
-  if (credentials) return [cityOfPerth, visitPerth(), eventfinda(credentials)]
+  if (credentials) {
+    return [cityOfPerth, visitPerth(), fremantle(), eventfinda(credentials)]
+  }
   console.log(
     "Skipping Eventfinda, since EVENTFINDA_USERNAME and EVENTFINDA_PASSWORD aren't both set",
   )
-  return [cityOfPerth, visitPerth()]
+  return [cityOfPerth, visitPerth(), fremantle()]
 }
 
 // Runs in every deploy and writes straight into the site, never onto a branch (ADR-014)

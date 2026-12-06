@@ -45,9 +45,11 @@ const whensAt = (now: Date): PillOption<When>[] => [
 ]
 
 // Eventfinda's terms want this link on any page showing their events (ADR-014), so it's there
-// whenever events.json has one, and Visit Perth gets the same thanks when it's in (ADR-018)
+// whenever events.json has one, and Visit Perth and the City of Fremantle get the same thanks
+// when they're in (ADR-018, ADR-025)
 const EVENTFINDA = 'eventfinda'
 const VISIT_PERTH = 'visit-perth'
+const FREMANTLE = 'fremantle'
 
 interface PillOption<T extends string> {
   value: T
@@ -273,6 +275,7 @@ interface CreditsProps {
 function Credits({ events, hasWeather }: CreditsProps) {
   const hasEventfinda = events?.some(({ source }) => source === EVENTFINDA)
   const hasVisitPerth = events?.some(({ source }) => source === VISIT_PERTH)
+  const hasFremantle = events?.some(({ source }) => source === FREMANTLE)
   return (
     <footer>
       <p>
@@ -316,14 +319,26 @@ function Credits({ events, hasWeather }: CreditsProps) {
         (CC BY 4.0)
         {hasVisitPerth && (
           <>
-            {' '}
-            and{' '}
+            {hasFremantle ? ', ' : ' and '}
             <a
               href="https://www.visitperth.com/"
               target="_blank"
               rel="noreferrer"
             >
               Visit Perth
+            </a>
+          </>
+        )}
+        {hasFremantle && (
+          <>
+            {' '}
+            and the{' '}
+            <a
+              href="https://www.fremantle.wa.gov.au/arts-and-culture/whats-on/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              City of Fremantle
             </a>
           </>
         )}
