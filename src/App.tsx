@@ -381,10 +381,10 @@ function App() {
   const [link] = useState(() => readLink(window.location.search))
   const [shared, setShared] = useState(link.shared)
   const location = useLocation(link.demo, !shared)
-  const places = usePlaces()
-  const events = useEvents()
-  const weather = useWeather()
   const now = useNow()
+  const places = usePlaces(now)
+  const events = useEvents(now)
+  const weather = useWeather(now)
   const { saved, toggle: toggleSaved } = useSaved(now, events)
   const savedIds = useMemo(() => new Set(saved.map(({ id }) => id)), [saved])
 

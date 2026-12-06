@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Event } from './event.ts'
+import { keepingLastGood } from './fetch-again.ts'
 
 // events.json is built in every deploy (ADR-014), so like places.json it's fetched, not bundled
 async function fetchEvents(): Promise<Event[]> {
@@ -15,20 +16,22 @@ async function fetchEvents(): Promise<Event[]> {
 }
 
 // Undefined while it loads, so the picks wait for it rather than reshuffle when it lands. Events are
-// extra, so when they fail to load the screen goes on with places only and says nothing.
-export function useEvents(): Event[] | undefined {
+// extra, so when they fail to load the screen goes on with places only and says nothing. It's
+// fetched again each time now catches up, keeping the events it has if that fails.
+export function useEvents(now: Date): Event[] | undefined {
   const [events, setEvents] = useState<Event[]>()
+  const [load] = useState(() => keepingLastGood(fetchEvents))
 
   useEffect(() => {
     let isCurrent = true
-    fetchEvents().then(
+    load().then(
       (loaded) => isCurrent && setEvents(loaded),
       () => isCurrent && setEvents([]),
     )
     return () => {
       isCurrent = false
     }
-  }, [])
+  }, [load, now])
 
   return events
 }
