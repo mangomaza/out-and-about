@@ -40,6 +40,17 @@ describe('describeWhereAndWhen', () => {
     ).toBe('Northbridge · This weekend')
   })
 
+  it('says Tonight for Tonight', () => {
+    expect(
+      describeWhereAndWhen(
+        [russellSquare],
+        forrestPlace,
+        'tonight',
+        new Date('2026-12-09T14:00:00+08:00'),
+      ),
+    ).toBe('Northbridge · Tonight')
+  })
+
   it('says next weekend on a Sunday night', () => {
     expect(
       describeWhereAndWhen(
@@ -113,6 +124,29 @@ describe('describeWhereAndWhen with the weather', () => {
         weekend,
       ),
     ).toBe('Fremantle · Sat 33° · Sun showers')
+  })
+
+  it('puts the weather for the start of the evening after Tonight', () => {
+    expect(
+      describeWhereAndWhen(
+        [russellSquare],
+        forrestPlace,
+        'tonight',
+        saturday640pm,
+        undefined,
+        clear,
+      ),
+    ).toBe('Northbridge · Tonight · 24° clear')
+    expect(
+      speakWhereAndWhen(
+        [russellSquare],
+        forrestPlace,
+        'tonight',
+        saturday640pm,
+        undefined,
+        clear,
+      ),
+    ).toBe('Northbridge · Tonight, 24 degrees, clear')
   })
 
   it('reads the weather out in words for VoiceOver, with the weekend named', () => {

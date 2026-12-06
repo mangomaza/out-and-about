@@ -1,7 +1,7 @@
 import { weekendName } from './event-filters.ts'
 import { RANGE_KM, type Mode } from './ranking.ts'
 import type { Show } from './show.ts'
-import type { Switches } from './switches.ts'
+import type { Switches, When } from './switches.ts'
 
 // Everything the switches at the top decide
 export interface Choices extends Switches {
@@ -18,7 +18,7 @@ const WIDENINGS: Record<Widening, (choices: Choices) => Choices | undefined> = {
   'all kinds': (choices) =>
     choices.show !== 'all' ? { ...choices, show: 'all' } : undefined,
   weekend: (choices) =>
-    choices.when === 'now' ? { ...choices, when: 'weekend' } : undefined,
+    choices.when !== 'weekend' ? { ...choices, when: 'weekend' } : undefined,
   'paid too': (choices) =>
     choices.freeOnly ? { ...choices, freeOnly: false } : undefined,
 }
@@ -45,7 +45,14 @@ const LOOKED_FOR: Record<Exclude<Show, 'all'>, string> = {
   saved: 'saved picks',
 }
 
-// "Nothing free within 2 km right now.", or "No free events within 2 km right now." with a group
+// "right now", "tonight" or "this weekend", which is next weekend from a Sunday evening
+function timeWords(when: When, now: Date): string {
+  if (when === 'now') return 'right now'
+  if (when === 'tonight') return 'tonight'
+  return weekendName(now).toLowerCase()
+}
+
+// "Nothing free within 2 km right now.", or "No free events within 2 km tonight." with a group
 // chosen. When no switch would help, it's somewhere outside Perth.
 export function describeNothing(
   { mode, when, freeOnly, show }: Choices,
@@ -56,7 +63,7 @@ export function describeNothing(
     show === 'all'
       ? `Nothing${freeOnly ? ' free' : ''}`
       : `No ${freeOnly ? 'free ' : ''}${LOOKED_FOR[show]}`
-  const time = when === 'now' ? 'right now' : weekendName(now).toLowerCase()
+  const time = timeWords(when, now)
   const sentence = `${what} within ${RANGE_KM[mode]} km ${time}.`
   return canWiden
     ? sentence

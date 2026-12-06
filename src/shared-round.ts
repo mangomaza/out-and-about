@@ -7,7 +7,8 @@ import type { When } from './switches.ts'
 import type { Choices } from './widen.ts'
 
 // A round sent to a friend: the picks that were on screen in their order, the suburb point they
-// were near, and whether the cards read for Walk or Drive and Now or This weekend (ADR-022)
+// were near, and whether the cards read for Walk or Drive and Now, Tonight or This weekend
+// (ADR-022, ADR-023)
 export interface SharedRound {
   ids: string[]
   at: LatLon
@@ -84,7 +85,7 @@ function idsFrom(raw: string): string[] {
 const isMode = (value: string | null): value is Mode =>
   value === 'walk' || value === 'drive'
 const isWhen = (value: string | null): value is When =>
-  value === 'now' || value === 'weekend'
+  value === 'now' || value === 'tonight' || value === 'weekend'
 
 // All four have to be there and make sense, or it's the normal screen
 export function readSharedRound(search: string): SharedRound | undefined {
