@@ -23,7 +23,7 @@ export const kindLabel = (kind: Kind) => KIND_LABELS[kind]
 const DETOUR = 1.3
 const KM_PER_HOUR: Record<Mode, number> = { walk: 5, drive: 40 }
 
-function minutesAway(km: number, mode: Mode): number {
+export function minutesAway(km: number, mode: Mode): number {
   return Math.max(1, Math.round(((km * DETOUR) / KM_PER_HOUR[mode]) * 60))
 }
 

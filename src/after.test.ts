@@ -1,0 +1,240 @@
+import { describe, expect, it } from 'vitest'
+import { afterFor, describeAfter } from './after.ts'
+import type { WeeklyHours } from './hours.ts'
+import type { Kind, Place } from './place.ts'
+
+// Given as Perth time
+const perth = (dateAndTime: string) => new Date(`${dateAndTime}:00+08:00`)
+const fridayEvening = perth('2026-12-11T18:30')
+const mondayMorning = perth('2026-12-07T10:00')
+
+const now = { when: 'now', freeOnly: false } as const
+const weekend = { when: 'weekend', freeOnly: false } as const
+
+const everyDay = (open: number, close: number): WeeklyHours =>
+  Array.from({ length: 7 }, () => [[open, close]])
+
+const weekendOnly = (
+  saturday: [number, number],
+  sunday: [number, number],
+): WeeklyHours => [[], [], [], [], [], [saturday], [sunday]]
+
+// Noon to 10 pm
+const lateNights = everyDay(720, 1320)
+// 7 am to 3 pm
+const mornings = everyDay(420, 900)
+// 7 am to 7 pm, so half an hour left on Friday at 6:30
+const shutsAtSeven = everyDay(420, 1140)
+
+const beach: Place = {
+  id: 'way/1',
+  kind: 'beach',
+  name: 'Cottesloe Beach',
+  lat: -31.99,
+  lon: 115.75,
+  suburb: 'Cottesloe',
+}
+
+// Somewhere this far north of the beach
+const metresAway = (
+  metres: number,
+  kind: Kind,
+  name: string,
+  hours?: WeeklyHours,
+): Place => ({
+  id: `node/${name}`,
+  kind,
+  name,
+  lat: beach.lat + metres / 111_195,
+  lon: beach.lon,
+  suburb: 'Cottesloe',
+  hours,
+})
+
+const gelare = metresAway(200, 'dessert', 'Gelare', lateNights)
+const pub = metresAway(400, 'bar', 'Cottesloe Hotel', lateNights)
+
+describe('afterFor, now', () => {
+  it('suggests the nearest open café, ice cream shop or bar', () => {
+    expect(afterFor(beach, [pub, gelare], [], now, fridayEvening)).toEqual({
+      place: gelare,
+      km: expect.closeTo(0.2, 3),
+      opening: 'till 10 pm',
+    })
+  })
+
+  it('goes as far as about a 10 minute walk and no further', () => {
+    const nearEnough = metresAway(640, 'cafe', 'Near enough', lateNights)
+    const tooFar = metresAway(700, 'cafe', 'Too far', lateNights)
+    expect(afterFor(beach, [nearEnough], [], now, fridayEvening)?.place).toBe(
+      nearEnough,
+    )
+    expect(afterFor(beach, [tooFar], [], now, fridayEvening)).toBeUndefined()
+  })
+
+  it('skips somewhere that shuts within the hour', () => {
+    const closing = metresAway(100, 'cafe', 'Closing', shutsAtSeven)
+    expect(afterFor(beach, [closing, pub], [], now, fridayEvening)?.place).toBe(
+      pub,
+    )
+  })
+
+  it('skips somewhere that is shut', () => {
+    const breakfast = metresAway(100, 'cafe', 'Breakfast', mornings)
+    expect(afterFor(beach, [breakfast], [], now, fridayEvening)).toBeUndefined()
+  })
+
+  it('skips a place that is already one of the picks on screen', () => {
+    expect(
+      afterFor(beach, [gelare, pub], [beach.id, gelare.id], now, fridayEvening)
+        ?.place,
+    ).toBe(pub)
+  })
+
+  it('only ever suggests cafés, ice cream shops and bars', () => {
+    const museum = metresAway(100, 'museum', 'Museum', lateNights)
+    const park = metresAway(50, 'park', 'Park')
+    expect(
+      afterFor(beach, [museum, park], [], now, fridayEvening),
+    ).toBeUndefined()
+  })
+
+  it('gives nothing under a café, a museum or an event', () => {
+    for (const kind of ['cafe', 'museum', 'event'] as const) {
+      expect(
+        afterFor({ ...beach, kind }, [gelare], [], now, fridayEvening),
+      ).toBeUndefined()
+    }
+  })
+
+  it('gives something under every outdoor kind', () => {
+    for (const kind of ['park', 'walk', 'lookout', 'beach'] as const) {
+      expect(
+        afterFor({ ...beach, kind }, [gelare], [], now, fridayEvening)?.place,
+      ).toBe(gelare)
+    }
+  })
+
+  it('says all night for somewhere that is open round the clock', () => {
+    const allNight = metresAway(100, 'cafe', 'All night', everyDay(0, 1440))
+    expect(afterFor(beach, [allNight], [], now, fridayEvening)?.opening).toBe(
+      'all night',
+    )
+  })
+
+  it('gives nothing with Free only on', () => {
+    expect(
+      afterFor(
+        beach,
+        [gelare],
+        [],
+        { when: 'now', freeOnly: true },
+        fridayEvening,
+      ),
+    ).toBeUndefined()
+  })
+})
+
+describe('afterFor, this weekend', () => {
+  // 4 pm to 11 pm on Saturday and Sunday
+  const weekendBar = metresAway(
+    300,
+    'bar',
+    'Weekend bar',
+    weekendOnly([960, 1380], [960, 1380]),
+  )
+
+  it('goes by the hour from 7 pm on Saturday and Sunday', () => {
+    expect(
+      afterFor(beach, [weekendBar], [], weekend, mondayMorning)?.opening,
+    ).toBe('Sat and Sun till 11 pm')
+  })
+
+  it('skips somewhere only open in the daytime', () => {
+    const brunch = metresAway(100, 'cafe', 'Brunch', mornings)
+    expect(
+      afterFor(beach, [brunch], [], weekend, mondayMorning),
+    ).toBeUndefined()
+  })
+
+  it('needs the whole hour from 7 pm', () => {
+    const early = metresAway(
+      100,
+      'cafe',
+      'Early',
+      weekendOnly([960, 1170], [960, 1170]),
+    )
+    expect(afterFor(beach, [early], [], weekend, mondayMorning)).toBeUndefined()
+  })
+
+  it('only gives the first evening when Sunday shuts earlier', () => {
+    const lateSaturday = metresAway(
+      100,
+      'bar',
+      'Late Saturday',
+      weekendOnly([960, 1380], [960, 1260]),
+    )
+    expect(
+      afterFor(beach, [lateSaturday], [], weekend, mondayMorning)?.opening,
+    ).toBe('Sat till 11 pm')
+  })
+
+  it('leaves Saturday out once Saturday evening has started', () => {
+    expect(
+      afterFor(beach, [weekendBar], [], weekend, perth('2026-12-12T20:00'))
+        ?.opening,
+    ).toBe('Sun till 11 pm')
+  })
+
+  it('looks at next weekend from Sunday evening, like the switch', () => {
+    const saturdayOnly = metresAway(
+      100,
+      'bar',
+      'Saturday only',
+      weekendOnly([960, 1380], [0, 0]),
+    )
+    expect(
+      afterFor(beach, [saturdayOnly], [], weekend, perth('2026-12-13T17:00')),
+    ).toBeUndefined()
+    expect(
+      afterFor(beach, [saturdayOnly], [], weekend, perth('2026-12-13T19:00'))
+        ?.opening,
+    ).toBe('Sat till 11 pm')
+  })
+})
+
+describe('describeAfter', () => {
+  it('writes the line and what VoiceOver reads for it', () => {
+    expect(
+      describeAfter({ place: gelare, km: 0.2, opening: 'till 10 pm' }),
+    ).toEqual({
+      kind: 'ice cream',
+      detail: '200 m · till 10 pm',
+      label:
+        'After this, Gelare, ice cream, 200 metres, open till 10 pm, in Google Maps',
+    })
+  })
+
+  it('reads the weekend evenings as part of the sentence', () => {
+    expect(
+      describeAfter({ place: pub, km: 0.4, opening: 'Sat and Sun till 11 pm' })
+        .label,
+    ).toBe(
+      'After this, Cottesloe Hotel, bar, 400 metres, open Sat and Sun till 11 pm, in Google Maps',
+    )
+  })
+
+  it('rounds to the nearest 50 m and never says less than 50', () => {
+    const at = (km: number) =>
+      describeAfter({ place: pub, km, opening: 'till 10 pm' }).detail
+    expect(at(0.234)).toBe('250 m · till 10 pm')
+    expect(at(0.01)).toBe('50 m · till 10 pm')
+  })
+
+  it('names a café in lower case', () => {
+    const cafe = metresAway(100, 'cafe', 'Kiosk', lateNights)
+    expect(
+      describeAfter({ place: cafe, km: 0.1, opening: 'till 10 pm' }).kind,
+    ).toBe('café')
+  })
+})

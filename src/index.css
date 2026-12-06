@@ -296,12 +296,12 @@ header > .switches {
 
 /* The card's link holds the picture, label, name and detail, and Apple Maps sits on the label's row,
    which always has room, so the detail gets the whole width and mostly stays on one line. Both share
-   the card's columns through subgrid. A photo's credit goes in a row of its own below, outside the
-   link. */
+   the card's columns through subgrid. An outdoor pick's after line and a photo's credit go in rows of
+   their own below, outside the link. */
 .pick {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-rows: repeat(5, auto);
+  grid-template-rows: repeat(6, auto);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--card);
@@ -470,9 +470,9 @@ header > .switches {
   color: var(--muted);
 }
 
-/* With a photo credit under it, the link ends closer to the detail and the credit starts below
-   that, so the focus ring runs between them and not through the credit */
-.pick:has(.pick-credit) .pick-detail {
+/* With an after line or a photo credit under it, the link ends closer to the detail and the line
+   starts below that, so the focus ring runs between them and not through the line */
+.pick:has(.pick-after, .pick-credit) .pick-detail {
   padding-bottom: var(--space-1);
 }
 
@@ -513,10 +513,47 @@ header > .switches {
   color: var(--ink);
 }
 
+/* Somewhere open a short walk away, under an outdoor pick's detail and outside the card's link, so
+   its own link doesn't nest (ADR-020). It's one line, to keep three cards in view above Shuffle, so
+   it's a row of pieces that keep their spaces. */
+.pick-after {
+  grid-column: 1 / -1;
+  grid-row: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-4) var(--space-3);
+  font: var(--text-foot);
+  white-space: pre;
+  color: var(--muted);
+}
+
+/* The name only gets the room the rest leaves it, and never more than it needs, so a long one gets
+   cut short instead of the kind, distance or closing time. On a 320 px phone the rest goes onto a
+   second line rather than squeezing the name to nothing. */
+.pick-after a {
+  flex: 1 1 0;
+  min-width: 2em;
+  max-width: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The colour a café, ice cream shop or bar has on its own card's label */
+.pick-after-kind {
+  color: var(--kind-food);
+}
+
+/* The credit under it has the card's bottom padding instead */
+.pick:has(.pick-credit) .pick-after {
+  padding-bottom: 0;
+}
+
 /* Under the detail and outside the card's link, so its own links don't nest */
 .pick-credit {
   grid-column: 1 / -1;
-  grid-row: 5;
+  grid-row: 6;
   margin: var(--space-1) 0 0;
   padding: 0 var(--space-4) var(--space-3);
   font: var(--text-foot);

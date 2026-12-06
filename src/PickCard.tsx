@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import { describeAfter, type After } from './after.ts'
 import type { Event } from './event.ts'
 import { describeEvent, eventLabel } from './event-details.ts'
 import {
@@ -71,6 +72,29 @@ function PhotoCredit({ photo }: { photo: Photo }) {
   )
 }
 
+// "After: Gelare, ice cream · 200 m · till 10 pm" under an outdoor pick (ADR-020). VoiceOver
+// gets the whole line as the link's name, so the text around the link is hidden from it to save
+// reading it twice.
+function AfterLine({ after }: { after: After }) {
+  const { kind, detail, label } = describeAfter(after)
+  return (
+    <p className="pick-after">
+      <span aria-hidden="true">After: </span>
+      <a
+        href={googleMapsUrl(after.place)}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={label}
+      >
+        {after.place.name}
+      </a>
+      <span aria-hidden="true">
+        , <span className="pick-after-kind">{kind}</span> · {detail}
+      </span>
+    </p>
+  )
+}
+
 // iPhones and most phones have a share sheet. Where there isn't one, there's no button.
 const canShare =
   typeof navigator !== 'undefined' && typeof navigator.share === 'function'
@@ -124,6 +148,8 @@ interface PickCardProps {
   now: Date
   // Only while the sunset's coming up for Now (ADR-017)
   sunset?: Date
+  // Somewhere open a short walk away, for an outdoor pick (ADR-020)
+  after?: After
   isSaved: boolean
   toggleSaved: () => void
 }
@@ -135,6 +161,7 @@ function PickCard({
   when,
   now,
   sunset,
+  after,
   isSaved,
   toggleSaved,
 }: PickCardProps) {
@@ -191,6 +218,7 @@ function PickCard({
           Apple Maps
         </a>
       </span>
+      {after && <AfterLine after={after} />}
       {photo && <PhotoCredit photo={photo} />}
     </li>
   )
