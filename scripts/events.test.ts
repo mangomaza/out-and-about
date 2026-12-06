@@ -275,6 +275,28 @@ describe('withoutDuplicates', () => {
     expect(withoutDuplicates([film, sameFilm])).toEqual([film])
   })
 
+  it('keeps the same one of two pages for a session whichever order they come in', () => {
+    // Fremantle's Sunday Music and its Blak Christmas page are one concert on 13 Dec, and the
+    // listing's order can change between runs, which would change the id a saved pick has
+    const concert = {
+      ...event(
+        'fremantle:sunday-music-wfac:2026-12-13T14:00',
+        '2026-12-13T14:00:00+08:00',
+        '2026-12-13T16:00:00+08:00',
+      ),
+      name: 'Sunday Music at WFAC',
+      source: 'fremantle',
+    }
+    const christmas = {
+      ...concert,
+      id: 'fremantle:sunday-music-at-wfac-blak-christmas:2026-12-13T14:00',
+      name: 'Sunday Music at WFAC: Blak Christmas',
+    }
+    expect(withoutDuplicates([concert, christmas])).toEqual(
+      withoutDuplicates([christmas, concert]),
+    )
+  })
+
   it('keeps two different shows at one venue from the same source', () => {
     // Two Eventfinda gigs at Milk Bar on the same night, both run by the Jazz Club of WA
     const gig = (name: string, start: string, end: string) => ({

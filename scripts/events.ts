@@ -153,11 +153,14 @@ function daysLeft(event: Event, copies: Event[]): Event[] {
 const FIRST_CHOICE = 'eventfinda'
 
 // When two listings with times are the same thing, Eventfinda's copy stays over Visit Perth's, and
-// between two from the same source, like two Visit Perth pages for one free film, the first does
+// between two from the same source, like two Visit Perth pages for one free film, the one whose id
+// comes first does. The sources' order can change between runs, and the id is what a saved pick
+// and a shared link hold on to, so it has to be the same one every time.
 function listingsToKeep(listings: Event[]): Set<Event> {
   const firstChoiceFirst = [...listings].sort(
     (a, b) =>
-      Number(b.source === FIRST_CHOICE) - Number(a.source === FIRST_CHOICE),
+      Number(b.source === FIRST_CHOICE) - Number(a.source === FIRST_CHOICE) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   )
   const kept: Event[] = []
   for (const listing of firstChoiceFirst) {
