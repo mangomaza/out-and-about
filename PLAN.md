@@ -32,7 +32,9 @@ It got a look of its own, a field guide (DESIGN.md, ADR-015). Place names are in
 
 The line under the title opens a suburb picker, so a denied location isn't a dead end and I can see what's near Fremantle from home. The pull keeps the suburb points it was already fetching and the deploy ships them in `places.json`, and a picked spot only lasts until the app's closed (ADR-016).
 
-On the 6 Dec pull the deploy ships 1,310 of 3,223 places (681 parks, 160 walks, 51 beaches, 34 lookouts, 259 cafés, 87 bars, 17 ice cream shops, 12 museums and 9 galleries), about 52 KB gzipped, with 158 photos that only load as their cards show up, and 66 events. The first pull after the hours went in crashed, because the pull job never installs npm packages and `places.ts` had started importing the hours parser, so there's a test now that fails if anything the pull runs reaches an npm package.
+Late on 6 Dec a fresh agent reviewed the whole app for bugs, and the fixes went in as their own PRs. Perth's CBD is mapped as a city rather than a suburb, so the 44 places there had been searching maps as Northbridge or East Perth, and now they say Perth. The link has a preview image for when I send it to someone. An event needs half an hour left to show, and a show under four hours drops out 15 minutes after it starts, since walking into a circus halfway through isn't the idea. Every card has a Share link that opens the iPhone share sheet with the place's name and its maps link, or the event's listing. The City of Perth permits had been read wrong when they listed their days ("6, 13 and 20 Dec", "Every Friday"), and a permit lost every day when Eventfinda listed it on one, so now it only loses the days Eventfinda has, and a weekend market still shows on the Sunday. A photo the deploy can't read ships its place without it instead of failing the deploy. The first pull with the suburbs hit both Overpass servers down for a few minutes, and the deploy got skipped with it, so now the deploy goes out whatever happens to the pull, with the last good places.
+
+On the last 6 Dec pull the deploy ships 1,313 of 3,226 places (684 parks, 160 walks, 51 beaches, 34 lookouts, 259 cafés, 87 bars, 17 ice cream shops, 12 museums and 9 galleries) and 337 suburbs for the picker, about 55 KB gzipped, with 161 photos that only load as their cards show up, and 59 events. The first pull after the hours went in crashed, because the pull job never installs npm packages and `places.ts` had started importing the hours parser, so there's a test now that fails if anything the pull runs reaches an npm package.
 
 ## Checks on my iPhone
 
@@ -46,7 +48,8 @@ These can only be done on the phone, and they're what's left before I'd call it 
 6. Are three cards in view above Shuffle, with the home bar taking its space at the bottom?
 7. Tap an event card from Eventfinda. It should open the event's listing.
 8. Turn on VoiceOver and see how much it reads out on each Shuffle.
-9. Once a weekly pull has run with the suburbs in it, tap the line under the title. The keyboard should come up straight away with the field above it, Go should pick the top match, and VoiceOver should call it a dialog and read the field's label. Then turn location off and check Pick a suburb on the message gets picks up, and that the next open starts from location again.
+9. Tap the line under the title. The keyboard should come up straight away with the field above it, Go should pick the top match, and VoiceOver should call it a dialog and read the field's label. Then turn location off and check Pick a suburb on the message gets picks up, and that the next open starts from location again.
+10. Tap Share on a card. The share sheet should come up with the place's name, and sending it to myself in Messages should give a link that opens the place in maps.
 
 ## Later
 
