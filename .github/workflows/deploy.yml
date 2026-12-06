@@ -98,6 +98,12 @@ jobs:
         env:
           EVENTFINDA_USERNAME: ${{ secrets.EVENTFINDA_USERNAME }}
           EVENTFINDA_PASSWORD: ${{ secrets.EVENTFINDA_PASSWORD }}
+      # The forecast for five spots across Perth, straight into the site the same way (ADR-019).
+      # When Open-Meteo's down or takes over 20 seconds the site ships with no weather.json and a
+      # warning, and continue-on-error covers a bug, since the weather's extra.
+      - run: npm run fetch-weather
+        continue-on-error: true
+        timeout-minutes: 2
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
