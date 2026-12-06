@@ -105,6 +105,18 @@ describe('isOnNowOrLaterToday', () => {
     ).toBe(false)
   })
 
+  it('keeps a free event under four hours after it starts, since you can wander in', () => {
+    // The City of Perth's Christmas carollers, 6 to 9 pm
+    const carollers = event({
+      start: '2026-12-08T18:00:00+08:00',
+      end: '2026-12-08T21:00:00+08:00',
+      price: 'free',
+    })
+    expect(
+      isOnNowOrLaterToday(carollers, new Date('2026-12-08T18:30:00+08:00')),
+    ).toBe(true)
+  })
+
   it('keeps a market or exhibition you can drop in on after it starts', () => {
     const market = event({
       start: '2026-12-09T16:00:00+08:00',

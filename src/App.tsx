@@ -235,6 +235,7 @@ function App() {
   // Only kept in React, so every open starts from the phone's location again (ADR-016)
   const [picked, setPicked] = useState<Suburb>()
   const [isPicking, setIsPicking] = useState(false)
+  const title = useRef<HTMLHeadingElement>(null)
   const line = useRef<HTMLButtonElement>(null)
   const opener = useRef<HTMLElement>(null)
   const start = measuredFrom(picked, location)
@@ -260,11 +261,14 @@ function App() {
     }
   }
   // Once it's shut and drawn, focus goes back to the line, which picking a suburb from the problem
-  // card brings in, or to Pick a suburb when there's still no line
+  // card brings in, or to Pick a suburb when there's still no line. Use my location from the problem
+  // card takes that button away while it looks again, so then it's the title.
   const wasPicking = useRef(false)
   useEffect(() => {
     if (wasPicking.current && !isPicking) {
-      const backTo = line.current ?? opener.current
+      const backTo =
+        line.current ??
+        (opener.current?.isConnected ? opener.current : title.current)
       backTo?.focus()
     }
     wasPicking.current = isPicking
@@ -290,7 +294,9 @@ function App() {
   return (
     <main>
       <header>
-        <h1>Out and About</h1>
+        <h1 ref={title} tabIndex={-1}>
+          Out and About
+        </h1>
         {whereAndWhen &&
           (canPick ? (
             <button

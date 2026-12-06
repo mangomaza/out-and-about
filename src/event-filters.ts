@@ -22,7 +22,8 @@ function overlaps(event: Event, from: Date, until: Date): boolean {
 
 // A comedy set, a circus or a tour that's already going is no good to turn up to. The sessions
 // split cleanly by length, shows run 1 to 3 hours and markets and exhibitions 5 to 7, so one under
-// four hours drops out a quarter of an hour after it starts. Day-only permits stay.
+// four hours drops out a quarter of an hour after it starts. Day-only permits stay, and so do free
+// ones, like carollers or a Christmas lights hub, which are things you wander in on.
 const SHOW_UNDER_MS = 4 * 60 * 60 * 1000
 const LATE_BY_AT_MOST_MS = 15 * 60 * 1000
 
@@ -30,6 +31,7 @@ function tooLateToJoin(event: Event, now: Date): boolean {
   const start = Date.parse(event.start)
   return (
     !event.allDay &&
+    event.price !== 'free' &&
     Date.parse(event.end) - start < SHOW_UNDER_MS &&
     now.getTime() - start > LATE_BY_AT_MOST_MS
   )

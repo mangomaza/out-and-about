@@ -275,6 +275,39 @@ describe('withoutDuplicates', () => {
     expect(withoutDuplicates([film, sameFilm])).toEqual([film])
   })
 
+  it('keeps two different shows at one venue from the same source', () => {
+    // Two Eventfinda gigs at Milk Bar on the same night, both run by the Jazz Club of WA
+    const gig = (name: string, start: string, end: string) => ({
+      ...event(name, start, end),
+      name,
+      venue: 'Milk Bar',
+      source: 'eventfinda',
+    })
+    const early = gig(
+      'AJ Hix and Rhythm Six | The Jazz Club of WA',
+      '2026-12-12T19:30:00+08:00',
+      '2026-12-12T22:00:00+08:00',
+    )
+    const late = gig(
+      "Swingin' at the Savoy | The Jazz Club of WA",
+      '2026-12-12T21:00:00+08:00',
+      '2026-12-12T23:30:00+08:00',
+    )
+    expect(withoutDuplicates([early, late])).toEqual([early, late])
+  })
+
+  it('keeps two films at one cinema on at the same time', () => {
+    const film = (name: string) => ({
+      ...event(name, '2026-12-12T18:00:00+08:00', '2026-12-12T23:30:00+08:00'),
+      name,
+      venue: 'Lotterywest Films',
+      source: 'visit-perth',
+    })
+    const horses = film('Guided by Horses at Lotterywest Films')
+    const minotaur = film('Minotaur at Lotterywest Films')
+    expect(withoutDuplicates([horses, minotaur])).toEqual([horses, minotaur])
+  })
+
   it("keeps a Visit Perth session that's on at a different time from Eventfinda's", () => {
     const morning = {
       ...visitPerthSession('2026-12-13'),
@@ -286,6 +319,24 @@ describe('withoutDuplicates', () => {
 })
 
 describe('similarNames', () => {
+  it("doesn't match two names on their venue's words alone", () => {
+    expect(
+      similarNames(
+        'Guided by Horses at Lotterywest Films',
+        'Minotaur at Lotterywest Films',
+        ['Lotterywest Films'],
+      ),
+    ).toBe(false)
+  })
+
+  it('still matches a name that is only its venue', () => {
+    expect(
+      similarNames('Perth Town Hall Open Day', 'Perth Town Hall', [
+        'Perth Town Hall',
+      ]),
+    ).toBe(true)
+  })
+
   it('matches the same name with extra words, a year or different capitals', () => {
     expect(similarNames('Brass on the Grass', 'BRASS ON THE GRASS 2026')).toBe(
       true,

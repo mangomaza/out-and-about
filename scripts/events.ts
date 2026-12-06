@@ -91,10 +91,22 @@ function nameWords(name: string): Set<string> {
 }
 
 // Most of the shorter name's words are in the longer one, so "Latin Market" matches "Perth Latin
-// Market at Wellington Square" but "Christmas Concert" doesn't match "Christmas Market"
-export function similarNames(a: string, b: string): boolean {
-  const wordsA = nameWords(a)
-  const wordsB = nameWords(b)
+// Market at Wellington Square" but "Christmas Concert" doesn't match "Christmas Market". The venue's
+// words don't count, so two films at Lotterywest Films don't match on the cinema's name, unless
+// one name is nothing but its venue.
+export function similarNames(
+  a: string,
+  b: string,
+  venues: string[] = [],
+): boolean {
+  const venueWords = new Set(venues.flatMap((venue) => [...nameWords(venue)]))
+  const withoutVenues = (words: Set<string>) =>
+    new Set([...words].filter((word) => !venueWords.has(word)))
+  const [allA, allB] = [nameWords(a), nameWords(b)]
+  const [restA, restB] = [withoutVenues(allA), withoutVenues(allB)]
+  const venueOnly = restA.size === 0 || restB.size === 0
+  const wordsA = venueOnly ? allA : restA
+  const wordsB = venueOnly ? allB : restB
   const shared = [...wordsA].filter((word) => wordsB.has(word)).length
   const fewer = Math.min(wordsA.size, wordsB.size)
   return fewer > 0 && shared / fewer >= 0.6
@@ -106,10 +118,13 @@ const overlap = (a: Span, b: Span) =>
   Date.parse(a.start) < Date.parse(b.end) &&
   Date.parse(b.start) < Date.parse(a.end)
 
+// One source only lists a thing twice as two pages for the same session, so from the same source
+// they need to start together too, or two gigs at one bar the same night would be one
 const sameEvent = (a: Event, b: Event) =>
   overlap(a, b) &&
+  (a.source !== b.source || a.start === b.start) &&
   distanceKm(a, b) <= SAME_SPOT_KM &&
-  similarNames(a.name, b.name)
+  similarNames(a.name, b.name, [a.venue, b.venue])
 
 // The days of an all-day event that none of its copies touch, with days in a row joined back up
 function daysLeft(event: Event, copies: Event[]): Event[] {

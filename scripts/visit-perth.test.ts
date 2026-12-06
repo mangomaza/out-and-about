@@ -231,10 +231,18 @@ describe('runsOf', () => {
     ).toEqual([])
   })
 
-  it('keeps a run that ends earlier in the day than it starts as one', () => {
+  it('makes a run of nights that go to midnight or later one session a night', () => {
+    // 6 pm to midnight from 7 to 13 Dec, which the page gives as 6 pm on 7 Dec to 14 Dec
     expect(
-      isoRuns('2026-12-11T10:00:00+08:00', '2026-12-13T00:00:00+08:00'),
-    ).toEqual([['2026-12-11T02:00:00.000Z', '2026-12-12T16:00:00.000Z']])
+      isoRuns('2026-12-07T18:00:00+08:00', '2026-12-14T00:00:00+08:00'),
+    ).toHaveLength(7)
+    expect(
+      isoRuns('2026-12-07T18:00:00+08:00', '2026-12-10T00:30:00+08:00'),
+    ).toEqual([
+      ['2026-12-07T10:00:00.000Z', '2026-12-07T16:30:00.000Z'],
+      ['2026-12-08T10:00:00.000Z', '2026-12-08T16:30:00.000Z'],
+      ['2026-12-09T10:00:00.000Z', '2026-12-09T16:30:00.000Z'],
+    ])
   })
 })
 
