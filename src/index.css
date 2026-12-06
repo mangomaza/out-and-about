@@ -321,6 +321,7 @@ header > .switches {
   width: 100%;
   /* A photo's width and height attributes are only there to hold its space while it loads */
   height: auto;
+  /* The deploy crops photos to this strip already (stripHeight in scripts/photos.ts) */
   aspect-ratio: 9 / 2;
   object-fit: cover;
   border-radius: calc(var(--radius-m) - 1px) calc(var(--radius-m) - 1px) 0 0;
