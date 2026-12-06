@@ -5,6 +5,7 @@ import Picks from './Picks.tsx'
 import type { Suburb } from './place.ts'
 import type { Mode } from './ranking.ts'
 import { loadFreeOnly, loadMode, saveFreeOnly, saveMode } from './remembered.ts'
+import { announce } from './announce.ts'
 import { measuredFrom } from './spot.ts'
 import SpotPicker from './SpotPicker.tsx'
 import type { When } from './switches.ts'
@@ -68,6 +69,7 @@ interface ProblemProps {
 }
 
 function Problem({ text, retry, pickSuburb }: ProblemProps) {
+  useEffect(() => announce(text), [text])
   return (
     <div className="problem">
       <p>{text}</p>
@@ -326,8 +328,7 @@ function App() {
           </div>
         </div>
       </header>
-      {/* So VoiceOver reads out the picks once they load and after each Shuffle */}
-      <div aria-live="polite">
+      <div>
         <Body
           location={start}
           places={places}
