@@ -272,10 +272,31 @@ describe('timedBy', () => {
 
 describe('describeSaved', () => {
   it('says how many are saved', () => {
-    expect(describeSaved(3)).toBe('3 saved.')
+    expect(describeSaved(3, 3)).toEqual({ spoken: '3 saved.' })
   })
 
   it('says when nothing is', () => {
-    expect(describeSaved(0)).toBe('Nothing saved yet.')
+    expect(describeSaved(0, 0)).toEqual({
+      note: 'Nothing saved yet. Tap the heart on a card to keep it here.',
+      spoken: 'Nothing saved yet.',
+    })
+  })
+
+  it("says saved picks aren't in today's listings rather than that nothing's saved", () => {
+    // Like a source that failed at this deploy, or events.json not loading
+    expect(describeSaved(2, 0)).toEqual({
+      note: "2 saved picks aren't in today's listings.",
+      spoken: "2 saved picks aren't in today's listings.",
+    })
+    expect(describeSaved(1, 0).note).toBe(
+      "1 saved pick isn't in today's listings.",
+    )
+  })
+
+  it("notes the ones that aren't in today's listings under the rest", () => {
+    expect(describeSaved(3, 2)).toEqual({
+      note: "1 saved pick isn't in today's listings.",
+      spoken: "2 saved. 1 saved pick isn't in today's listings.",
+    })
   })
 })

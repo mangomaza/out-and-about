@@ -1,7 +1,7 @@
 import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import { positionFromQuery } from './location.ts'
-import { keyOf, pickFor } from './pick-key.ts'
+import { keyOf, pickFor, sessionsOf } from './pick-key.ts'
 import type { Place, Suburb } from './place.ts'
 import { ROUND_SIZE, type Mode } from './ranking.ts'
 import type { When } from './switches.ts'
@@ -135,33 +135,55 @@ export function withoutSharedParams(href: string): string {
 
 // The shared picks that are still about, in the order they were sent: a place that's still in
 // places.json, and a show that still has a session in events.json that hasn't ended, the one on for
-// the link's when if there is one. The rest just don't show, and the banner says how many.
+// the link's when if there is one. The rest just don't show, and the banner says how many. A show
+// has only finished when events.json has its sessions and they're all over. Anything else that's
+// not there could be from a source that failed at this deploy or an events.json that didn't load,
+// so it's only missing.
 export function stillOn(
   ids: string[],
   places: Place[],
   events: Event[],
   when: When,
   now: Date,
-): { picks: (Place | Event)[]; finished: number } {
-  const picks = ids.flatMap(
-    (id) => pickFor(id, places, events, when, now) ?? [],
-  )
-  return { picks, finished: ids.length - picks.length }
+): { picks: (Place | Event)[]; finished: number; missing: number } {
+  const picks: (Place | Event)[] = []
+  let finished = 0
+  for (const id of ids) {
+    const pick = pickFor(id, places, events, when, now)
+    if (pick) picks.push(pick)
+    else if (sessionsOf(id, events).length > 0) finished++
+  }
+  return { picks, finished, missing: ids.length - picks.length - finished }
+}
+
+// "1 of these has finished.", "2 of these aren't in today's listings." or both, with only the first
+// count saying "of these"
+function describeGone(finished: number, missing: number): string | undefined {
+  const [first, second] = [
+    finished > 0 && `${finished} ${finished === 1 ? 'has' : 'have'} finished`,
+    missing > 0 &&
+      `${missing} ${missing === 1 ? "isn't" : "aren't"} in today's listings`,
+  ].filter((part) => part !== false)
+  if (!first) return undefined
+  return `${first.replace(' ', ' of these ')}${second ? ` and ${second}` : ''}.`
 }
 
 // The banner's note under its heading, and what VoiceOver hears when the shared picks show
 export function describeShared(
   showing: number,
   finished: number,
+  missing: number,
 ): { note?: string; spoken: string } {
   if (showing === 0) {
-    const note = 'These picks have all finished.'
+    const note =
+      missing === 0
+        ? 'These picks have all finished.'
+        : "These picks aren't in today's listings."
     return { note, spoken: note }
   }
   const shared = `${showing} ${showing === 1 ? 'pick' : 'picks'} shared with you.`
-  if (finished === 0) return { spoken: shared }
-  const note = `${finished} of these ${finished === 1 ? 'has' : 'have'} finished.`
-  return { note, spoken: `${shared} ${note}` }
+  const note = describeGone(finished, missing)
+  return note ? { note, spoken: `${shared} ${note}` } : { spoken: shared }
 }
 
 // What the switches show on a shared round. Its mode and when set how the cards read, and it's

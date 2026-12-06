@@ -110,6 +110,24 @@ export function savedPicks(
 export const timedBy = (km: number, mode: Mode): Mode =>
   km > RANGE_KM.walk ? 'drive' : mode
 
-// What VoiceOver hears on switching to the Saved view
-export const describeSaved = (count: number) =>
-  count === 0 ? 'Nothing saved yet.' : `${count} saved.`
+// What the Saved view says, and what VoiceOver hears on switching to it. A saved pick that's still
+// on the list but not in the data isn't over, since ended ones come off the list, so it's only
+// missing from today's listings, like when a source failed at this deploy (ADR-021).
+export function describeSaved(
+  stored: number,
+  shown: number,
+): { note?: string; spoken: string } {
+  if (stored === 0) {
+    return {
+      note: 'Nothing saved yet. Tap the heart on a card to keep it here.',
+      spoken: 'Nothing saved yet.',
+    }
+  }
+  const missing = stored - shown
+  if (missing === 0) return { spoken: `${shown} saved.` }
+  const note =
+    missing === 1
+      ? "1 saved pick isn't in today's listings."
+      : `${missing} saved picks aren't in today's listings.`
+  return { note, spoken: shown === 0 ? note : `${shown} saved. ${note}` }
+}

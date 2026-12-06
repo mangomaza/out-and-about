@@ -366,24 +366,26 @@ describe('stillOn', () => {
         'now',
         sixPm,
       ),
-    ).toEqual({ picks: [gino, comedy, bathers], finished: 0 })
+    ).toEqual({ picks: [gino, comedy, bathers], finished: 0, missing: 0 })
   })
 
-  it("counts a place that's gone from places.json as finished", () => {
-    expect(stillOn([bathers.id, 'way/9'], [bathers], [], 'now', sixPm)).toEqual(
-      { picks: [bathers], finished: 1 },
-    )
-  })
-
-  it("counts an event that's ended or gone as finished", () => {
+  it('counts a show whose sessions have all ended as finished', () => {
     const later = new Date('2026-12-07T21:00:00+08:00')
     expect(
       stillOn([show, bathers.id], [bathers], [comedy], 'now', later),
-    ).toEqual({ picks: [bathers], finished: 1 })
+    ).toEqual({ picks: [bathers], finished: 1, missing: 0 })
+  })
+
+  it("counts a pick that's missing from today's data as missing, not finished", () => {
+    // Like a source that failed at this deploy, or events.json not loading
     expect(stillOn([show, gino.id], [bathers], [], 'now', sixPm)).toEqual({
       picks: [],
-      finished: 2,
+      finished: 0,
+      missing: 2,
     })
+    expect(stillOn([bathers.id, 'way/9'], [bathers], [], 'now', sixPm)).toEqual(
+      { picks: [bathers], finished: 0, missing: 1 },
+    )
   })
 
   it("keeps an event that's on right now", () => {
@@ -397,7 +399,7 @@ describe('stillOn', () => {
     const tuesday = new Date('2026-12-08T12:00:00+08:00')
     expect(
       stillOn([show], [], [comedy, comedyTuesday], 'now', tuesday),
-    ).toEqual({ picks: [comedyTuesday], finished: 0 })
+    ).toEqual({ picks: [comedyTuesday], finished: 0, missing: 0 })
   })
 
   it("still opens an old link with a session's id, as the show's next session", () => {
@@ -410,25 +412,46 @@ describe('stillOn', () => {
 
 describe('describeShared', () => {
   it('says how many were shared', () => {
-    expect(describeShared(3, 0)).toEqual({
+    expect(describeShared(3, 0, 0)).toEqual({
       spoken: '3 picks shared with you.',
     })
-    expect(describeShared(1, 0)).toEqual({ spoken: '1 pick shared with you.' })
+    expect(describeShared(1, 0, 0)).toEqual({
+      spoken: '1 pick shared with you.',
+    })
   })
 
   it('notes how many have finished', () => {
-    expect(describeShared(3, 1)).toEqual({
+    expect(describeShared(3, 1, 0)).toEqual({
       note: '1 of these has finished.',
       spoken: '3 picks shared with you. 1 of these has finished.',
     })
-    expect(describeShared(2, 2).note).toBe('2 of these have finished.')
+    expect(describeShared(2, 2, 0).note).toBe('2 of these have finished.')
+  })
+
+  it("notes how many aren't in today's listings, without calling them finished", () => {
+    expect(describeShared(3, 0, 1)).toEqual({
+      note: "1 of these isn't in today's listings.",
+      spoken: "3 picks shared with you. 1 of these isn't in today's listings.",
+    })
+    expect(describeShared(1, 1, 2).note).toBe(
+      "1 of these has finished and 2 aren't in today's listings.",
+    )
   })
 
   it("says when they've all finished", () => {
-    expect(describeShared(0, 4)).toEqual({
+    expect(describeShared(0, 4, 0)).toEqual({
       note: 'These picks have all finished.',
       spoken: 'These picks have all finished.',
     })
+  })
+
+  it("says when none of them are in today's listings", () => {
+    expect(describeShared(0, 0, 4).note).toBe(
+      "These picks aren't in today's listings.",
+    )
+    expect(describeShared(0, 1, 3).note).toBe(
+      "These picks aren't in today's listings.",
+    )
   })
 })
 

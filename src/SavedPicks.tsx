@@ -47,37 +47,39 @@ function SavedPicks({
     conditionsFor(choices.when, now, sun, forecast) === 'sunset'
       ? sun.sunset
       : undefined
-  const summary = describeSaved(shown.length)
-  useEffect(() => announce(summary), [summary])
+  const { note, spoken } = describeSaved(shownIds.size, shown.length)
+  useEffect(() => announce(spoken), [spoken])
+  const noted = note && (
+    <div className="nothing">
+      <p>{note}</p>
+    </div>
+  )
 
-  if (shown.length === 0) {
-    return (
-      <div className="nothing">
-        <p>Nothing saved yet. Tap the heart on a card to keep it here.</p>
-      </div>
-    )
-  }
+  if (shown.length === 0) return noted
 
   return (
-    // Safari drops the list role once list-style is none
-    <ul className="picks" role="list">
-      {shown.map((pick) => {
-        const km = distanceKm(here, pick)
-        return (
-          <PickCard
-            key={pick.id}
-            pick={pick}
-            km={km}
-            mode={timedBy(km, choices.mode)}
-            when={choices.when}
-            now={now}
-            sunset={sunset}
-            isSaved={savedIds.has(keyOf(pick))}
-            toggleSaved={() => toggleSaved(pick)}
-          />
-        )
-      })}
-    </ul>
+    <>
+      {/* Safari drops the list role once list-style is none */}
+      <ul className="picks" role="list">
+        {shown.map((pick) => {
+          const km = distanceKm(here, pick)
+          return (
+            <PickCard
+              key={pick.id}
+              pick={pick}
+              km={km}
+              mode={timedBy(km, choices.mode)}
+              when={choices.when}
+              now={now}
+              sunset={sunset}
+              isSaved={savedIds.has(keyOf(pick))}
+              toggleSaved={() => toggleSaved(pick)}
+            />
+          )
+        })}
+      </ul>
+      {noted}
+    </>
   )
 }
 

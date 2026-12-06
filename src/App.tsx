@@ -174,7 +174,7 @@ interface BodyProps {
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
   // A friend's round, once the places and events are in to look its ids up in (ADR-022)
-  shared?: { picks: (Place | Event)[]; finished: number }
+  shared?: { picks: (Place | Event)[]; finished: number; missing: number }
 }
 
 function Body({
@@ -229,6 +229,7 @@ function Body({
       <SharedPicks
         picks={shared.picks}
         finished={shared.finished}
+        missing={shared.missing}
         places={places.places}
         here={here}
         choices={choices}
@@ -524,6 +525,7 @@ function App() {
           <SharedBanner
             showing={sharedPicks.picks.length}
             finished={sharedPicks.finished}
+            missing={sharedPicks.missing}
             leave={showMine}
           />
         )}
