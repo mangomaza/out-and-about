@@ -67,10 +67,27 @@ describe('isOnNowOrLaterToday', () => {
     expect(isOnNowOrLaterToday(tomorrow, wednesday6pm)).toBe(false)
   })
 
-  it('counts a day-only event all the way to midnight', () => {
-    const lateNight = new Date('2026-12-09T23:30:00+08:00')
+  it('counts a day-only event until half an hour before midnight', () => {
+    const today = allDay('2026-12-09', '2026-12-10')
     expect(
-      isOnNowOrLaterToday(allDay('2026-12-09', '2026-12-10'), lateNight),
+      isOnNowOrLaterToday(today, new Date('2026-12-09T23:30:00+08:00')),
+    ).toBe(true)
+    expect(
+      isOnNowOrLaterToday(today, new Date('2026-12-09T23:40:00+08:00')),
+    ).toBe(false)
+  })
+
+  it('leaves out one that finishes in under half an hour', () => {
+    // Scitech shuts at 4 pm
+    const oceans = event({
+      start: '2026-12-09T09:30:00+08:00',
+      end: '2026-12-09T16:00:00+08:00',
+    })
+    expect(
+      isOnNowOrLaterToday(oceans, new Date('2026-12-09T15:58:00+08:00')),
+    ).toBe(false)
+    expect(
+      isOnNowOrLaterToday(oceans, new Date('2026-12-09T15:30:00+08:00')),
     ).toBe(true)
   })
 
@@ -133,6 +150,15 @@ describe('isOnThisWeekend', () => {
     expect(isOnThisWeekend(allDay('2026-12-13', '2026-12-14'), sunday)).toBe(
       true,
     )
+  })
+
+  it('leaves out a Saturday show that finishes in under half an hour', () => {
+    const saturdayAt258 = new Date('2026-12-12T14:58:00+08:00')
+    const matinee = event({
+      start: '2026-12-12T13:00:00+08:00',
+      end: '2026-12-12T15:00:00+08:00',
+    })
+    expect(isOnThisWeekend(matinee, saturdayAt258)).toBe(false)
   })
 
   it("leaves out next weekend when it's Saturday", () => {

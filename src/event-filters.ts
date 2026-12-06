@@ -8,10 +8,15 @@ import {
 } from './perth-time.ts'
 import { RANGE_KM, type Mode } from './ranking.ts'
 
+// Something about to finish isn't worth heading to, so an event needs half an hour left, the
+// same as a place's opening hours (OPEN_FOR_AT_LEAST in switches.ts). That also lets the next
+// session of a show take over from one that's nearly done.
+const ON_FOR_AT_LEAST_MS = 30 * 60 * 1000
+
 function overlaps(event: Event, from: Date, until: Date): boolean {
   return (
     Date.parse(event.start) < until.getTime() &&
-    Date.parse(event.end) > from.getTime()
+    Date.parse(event.end) - from.getTime() >= ON_FOR_AT_LEAST_MS
   )
 }
 
