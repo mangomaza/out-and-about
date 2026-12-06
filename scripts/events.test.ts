@@ -219,7 +219,69 @@ describe('withoutDuplicates', () => {
 
   it('keeps both when the names are different', () => {
     const concert = { ...listing, name: 'Christmas Concert in the Square' }
-    expect(withoutDuplicates([permit, concert])).toHaveLength(2)
+    expect(withoutDuplicates([permit, concert])).toEqual([permit, concert])
+  })
+
+  // Visit Perth's page for the same market, with its Saturday and Sunday sessions
+  const visitPerthSession = (day: string): Event => ({
+    ...event(
+      `visit-perth:perth-latin-market:${day}T09:00`,
+      `${day}T09:00:00+08:00`,
+      `${day}T15:00:00+08:00`,
+    ),
+    name: 'Perth Latin Market',
+    lat: -31.9565,
+    lon: 115.8735,
+    price: 'free',
+    source: 'visit-perth',
+    url: 'https://www.visitperth.com/events/perth-latin-market/',
+  })
+
+  it("keeps Eventfinda's copy over Visit Perth's, and Visit Perth's sessions on other days", () => {
+    const saturday = visitPerthSession('2026-12-12')
+    const sunday = visitPerthSession('2026-12-13')
+    expect(withoutDuplicates([saturday, sunday, listing])).toEqual([
+      saturday,
+      listing,
+    ])
+  })
+
+  it("takes a permit's days off for a Visit Perth session too", () => {
+    const sunday = visitPerthSession('2026-12-13')
+    expect(withoutDuplicates([permit, sunday])).toEqual([sunday])
+  })
+
+  it('only keeps Eventfinda when all three list the same day', () => {
+    const sunday = visitPerthSession('2026-12-13')
+    expect(withoutDuplicates([permit, sunday, listing])).toEqual([listing])
+  })
+
+  it('keeps the first of two Visit Perth pages for the same session', () => {
+    // Two pages for one free film at Northbridge Piazza on 12 Dec
+    const film = {
+      ...event(
+        'visit-perth:free-festive-flicks-for-kids-abominable:2026-12-12T18:30',
+        '2026-12-12T18:30:00+08:00',
+        '2026-12-12T20:00:00+08:00',
+      ),
+      name: 'FREE FESTIVE FLICKS FOR KIDS | ABOMINABLE',
+      source: 'visit-perth',
+    }
+    const sameFilm = {
+      ...film,
+      id: 'visit-perth:free-festive-flicks-for-kids:2026-12-12T18:30',
+      name: 'FREE FESTIVE FLICKS FOR KIDS',
+    }
+    expect(withoutDuplicates([film, sameFilm])).toEqual([film])
+  })
+
+  it("keeps a Visit Perth session that's on at a different time from Eventfinda's", () => {
+    const morning = {
+      ...visitPerthSession('2026-12-13'),
+      start: '2026-12-13T07:00:00+08:00',
+      end: '2026-12-13T09:30:00+08:00',
+    }
+    expect(withoutDuplicates([morning, listing])).toEqual([morning, listing])
   })
 })
 

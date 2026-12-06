@@ -7,7 +7,12 @@ import {
   startOfPerthDay,
   toPerthIso,
 } from '../src/perth-time.ts'
-import { type EventSource, type Fetcher, WINDOW_DAYS } from './events.ts'
+import {
+  type EventSource,
+  type Fetcher,
+  NOT_AN_OUTING,
+  WINDOW_DAYS,
+} from './events.ts'
 import { PERTH_BBOX } from './places.ts'
 
 // Eventfinda's API, on the free account I applied for, with HTTP basic auth (ADR-014)
@@ -51,11 +56,6 @@ const FIELDS = [
 // Professional and Education to Dance Classes and Mind & Body, is something you sign up for rather
 // than go out to. An event's category is one of its children, one level down.
 const CLASSES = 3
-
-// For a class or a business event listed under the wrong category. Word by word, so "Classic" and
-// "Masterclass" don't count.
-const NOT_AN_OUTING =
-  /\b(?:class(?:es)?|playgroups?|roundtables?|networking|workshops?|seminars?|conferences?|webinars?|support groups?|info(?:rmation)? sessions?)\b/i
 
 // The free account gives "a restricted set of event information", so every field might be missing
 // and a flag might come as true, 1 or "1"

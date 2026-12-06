@@ -14,6 +14,11 @@ export interface EventSource {
 // The screen only needs today and the coming weekend, and a few days spare covers a late deploy
 export const WINDOW_DAYS = 10
 
+// For a class or a business event a source files under the wrong category. Word by word, so
+// "Classic" and "Masterclass" don't count.
+export const NOT_AN_OUTING =
+  /\b(?:class(?:es)?|playgroups?|roundtables?|networking|workshops?|seminars?|conferences?|webinars?|support groups?|info(?:rmation)? sessions?)\b/i
+
 const hasPosition = ({ lat, lon }: Event) =>
   Number.isFinite(lat) && Number.isFinite(lon)
 
@@ -102,7 +107,6 @@ const overlap = (a: Span, b: Span) =>
   Date.parse(b.start) < Date.parse(a.end)
 
 const sameEvent = (a: Event, b: Event) =>
-  a.source !== b.source &&
   overlap(a, b) &&
   distanceKm(a, b) <= SAME_SPOT_KM &&
   similarNames(a.name, b.name)
@@ -130,14 +134,31 @@ function daysLeft(event: Event, copies: Event[]): Event[] {
   return runs
 }
 
-// A City of Perth permit only has its days, so on the days Eventfinda lists the same thing in the
-// same spot, its copy with times and a link is the one that stays. The permit keeps its other days,
-// so a weekend market Eventfinda only lists on the Saturday still shows on the Sunday.
+// Its sessions and prices come from the tickets, so its copy is the one that stays (ADR-018)
+const FIRST_CHOICE = 'eventfinda'
+
+// When two listings with times are the same thing, Eventfinda's copy stays over Visit Perth's, and
+// between two from the same source, like two Visit Perth pages for one free film, the first does
+function listingsToKeep(listings: Event[]): Set<Event> {
+  const firstChoiceFirst = [...listings].sort(
+    (a, b) =>
+      Number(b.source === FIRST_CHOICE) - Number(a.source === FIRST_CHOICE),
+  )
+  const kept: Event[] = []
+  for (const listing of firstChoiceFirst) {
+    if (!kept.some((other) => sameEvent(listing, other))) kept.push(listing)
+  }
+  return new Set(kept)
+}
+
+// A City of Perth permit only has its days, so on the days a listing with times has the same thing
+// in the same spot, the listing with its times and link is the one that stays. The permit keeps its
+// other days, so a weekend market Eventfinda only lists on the Saturday still shows on the Sunday.
 export function withoutDuplicates(events: Event[]): Event[] {
-  const listings = events.filter((event) => !event.allDay)
+  const kept = listingsToKeep(events.filter((event) => !event.allDay))
   return events.flatMap((event) => {
-    if (!event.allDay) return [event]
-    const copies = listings.filter((listing) => sameEvent(event, listing))
+    if (!event.allDay) return kept.has(event) ? [event] : []
+    const copies = [...kept].filter((listing) => sameEvent(event, listing))
     return copies.length > 0 ? daysLeft(event, copies) : [event]
   })
 }

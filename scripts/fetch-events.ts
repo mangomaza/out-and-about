@@ -9,15 +9,16 @@ import {
   type EventSource,
   withoutDuplicates,
 } from './events.ts'
+import { visitPerth } from './visit-perth.ts'
 
 // Eventfinda needs its login, which only the deploy has, so CI and a laptop just skip it
 function sourcesToFetch(): EventSource[] {
   const credentials = credentialsFrom(process.env)
-  if (credentials) return [cityOfPerth, eventfinda(credentials)]
+  if (credentials) return [cityOfPerth, visitPerth(), eventfinda(credentials)]
   console.log(
     "Skipping Eventfinda, since EVENTFINDA_USERNAME and EVENTFINDA_PASSWORD aren't both set",
   )
-  return [cityOfPerth]
+  return [cityOfPerth, visitPerth()]
 }
 
 // Runs in every deploy and writes straight into the site, never onto a branch (ADR-014)
@@ -45,8 +46,15 @@ async function main(outputPath: string) {
       `${source}: ${kept} kept, ${timed} with a time, ${priced} with a price, ${free} free`,
     )
   }
-  const trimmed = collected.events.filter((event) => !events.includes(event))
-  console.log(`${trimmed.length} permits lost days that Eventfinda lists too`)
+  const dropped = collected.events.filter((event) => !events.includes(event))
+  const permits = dropped.filter(({ allDay }) => allDay)
+  const listings = dropped.filter(({ allDay }) => !allDay)
+  console.log(
+    `${permits.length} permits lost days that a listing with times covers: ${permits.map(({ name }) => name).join(', ') || 'none'}`,
+  )
+  console.log(
+    `${listings.length} listings were copies of another one: ${listings.map(({ name, source }) => `${name} (${source})`).join(', ') || 'none'}`,
+  )
   console.log(
     `Wrote ${events.length} events to ${outputPath} (${(text.length / 1024).toFixed(1)} KB)`,
   )
