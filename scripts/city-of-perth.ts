@@ -102,17 +102,40 @@ const MONTHS = [
   'november',
   'december',
 ]
-const MONTH_NAMES = MONTHS.join('|')
+// "Dec" and "Sept" count as well as "December"
+const MONTH_NAME = String.raw`(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)`
+const monthNumber = (name: string) =>
+  MONTHS.findIndex((month) =>
+    month.startsWith(name.toLowerCase().slice(0, 3)),
+  ) + 1
+const WEEKDAY_NAME = String.raw`(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*`
+const ORDINAL = '(?:st|nd|rd|th)?'
+const TO = String.raw`\s*(?:-|–|—|to)\s*`
+const AND = String.raw`\s*(?:,|&|\band\b)\s*`
 const NUMERIC_DATE = String.raw`\b(\d{1,2})/(\d{1,2})(?:/(\d{4}|\d{2}))?\b`
-const WRITTEN_DATE = String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(${MONTH_NAMES})\b(?:\s+(\d{4}))?`
-// "02/10/2026 - 30/04/2026" or "1 October - 13 November" is a season, not two days
-const DATE_RANGE = new RegExp(
-  String.raw`(?:${NUMERIC_DATE}|${WRITTEN_DATE})\s*(?:-|–|—|to)\s*(?:[a-z]+day\s+)?(?:${NUMERIC_DATE}|${WRITTEN_DATE})`,
+const WRITTEN_DATE = String.raw`\b(\d{1,2})${ORDINAL}\s+(${MONTH_NAME})\b(?:\s+(\d{4}))?`
+const ANY_DATE = String.raw`(?:${NUMERIC_DATE}|${WRITTEN_DATE})`
+// The month and year a written date ends on, for the days before it that leave them off
+const MONTH_AHEAD = String.raw`\d{1,2}${ORDINAL}\s+(${MONTH_NAME})\b(?:\s+(\d{4}))?`
+// "12-13 December 2026" or "Saturday 12 - Sunday 13 December" is a range, so the first day gets the
+// month written out too
+const DAY_TO_DAY = new RegExp(
+  String.raw`(?<!/)\b(\d{1,2})${ORDINAL}${TO}(?=(?:${WEEKDAY_NAME}\s+)?${MONTH_AHEAD})`,
   'gi',
 )
-// "20 & 21 December 2026" is two days, so the first one gets the month written out too
-const DAY_AND_DAY = new RegExp(
-  String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s*(?:&|and)\s*(?=\d{1,2}(?:st|nd|rd|th)?\s+(${MONTH_NAMES})\b(?:\s+(\d{4}))?)`,
+// "20 & 21 December 2026" or "Friday 24th, Saturday 25th and Monday 27th September 2027" is a list
+// of days, so every one before the last gets the month written out too
+const DAY_IN_A_LIST = new RegExp(
+  String.raw`(?<!/)\b(\d{1,2})${ORDINAL}${AND}(?=(?:(?:${WEEKDAY_NAME}\s+)?\d{1,2}${ORDINAL}${AND})*(?:${WEEKDAY_NAME}\s+)?${MONTH_AHEAD})`,
+  'gi',
+)
+const DATE_RANGE = new RegExp(
+  String.raw`${ANY_DATE}${TO}(?:${WEEKDAY_NAME}\s+)?${ANY_DATE}`,
+  'gi',
+)
+// "Bump in Tuesday 30 March" or "bump out 7/12" are days the site's booked, not days it's on
+const BUMP_DAYS = new RegExp(
+  String.raw`\bbump[\s-]*(?:in|out)\b[\s:,-]*(?:(?:on|from)\s+)?(?:${WEEKDAY_NAME}\s+)?${ANY_DATE}(?:${TO}(?:${WEEKDAY_NAME}\s+)?${ANY_DATE})?`,
   'gi',
 )
 
@@ -133,34 +156,56 @@ function dayInside(
     .find((candidate) => candidate >= first && candidate <= last)
 }
 
-// The single days a schedule lists, like "05/12/2026 06/12/2026", "27/12, 31/12" or "Sunday 13
-// December 2026"
+// Every date in the text in order, undefined for the ones outside the permit
+function datesIn(text: string, first: Day, last: Day): (Day | undefined)[] {
+  return [...text.matchAll(new RegExp(ANY_DATE, 'gi'))].map(
+    ([, day, month, year, writtenDay, monthName, writtenYear]) =>
+      day
+        ? dayInside(first, last, Number(month), Number(day), year)
+        : dayInside(
+            first,
+            last,
+            monthNumber(monthName),
+            Number(writtenDay),
+            writtenYear,
+          ),
+  )
+}
+
+// Up to a week with no days listed, a permit is a festival or a weekend that runs every day
+const SHORT_RUN_DAYS = 7
+
+// A range of up to a week inside the permit, like "5/12 - 6/12", is every day of it. A longer one,
+// like "02/10/2026 - 30/04/2026" or "1 October - 13 November", is the season and doesn't say which
+// days.
+function daysOfRange(range: string, first: Day, last: Day): Day[] {
+  const [from, to] = datesIn(range, first, last)
+  if (!from || !to || to < from) return []
+  const days = everyDay(from, to)
+  return days.length <= SHORT_RUN_DAYS ? days : []
+}
+
+// The days a schedule lists, like "05/12/2026 06/12/2026", "27/12, 31/12", "Sunday 13 December 2026"
+// or "12-13 December"
 function listedDays(schedule: string, first: Day, last: Day): Day[] {
   const text = schedule
-    .replace(DAY_AND_DAY, '$1 $2 $3 ')
-    .replace(DATE_RANGE, ' ')
+    .replace(DAY_TO_DAY, '$1 $2 $3 - ')
+    .replace(DAY_IN_A_LIST, '$1 $2 $3, ')
+    .replace(BUMP_DAYS, ' ')
   const found = [
-    ...[...text.matchAll(new RegExp(NUMERIC_DATE, 'g'))].map(
-      ([, day, month, year]) =>
-        dayInside(first, last, Number(month), Number(day), year),
+    ...[...text.matchAll(DATE_RANGE)].flatMap(([range]) =>
+      daysOfRange(range, first, last),
     ),
-    ...[...text.matchAll(new RegExp(WRITTEN_DATE, 'gi'))].map(
-      ([, day, monthName, year]) =>
-        dayInside(
-          first,
-          last,
-          MONTHS.indexOf(monthName.toLowerCase()) + 1,
-          Number(day),
-          year,
-        ),
-    ),
+    ...datesIn(text.replace(DATE_RANGE, ' '), first, last),
   ]
   return [...new Set(found.filter((day) => day !== undefined))].sort()
 }
 
 const WEEKDAYS = ['sun', 'mon', 'tues', 'wednes', 'thurs', 'fri', 'satur']
+const WEEKDAY = String.raw`(?:${WEEKDAYS.join('|')})day`
+// "Fridays", "Every Friday" or "each Saturday and Sunday"
 const EVERY_WEEKDAY = new RegExp(
-  String.raw`\b(${WEEKDAYS.join('|')})days\b`,
+  String.raw`\b(?:(?:every|each)\s+${WEEKDAY}s?(?:${AND}${WEEKDAY}s?)*|${WEEKDAY}s)\b`,
   'gi',
 )
 
@@ -173,18 +218,18 @@ function onWeekdays(first: Day, last: Day, weekdays: Set<number>): Day[] {
 
 const WEEKEND = new Set([0, 6])
 
-// "Fridays" on a season's permit means every Friday in it. "Friday" on its own is just one day.
+// "Fridays" or "Every Friday" on a season's permit means every Friday in it. "Friday" on its own is
+// just one day.
 function weeklyDays(schedule: string, first: Day, last: Day): Day[] {
   const weekdays = new Set(
-    [...schedule.matchAll(EVERY_WEEKDAY)].map(([, name]) =>
-      WEEKDAYS.indexOf(name.toLowerCase()),
+    [...schedule.matchAll(EVERY_WEEKDAY)].flatMap(([match]) =>
+      [...match.matchAll(new RegExp(WEEKDAY, 'gi'))].map(([name]) =>
+        WEEKDAYS.indexOf(name.toLowerCase().slice(0, -3)),
+      ),
     ),
   )
   return onWeekdays(first, last, weekdays)
 }
-
-// Up to a week with no days listed, a permit is a festival or a weekend that runs every day
-const SHORT_RUN_DAYS = 7
 
 // Which days a permit is actually on. Undefined when it covers a season and the schedule doesn't
 // say which days, since a market every Friday would otherwise show up as on every day.
