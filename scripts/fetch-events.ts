@@ -45,8 +45,15 @@ async function main(outputPath: string) {
       `${source}: ${kept} kept, ${timed} with a time, ${priced} with a price, ${free} free`,
     )
   }
-  const trimmed = collected.events.filter((event) => !events.includes(event))
-  console.log(`${trimmed.length} permits lost days that Eventfinda lists too`)
+  const dropped = collected.events.filter((event) => !events.includes(event))
+  const permits = dropped.filter(({ allDay }) => allDay)
+  const listings = dropped.filter(({ allDay }) => !allDay)
+  console.log(
+    `${permits.length} permits lost days that a listing with times covers: ${permits.map(({ name }) => name).join(', ') || 'none'}`,
+  )
+  console.log(
+    `${listings.length} listings were copies of another one: ${listings.map(({ name, source }) => `${name} (${source})`).join(', ') || 'none'}`,
+  )
   console.log(
     `Wrote ${events.length} events to ${outputPath} (${(text.length / 1024).toFixed(1)} KB)`,
   )
