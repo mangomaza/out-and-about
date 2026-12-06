@@ -1,0 +1,117 @@
+import { distanceKm, type LatLon } from './distance.ts'
+import { isWeekendOver } from './event-filters.ts'
+import {
+  clockTime,
+  minutesLeftOpen,
+  perthWeekMinute,
+  type WeeklyHours,
+} from './hours.ts'
+import { kindLabel, minutesAway } from './pick-details.ts'
+import { GROUP_OF, type Kind, type Place } from './place.ts'
+import type { Switches, When } from './switches.ts'
+
+// Somewhere to go after an outdoor pick, so one pick turns into a plan, like a sunset at the beach
+// and then gelato (ADR-020)
+const AFTER_KINDS: readonly Kind[] = ['cafe', 'dessert', 'bar']
+
+// A short walk from the pick, going by the same rough time the cards show (ADR-006), which comes to
+// about 650 m in a straight line
+export const AFTER_WALK_MINUTES = 10
+
+// You'd go once you're done at the park or the beach, so it needs longer than the half hour a café's
+// own card needs
+const AFTER_OPEN_FOR = 60
+
+const DAY = 1440
+
+// This weekend has no now to go from, so it goes from 7 pm on the Saturday and the Sunday, which is
+// just after a summer sunset and dinner time the rest of the year. In minutes since Monday midnight,
+// like perthWeekMinute.
+const WEEKEND_EVENINGS = [
+  { day: 'Sat', from: 5 * DAY + 19 * 60 },
+  { day: 'Sun', from: 6 * DAY + 19 * 60 },
+]
+
+export interface After {
+  place: Place
+  km: number
+  // "till 10 pm" for Now, or "Sat and Sun till 10 pm" for This weekend
+  opening: string
+}
+
+// "till 10 pm" when it's open for the hour from this minute of the week, or "all night" when it
+// doesn't shut before the same time tomorrow. Without "open", which the line has no room for.
+function openTill(hours: WeeklyHours, from: number): string | undefined {
+  const left = minutesLeftOpen(hours, from)
+  if (left < AFTER_OPEN_FOR) return undefined
+  return left >= DAY ? 'all night' : `till ${clockTime(from + left)}`
+}
+
+// The weekend evenings still to come, and from Sunday evening next weekend's, the same as the
+// weekend switch. "Sat and Sun till 10 pm" when they match, and otherwise just the first one, like
+// "Sat till 11 pm", since a pub that shuts earlier on Sunday would put the line onto two.
+function weekendOpening(hours: WeeklyHours, now: Date): string | undefined {
+  const at = isWeekendOver(now) ? 0 : perthWeekMinute(now)
+  const [first, second] = WEEKEND_EVENINGS.flatMap(({ day, from }) => {
+    const till = from >= at ? openTill(hours, from) : undefined
+    return till ? [{ day, till }] : []
+  })
+  if (!first) return undefined
+  return first.till === second?.till
+    ? `Sat and Sun ${first.till}`
+    : `${first.day} ${first.till}`
+}
+
+const openingAfter = (hours: WeeklyHours, when: When, now: Date) =>
+  when === 'now'
+    ? openTill(hours, perthWeekMinute(now))
+    : weekendOpening(hours, now)
+
+// The nearest café, ice cream shop or bar a short walk from an outdoor pick that'll still be open
+// once you're done there, and isn't already one of the picks on screen. Free only says no to
+// spending money, so then there's nothing.
+export function afterFor(
+  pick: LatLon & { kind: Kind },
+  places: Place[],
+  onScreen: string[],
+  { when, freeOnly }: Switches,
+  now: Date,
+): After | undefined {
+  if (freeOnly || GROUP_OF[pick.kind] !== 'outdoors') return undefined
+  const nearby = places
+    .filter(
+      ({ id, kind }) => AFTER_KINDS.includes(kind) && !onScreen.includes(id),
+    )
+    .map((place) => ({ place, km: distanceKm(pick, place) }))
+    .filter(({ km }) => minutesAway(km, 'walk') <= AFTER_WALK_MINUTES)
+    .sort((a, b) => a.km - b.km)
+  for (const { place, km } of nearby) {
+    const opening = place.hours && openingAfter(place.hours, when, now)
+    if (opening) return { place, km, opening }
+  }
+  return undefined
+}
+
+// To the nearest 50 m, since it's a straight line and only a rough guide like the cards' (ADR-006)
+const roughMetres = (km: number) => Math.max(50, Math.round(km * 20) * 50)
+
+export interface AfterText {
+  // "ice cream", in the food colour on the card
+  kind: string
+  // "200 m · till 10 pm"
+  detail: string
+  // What VoiceOver reads for the link, the whole line as a sentence
+  label: string
+}
+
+// The card shows "After: Gelare, ice cream · 200 m · till 10 pm", with the name opening the same maps
+// search a card does
+export function describeAfter({ place, km, opening }: After): AfterText {
+  const kind = kindLabel(place.kind).toLowerCase()
+  const metres = roughMetres(km)
+  return {
+    kind,
+    detail: `${metres} m · ${opening}`,
+    label: `After this, ${place.name}, ${kind}, ${metres} metres, open ${opening}, in Google Maps`,
+  }
+}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { afterFor } from './after.ts'
 import { announce } from './announce.ts'
 import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
@@ -71,6 +72,7 @@ function Picks({
   const rounds = useMemo(() => roundsFor(choices), [roundsFor, choices])
   const [round, setRound] = useState(0)
   const shown = rounds.length > 0 ? rounds[round % rounds.length] : []
+  const onScreen = shown.map(({ id }) => id)
   const widenings =
     shown.length === 0
       ? wideningsFor(choices, (wider) => roundsFor(wider).length > 0)
@@ -116,6 +118,7 @@ function Picks({
             when={choices.when}
             now={now}
             sunset={sunset}
+            after={afterFor(pick, places, onScreen, choices, now)}
           />
         ))}
       </ul>
