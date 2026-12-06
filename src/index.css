@@ -294,14 +294,15 @@ header > .switches {
   list-style: none;
 }
 
-/* The card's link holds the picture, label, name and detail, and Apple Maps sits on the label's row,
-   which always has room, so the detail gets the whole width and mostly stays on one line. Both share
-   the card's columns through subgrid. An outdoor pick's after line and a photo's credit go in rows of
-   their own below, outside the link. */
+/* The card's link holds the picture, label, name, detail and a park's or beach's facilities, and
+   Apple Maps sits on the label's row, which always has room, so the detail gets the whole width and
+   mostly stays on one line. Both share the card's columns through subgrid. An outdoor pick's after
+   line and a photo's credit go in rows of their own below, outside the link. A row with nothing in it
+   takes no room. */
 .pick {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-rows: repeat(6, auto);
+  grid-template-rows: repeat(7, auto);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--card);
@@ -351,7 +352,7 @@ header > .switches {
 
 .pick-main {
   grid-column: 1 / -1;
-  grid-row: 1 / span 4;
+  grid-row: 1 / span 5;
   display: grid;
   grid-template-columns: subgrid;
   grid-template-rows: subgrid;
@@ -476,6 +477,27 @@ header > .switches {
   padding-bottom: var(--space-1);
 }
 
+/* What's at a park or beach, like "Playground · toilets · BBQ" (ADR-024). It's about the place, so
+   it's inside the link, and like the after line it stays on one line to keep three cards in view
+   above Shuffle. The card's bottom padding moves down to it. */
+.pick:has(.pick-facilities) .pick-detail {
+  padding-bottom: 0;
+}
+
+.pick-facilities {
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-3);
+  overflow: hidden;
+  font: var(--text-foot);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+.pick:has(.pick-after, .pick-credit) .pick-facilities {
+  padding-bottom: var(--space-1);
+}
+
 /* Share and Apple Maps, packed close so "Event · from $125" still fits beside them on a 375 px
    phone. Their 44 px tap areas centre on the label, which is 13 px at 1.2 under
    12 px of padding, and the negative bottom margin stops them making the label's row any taller */
@@ -518,7 +540,7 @@ header > .switches {
    it's a row of pieces that keep their spaces. */
 .pick-after {
   grid-column: 1 / -1;
-  grid-row: 5;
+  grid-row: 6;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -553,7 +575,7 @@ header > .switches {
 /* Under the detail and outside the card's link, so its own links don't nest */
 .pick-credit {
   grid-column: 1 / -1;
-  grid-row: 6;
+  grid-row: 7;
   margin: var(--space-1) 0 0;
   padding: 0 var(--space-4) var(--space-3);
   font: var(--text-foot);
