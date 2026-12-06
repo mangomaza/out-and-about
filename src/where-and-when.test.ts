@@ -99,7 +99,7 @@ describe('describeWhereAndWhen with the weather', () => {
         undefined,
         clear,
       ),
-    ).toBe('Northbridge · Sat 6:40 pm · 24° clear')
+    ).toBe('Northbridge · 6:40 pm · 24° clear')
   })
 
   it("puts the weekend days' weather in place of This weekend, which won't fit beside it", () => {

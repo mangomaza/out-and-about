@@ -64,7 +64,7 @@ Radius is `--radius-s` 8 px for small things like the Apple Maps link's focus ri
 
 ## Components
 
-**Where and when.** Under the title in `--text-small` and `--muted`, like "Northbridge · Fri 6:30 pm", or "Northbridge · This weekend". With a forecast it ends with the weather, "Northbridge · Fri 6:30 pm · 22° clear", and for This weekend the days' weather takes the place of "This weekend", "Northbridge · Sat 33° · Sun showers", so it has a chance of fitting beside Change at 375 px. Once there are suburbs to pick from it's a button that opens Pick a spot, and a picked suburb shows its own name there.
+**Where and when.** Under the title in `--text-small` and `--muted`, like "Northbridge · Fri 6:30 pm", or "Northbridge · This weekend". With a forecast it ends with the weather and drops the weekday, "Northbridge · 6:30 pm · 22° clear", and for This weekend the days' weather takes the place of "This weekend", "Northbridge · Sat 33° · Sun showers", so it has a chance of fitting beside Change at 375 px. Once there are suburbs to pick from it's a button that opens Pick a spot, and a picked suburb shows its own name there.
 
 **Switches.** Walk/Drive is a pill with a 1.5 px `--primary` border and a 2 px gap inside it. The chosen side fills with `--primary` as a smaller pill and its text turns `--paper`. Each side is 44 px tall with `--space-3` either side of its text. Now/This weekend is the same, and Free only is a chip as tall as the pills, outlined when off and filled with a small drawn check when on. Now/This weekend and Free only are a pair, so on a phone they wrap together onto the row under Walk/Drive, and on one narrower than 375 px Free only goes on a third.
 
