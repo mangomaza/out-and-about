@@ -229,12 +229,13 @@ function listingUrl(event: ApiEvent): string | undefined {
     : undefined
 }
 
-// "Rydges Fortitude Valley, Bowen Hills, Queensland" starts with the venue
+// "Rydges Fortitude Valley, Bowen Hills, Queensland" starts with the venue. With neither, it's left
+// empty, so the maps link goes to the event's point instead of searching for "Perth".
 function venueOf(event: ApiEvent): string {
   return (
     event.location?.name?.trim() ||
     event.location_summary?.split(',')[0].trim() ||
-    'Perth'
+    ''
   )
 }
 

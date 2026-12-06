@@ -183,6 +183,13 @@ describe('toEvents', () => {
       [-31.93, 115.87],
     ])
   })
+
+  it('leaves the venue empty when there is no location name or summary', () => {
+    const [event] = toEvents([
+      listed({ location: null, location_summary: null }),
+    ])
+    expect(event.venue).toBe('')
+  })
 })
 
 describe('isAnOuting', () => {
