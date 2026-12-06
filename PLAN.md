@@ -38,6 +38,8 @@ Later that night the app got a sense of the time of day. For the hour and a half
 
 A second fresh review that night went over everything since the first, and the time, sun, weekend and deploy changes all held up. It found three events bugs. Two gigs at Milk Bar the same night had been merging into one, and free drop-in things like the City's carollers dropped off Now 15 minutes in. A run of nights ending at midnight would have shown as one week-long block. All three are fixed, along with focus going missing after Use my location. From 6 pm on a Sunday the weekend switch says Next weekend, since the rest of Sunday is what Now already shows. Then I swept the live picks across Fremantle, Scarborough, Subiaco, Joondalup and Armadale at 8 am, 6:30 pm and 9 pm. The beaches and lookouts came up at sunset and the bars and ice cream at night as they should. A Waterford gallery tagged `24/7` kept turning up as the culture pick from 15 km away, so places tagged as never shutting get dropped now.
 
+The last thing that night was the weather (ADR-019). The deploy asks Open-Meteo for an hourly forecast at five spots, Joondalup, the CBD, Fremantle, Rockingham and Kalamunda, and ships it as `weather.json` next to the events, about 7 KB, so the phone never sends anyone its location for it. The line under the title gets the weather for the nearest spot, "Northbridge · Fri 6:30 pm · 22° clear", and for This weekend each day's high or its rain, "Northbridge · Sat 33° · Sun showers". For Now, rain likely this hour or the next puts the cafés, bars, museums and galleries above the parks and beaches and takes the sunset boost away, and 35° or more in the daytime puts the beach first, then the air conditioned museums, and leaves the walking trails out. This weekend keeps its order. When Open-Meteo's down the site goes out without the weather and nothing else changes.
+
 On the last 6 Dec pull the deploy ships 1,310 of 3,226 places (684 parks, 160 walks, 51 beaches, 34 lookouts, 257 cafés, 87 bars, 17 ice cream shops, 12 museums and 8 galleries) and 337 suburbs for the picker, about 55 KB gzipped, with 161 photos that only load as their cards show up, and 173 events (115 from Visit Perth, 51 from Eventfinda and 7 permits). The first pull after the hours went in crashed, because the pull job never installs npm packages and `places.ts` had started importing the hours parser, so there's a test now that fails if anything the pull runs reaches an npm package.
 
 ## Checks on my iPhone
@@ -56,6 +58,7 @@ These can only be done on the phone, and they're what's left before I'd call it 
 10. Tap Share on a card. The share sheet should come up with the place's name, and sending it to myself in Messages should give a link that opens the place in maps.
 11. On a Sunday night, the weekend switch should say Next weekend and show next Saturday's things.
 12. Open it near the coast in the hour before sunset. A beach or lookout should be the top card with the sunset time on it, and it should match the real sunset within a couple of minutes.
+13. Does the weather on the line under the title match the sky? Check it on a hot afternoon too, when the beach should be on top and there should be no walking trails, and with VoiceOver, which should read the line as degrees and words.
 
 ## Later
 
