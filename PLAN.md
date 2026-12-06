@@ -51,7 +51,7 @@ These can only be done on the phone, and they're what's left before I'd call it 
 5. Switch the phone to dark mode. Do the scenes swap to their dark versions? Safari has a bug with dark mode inside an image (ADR-015), which is why each scene is two files.
 6. Are three cards in view above Shuffle, with the home bar taking its space at the bottom?
 7. Tap an event card from Eventfinda. It should open the event's listing.
-8. Turn on VoiceOver and press Shuffle. It should only say "Showing" and the four names, and then swiping right should go through the cards.
+8. Turn on VoiceOver and press Shuffle. It should only say "Showing" and the four names, and then swiping right should go through the cards, reading each one in one go. Then set the rotor to Headings and swipe down. It should jump from place name to place name. If a card now takes an extra swipe to get past, say so, since the names only became headings on 6 Dec and that can be undone.
 9. Tap the line under the title. The keyboard should come up straight away with the field above it, Go should pick the top match, and VoiceOver should call it a dialog and read the field's label. Then turn location off and check Pick a suburb on the message gets picks up, and that the next open starts from location again.
 10. Tap Share on a card. The share sheet should come up with the place's name, and sending it to myself in Messages should give a link that opens the place in maps.
 11. On a Sunday night, the weekend switch should say Next weekend and show next Saturday's things.
