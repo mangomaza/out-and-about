@@ -153,7 +153,9 @@ export function withPhotos(
     const stored: StoredPhoto | undefined = place.wikidata
       ? photos[place.wikidata]
       : undefined
-    if (!stored || skipped.has(stored.title)) return place
+    if (!stored || skipped.has(stored.title) || skipped.has(place.id)) {
+      return place
+    }
     const photo: Photo = {
       src: `photos/${shippedFile(stored.file)}`,
       width: stored.width,

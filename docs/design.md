@@ -4,9 +4,9 @@ This is how Out and About works under the hood. The why behind each choice is in
 
 ## What it's for
 
-It answers "what can we do near here tonight?" on my phone. You open it, it finds where you are, and it shows a few good places close by, a mix of parks, lookouts, walking trails and beaches, and the cafés, bars, museums and galleries that are open, with a shuffle if none of them grab you. Tapping one opens it in Google Maps. Slice 1 is weekday evenings, so it's all free places and nothing has dates or prices.
+It answers "what can we do near here tonight?" on my phone. You open it, it finds where you are, and it shows a few good places close by, a mix of parks, lookouts, walking trails and beaches, and the cafés, bars, museums and galleries that are open, with a shuffle if none of them grab you, plus what's on now or this weekend. Tapping one opens it in Google Maps.
 
-The thing it must never turn into is another map you scroll around, which is what most apps for this already are. It shouldn't need an account, cost money per use, or send my location anywhere. Slice 1 is done when I've used it for a real outing, by 31 Jan 2027.
+The thing it must never turn into is another map you scroll around, which is what most apps for this already are. It shouldn't need an account, cost money per use, or send my location anywhere.
 
 ## How the data gets to the phone
 
@@ -40,7 +40,7 @@ On deploy, `build-places` reads `photos.json` from next to the raw `places.json`
 
 ## Places that open and shut
 
-Slice 2 brings in cafés (`amenity=cafe`), ice cream shops (`amenity=ice_cream` or `shop=ice_cream`), bars and pubs (`amenity=bar` or `pub`, one kind that reads as Bar), museums (`tourism=museum`) and galleries (`tourism=gallery`). The pull only asks for the ones with a name and an `opening_hours` tag, since one without could be shut, and keeps the tag and any `fee` tag as they are (ADR-003). On 6 Dec that was 400 of the 1,487 named ones in the box. The rest of the rules apply to them too, and a café only merges with another of the same name within 100 m, because that's the same café mapped as a point and as its building, while a chain's branches can be a kilometre apart.
+The pull also brings in cafés (`amenity=cafe`), ice cream shops (`amenity=ice_cream` or `shop=ice_cream`), bars and pubs (`amenity=bar` or `pub`, one kind that reads as Bar), museums (`tourism=museum`) and galleries (`tourism=gallery`). The pull only asks for the ones with a name and an `opening_hours` tag, since one without could be shut, and keeps the tag and any `fee` tag as they are (ADR-003). On 6 Dec that was 400 of the 1,487 named ones in the box. The rest of the rules apply to them too, and a café only merges with another of the same name within 100 m, because that's the same café mapped as a point and as its building, while a chain's branches can be a kilometre apart.
 
 Every place also gets `suburb`, the nearest `place=suburb` or `place=town` point, which the query already fetched to name the unnamed beaches. The maps links search for "<name>, <suburb>, Western Australia" (ADR-007). The nearest point isn't always the suburb in the address, but it's always the one next door, so the search still lands. Of the 103 new places with an `addr:suburb` tag, 73 matched, and the rest were things like Northbridge for an address in Perth.
 
@@ -62,7 +62,7 @@ The time on each pick is a rough guess from the straight-line distance (ADR-006)
 
 ## Events
 
-Slice 2 adds what's on, as one more kind of card in the same mix as the places.
+Events are what's on, as one more kind of card in the same mix as the places.
 
 Events get built in the deploy and never committed (ADR-014). `scripts/fetch-events.ts` runs in every deploy, just before `vite build`, asks each source in `scripts/` for its events, and writes `public/events.json` into the site. `deploy.yml` has a second cron at 6:17 am, 11:17 am, 4:17 pm and 8:17 pm Perth time that rebuilds the events and redeploys, and the weekly Overpass pull only runs on its own cron or a manual run, by checking `github.event.schedule`. A source is an `EventSource` with a name and a `fetchEvents`, and there are two, the City of Perth and Eventfinda. When a source fails the site goes out without its events and the run gets a `::warning::`. Then `upcomingEvents` in `scripts/events.ts` drops anything that's ended, starts more than 10 days out or has no position, and puts the soonest first, and `withoutDuplicates` drops a permit when Eventfinda lists the same thing. Every run logs, per source, how many events it kept and how many have a time, a price and free.
 

@@ -256,4 +256,16 @@ describe('withPhotos', () => {
       undefined,
     ])
   })
+
+  it("skips one place's photo by its id and keeps it for another place with the same item", () => {
+    const places = withPhotos(
+      [place('way/1', 'Q1'), place('way/2', 'Q1')],
+      { Q1: stored },
+      new Set(['way/2']),
+    )
+    expect(places.map(({ photo }) => photo?.author)).toEqual([
+      stored.author,
+      undefined,
+    ])
+  })
 })

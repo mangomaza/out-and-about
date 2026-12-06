@@ -12,7 +12,7 @@ Cafés, bars, museums and galleries only come in when OpenStreetMap has their op
 
 On the phone, the app gets your location, keeps what's within 2 km for a walk or 15 km for a drive, and drops anything that's shut. It builds shuffle rounds that go round four groups, outdoors, food and drink, culture and events, so you get a mix instead of five parks or five cafés. Each round takes four, with at most two of a kind, and never repeats a place until it wraps around. Each pick shows a rough time and when it closes, and opens in Google Maps by name and suburb, with an Apple Maps link as the fallback.
 
-Slice 2 adds what's on. The deploy fetches the City of Perth's event permits four times a day and ships them as a second small file, so even feeds with API keys won't need a server. With more time, I'd add real travel times. That needs a routing API with a key and a query per person, which is the one thing here that would bring in a backend.
+Events come from the City of Perth's open event permits and Eventfinda's developer API. The deploy fetches them four times a day with the API login in the repo's secrets and ships them as a second small file, so even a feed with a login doesn't need a server. With more time, I'd add real travel times. That needs a routing API with a key and a query per person, which is the one thing here that would bring in a backend.
 
 ## Technical deep-dive
 
