@@ -1,4 +1,5 @@
 import { distanceKm, type LatLon } from './distance.ts'
+import { weekendName } from './event-filters.ts'
 import { clockLabel, perthTime, WEEKDAYS } from './perth-time.ts'
 import type { Place } from './place.ts'
 import { RANGE_KM } from './ranking.ts'
@@ -16,7 +17,8 @@ function nearestSuburb(places: Place[], here: LatLon): string | undefined {
   return nearest?.suburb
 }
 
-// "Northbridge · Sat 6:40 pm" under the title, or "Northbridge · This weekend", in Perth time. A
+// "Northbridge · Sat 6:40 pm" under the title, or "Northbridge · This weekend" (Next weekend on a
+// Sunday night), in Perth time. A
 // picked suburb goes by its own name, since the closest place to its point can carry the one next door.
 export function describeWhereAndWhen(
   places: Place[],
@@ -27,7 +29,7 @@ export function describeWhereAndWhen(
 ): string {
   const time =
     when === 'weekend'
-      ? 'This weekend'
+      ? weekendName(now)
       : `${WEEKDAYS[perthTime(now).weekday]} ${clockLabel(now)}`
   const suburb = picked ?? nearestSuburb(places, here)
   return suburb ? `${suburb} · ${time}` : time

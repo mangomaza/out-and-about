@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { describeNothing, wideningsFor, type Choices } from './widen.ts'
 
 const narrowest: Choices = { mode: 'walk', when: 'now', freeOnly: true }
+const wednesday = new Date('2026-12-09T18:00:00+08:00')
+const sundayNight = new Date('2026-12-13T19:00:00+08:00')
 
 const offered = (choices: Choices, hasPicks: (wider: Choices) => boolean) =>
   wideningsFor(choices, hasPicks).map(({ widening }) => widening)
@@ -41,20 +43,35 @@ describe('wideningsFor', () => {
 
 describe('describeNothing', () => {
   it('says what was looked for', () => {
-    expect(describeNothing(narrowest, true)).toBe(
+    expect(describeNothing(narrowest, true, wednesday)).toBe(
       'Nothing free within 2 km right now.',
     )
     expect(
       describeNothing(
         { mode: 'drive', when: 'weekend', freeOnly: false },
         true,
+        wednesday,
       ),
     ).toBe('Nothing within 15 km this weekend.')
   })
 
+  it('says next weekend on a Sunday night', () => {
+    expect(
+      describeNothing(
+        { mode: 'walk', when: 'weekend', freeOnly: false },
+        true,
+        sundayNight,
+      ),
+    ).toBe('Nothing within 2 km next weekend.')
+  })
+
   it("says it's only Perth when no switch would help", () => {
     expect(
-      describeNothing({ mode: 'drive', when: 'now', freeOnly: false }, false),
+      describeNothing(
+        { mode: 'drive', when: 'now', freeOnly: false },
+        false,
+        wednesday,
+      ),
     ).toBe(
       'Nothing within 15 km right now. Out and About only covers Perth for now.',
     )

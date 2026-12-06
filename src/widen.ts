@@ -1,3 +1,4 @@
+import { weekendName } from './event-filters.ts'
 import { RANGE_KM, type Mode } from './ranking.ts'
 import type { Switches } from './switches.ts'
 
@@ -35,9 +36,10 @@ export function wideningsFor(
 export function describeNothing(
   { mode, when, freeOnly }: Choices,
   canWiden: boolean,
+  now: Date,
 ): string {
   const what = freeOnly ? 'Nothing free' : 'Nothing'
-  const time = when === 'now' ? 'right now' : 'this weekend'
+  const time = when === 'now' ? 'right now' : weekendName(now).toLowerCase()
   const sentence = `${what} within ${RANGE_KM[mode]} km ${time}.`
   return canWiden
     ? sentence

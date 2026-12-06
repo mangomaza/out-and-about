@@ -39,6 +39,17 @@ describe('describeWhereAndWhen', () => {
     ).toBe('Northbridge · This weekend')
   })
 
+  it('says next weekend on a Sunday night', () => {
+    expect(
+      describeWhereAndWhen(
+        [russellSquare],
+        forrestPlace,
+        'weekend',
+        new Date('2026-12-13T19:00:00+08:00'),
+      ),
+    ).toBe('Northbridge · Next weekend')
+  })
+
   it('skips a nearer place with no suburb', () => {
     const unnamed = place('Forrest Place', -31.9516, 115.8587)
     expect(

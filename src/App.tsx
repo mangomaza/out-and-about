@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { Event } from './event.ts'
+import { weekendName } from './event-filters.ts'
 import Picks from './Picks.tsx'
 import type { Suburb } from './place.ts'
 import type { Mode } from './ranking.ts'
@@ -21,9 +22,10 @@ const MODES: { value: Mode; label: string }[] = [
   { value: 'drive', label: 'Drive' },
 ]
 
-const WHENS: { value: When; label: string }[] = [
+// The weekend one turns into Next weekend on a Sunday night
+const whensAt = (now: Date): { value: When; label: string }[] => [
   { value: 'now', label: 'Now' },
-  { value: 'weekend', label: 'This weekend' },
+  { value: 'weekend', label: weekendName(now) },
 ]
 
 // Eventfinda's terms want this link on any page showing their events (ADR-014), so it's there
@@ -320,7 +322,7 @@ function App() {
           <div className="switches">
             <Pill
               label="When"
-              options={WHENS}
+              options={whensAt(now)}
               value={choices.when}
               onChange={(when) => choose({ ...choices, when })}
             />

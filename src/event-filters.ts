@@ -44,15 +44,30 @@ export function isOnNowOrLaterToday(event: Event, now: Date): boolean {
 }
 
 const SATURDAY = 6
+// On a Sunday, the rest of the day is what Now already shows, and by the evening the weekend's
+// done, so from 6 pm the weekend switch looks at the next one
+const WEEKEND_OVER_AT_HOUR = 18
 
-function daysToSaturday({ weekday }: PerthTime): number {
-  // On a Sunday it's still this weekend, which started yesterday
-  return weekday === 0 ? -1 : SATURDAY - weekday
+export function isWeekendOver(now: Date): boolean {
+  const { weekday, hour } = perthTime(now)
+  return weekday === 0 && hour >= WEEKEND_OVER_AT_HOUR
 }
 
-// The coming Saturday and Sunday, or the current ones on a weekend
+export const weekendName = (now: Date) =>
+  isWeekendOver(now) ? 'Next weekend' : 'This weekend'
+
+function daysToSaturday(time: PerthTime, now: Date): number {
+  if (time.weekday !== 0) return SATURDAY - time.weekday
+  // On a Sunday it's still this weekend, which started yesterday, until the evening
+  return isWeekendOver(now) ? SATURDAY : -1
+}
+
+// The coming Saturday and Sunday, or the current ones on a weekend until Sunday evening
 export function thisWeekend(now: Date): { start: Date; end: Date } {
-  const start = addDays(startOfPerthDay(now), daysToSaturday(perthTime(now)))
+  const start = addDays(
+    startOfPerthDay(now),
+    daysToSaturday(perthTime(now), now),
+  )
   return { start, end: addDays(start, 2) }
 }
 
