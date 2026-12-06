@@ -7,6 +7,7 @@ import type { Suburb } from './place.ts'
 import type { Mode } from './ranking.ts'
 import { loadFreeOnly, loadMode, saveFreeOnly, saveMode } from './remembered.ts'
 import { announce } from './announce.ts'
+import { SHOW_OPTIONS, type Show } from './show.ts'
 import { measuredFrom } from './spot.ts'
 import SpotPicker from './SpotPicker.tsx'
 import type { When } from './switches.ts'
@@ -61,6 +62,37 @@ function Pill<T extends string>({
         </button>
       ))}
     </div>
+  )
+}
+
+interface ShowSelectProps {
+  value: Show
+  onChange: (show: Show) => void
+}
+
+// A native select dressed as a chip, so an iPhone opens its own picker for it, and it fits on Walk
+// and Drive's row instead of costing the screen a row of its own (ADR-021)
+function ShowSelect({ value, onChange }: ShowSelectProps) {
+  return (
+    <span className="show" data-chosen={value !== 'all'}>
+      <label htmlFor="show" className="visually-hidden">
+        Show
+      </label>
+      <select
+        id="show"
+        value={value}
+        onChange={(event) => onChange(event.target.value as Show)}
+      >
+        {SHOW_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M4.5 6.5 8 10l3.5-3.5" />
+      </svg>
+    </span>
   )
 }
 
@@ -152,10 +184,10 @@ function Body({
   }
 
   const { here } = location
-  const { mode, when, freeOnly } = choices
+  const { mode, when, freeOnly, show } = choices
   return (
     <Picks
-      key={`${mode}:${when}:${freeOnly}:${here.lat},${here.lon}`}
+      key={`${mode}:${when}:${freeOnly}:${show}:${here.lat},${here.lon}`}
       places={places.places}
       events={events}
       here={here}
@@ -249,12 +281,13 @@ function Credits({ events, hasWeather }: CreditsProps) {
 }
 
 function App() {
-  // Walk or Drive and Free only stick between opens, and it's always Now to start, since the app's
-  // mostly about tonight
+  // Walk or Drive and Free only stick between opens, and it's always Now and All kinds to start,
+  // since the app's mostly about tonight and what you're after changes each time
   const [choices, setChoices] = useState<Choices>(() => ({
     mode: loadMode(() => localStorage),
     when: 'now',
     freeOnly: loadFreeOnly(() => localStorage),
+    show: 'all',
   }))
   const location = useLocation()
   const places = usePlaces()
@@ -366,7 +399,11 @@ function App() {
             value={choices.mode}
             onChange={(mode) => choose({ ...choices, mode })}
           />
-          {/* Together, so they wrap as a pair under Walk/Drive on a phone */}
+          <ShowSelect
+            value={choices.show}
+            onChange={(show) => choose({ ...choices, show })}
+          />
+          {/* Together, so they wrap as a pair under Walk/Drive and the select on a phone */}
           <div className="switches">
             <Pill
               label="When"

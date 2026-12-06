@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { describeNothing, wideningsFor, type Choices } from './widen.ts'
 
-const narrowest: Choices = { mode: 'walk', when: 'now', freeOnly: true }
+const narrowest: Choices = {
+  mode: 'walk',
+  when: 'now',
+  freeOnly: true,
+  show: 'all',
+}
 const wednesday = new Date('2026-12-09T18:00:00+08:00')
 const sundayNight = new Date('2026-12-13T19:00:00+08:00')
 
@@ -31,13 +36,33 @@ describe('wideningsFor', () => {
       mode: 'drive',
       when: 'weekend',
       freeOnly: false,
+      show: 'all',
     })
   })
 
   it('has nothing to offer once every switch is already at its widest', () => {
     expect(
-      offered({ mode: 'drive', when: 'weekend', freeOnly: false }, () => true),
+      offered(
+        { mode: 'drive', when: 'weekend', freeOnly: false, show: 'all' },
+        () => true,
+      ),
     ).toEqual([])
+  })
+
+  it('offers all kinds when a group is chosen, in the order the switches sit', () => {
+    expect(offered({ ...narrowest, show: 'culture' }, () => true)).toEqual([
+      'drive',
+      'all kinds',
+      'weekend',
+      'paid too',
+    ])
+  })
+
+  it('goes back to all kinds and leaves the other switches be', () => {
+    const anyKindWould = (wider: Choices) => wider.show === 'all'
+    expect(
+      wideningsFor({ ...narrowest, show: 'events' }, anyKindWould),
+    ).toEqual([{ widening: 'all kinds', choices: narrowest }])
   })
 })
 
@@ -48,17 +73,30 @@ describe('describeNothing', () => {
     )
     expect(
       describeNothing(
-        { mode: 'drive', when: 'weekend', freeOnly: false },
+        { mode: 'drive', when: 'weekend', freeOnly: false, show: 'all' },
         true,
         wednesday,
       ),
     ).toBe('Nothing within 15 km this weekend.')
   })
 
+  it('names the group when one is chosen', () => {
+    expect(
+      describeNothing({ ...narrowest, show: 'events' }, true, wednesday),
+    ).toBe('No free events within 2 km right now.')
+    expect(
+      describeNothing(
+        { ...narrowest, freeOnly: false, show: 'food and drink' },
+        true,
+        wednesday,
+      ),
+    ).toBe('No food or drink within 2 km right now.')
+  })
+
   it('says next weekend on a Sunday night', () => {
     expect(
       describeNothing(
-        { mode: 'walk', when: 'weekend', freeOnly: false },
+        { mode: 'walk', when: 'weekend', freeOnly: false, show: 'all' },
         true,
         sundayNight,
       ),
@@ -68,7 +106,7 @@ describe('describeNothing', () => {
   it("says it's only Perth when no switch would help", () => {
     expect(
       describeNothing(
-        { mode: 'drive', when: 'now', freeOnly: false },
+        { mode: 'drive', when: 'now', freeOnly: false, show: 'all' },
         false,
         wednesday,
       ),

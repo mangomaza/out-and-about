@@ -1,0 +1,21 @@
+import { GROUP_OF, type Group, type Kind } from './place.ts'
+
+// What the select next to Walk/Drive narrows the picks down to, for when you already know you want
+// coffee. It isn't remembered, so every open starts on All kinds (ADR-021).
+export type Show = 'all' | Group
+
+export const SHOW_OPTIONS: { value: Show; label: string }[] = [
+  { value: 'all', label: 'All kinds' },
+  { value: 'outdoors', label: 'Outdoors' },
+  { value: 'food and drink', label: 'Food & drink' },
+  { value: 'culture', label: 'Culture' },
+  { value: 'events', label: 'Events' },
+]
+
+// A group keeps its own kinds and nothing else, so its rounds come out of the same ranking with
+// just the one line in it
+export function inGroup<T extends { kind: Kind }>(picks: T[], show: Show): T[] {
+  return show === 'all'
+    ? picks
+    : picks.filter(({ kind }) => GROUP_OF[kind] === show)
+}

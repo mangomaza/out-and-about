@@ -164,7 +164,7 @@ button {
   outline-offset: 2px;
 }
 
-/* Walk/Drive, Now/This weekend and Free only, wrapping onto a second row on a narrow phone */
+/* Walk/Drive and the kind select, then Now/This weekend and Free only on a second row on a phone */
 .switches {
   display: flex;
   flex-wrap: wrap;
@@ -218,7 +218,62 @@ header > .switches {
   border: 1.5px solid var(--primary);
 }
 
+/* The kind select, a native one so an iPhone opens its own picker, dressed as a chip with the
+   chevron drawn over its right end. It hugs the chosen label where the browser can size a select to
+   its content, and is as wide as Food & drink where it can't. It fills like Free only once a kind is
+   chosen. */
+.show {
+  position: relative;
+  display: inline-flex;
+  color: var(--primary);
+}
+
+.show select {
+  min-height: calc(var(--tap) + 7px);
+  padding: 0 calc(var(--space-3) + 16px + var(--space-1)) 0 var(--space-3);
+  border: 1.5px solid var(--primary);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: var(--text-ui);
+  appearance: none;
+  field-sizing: content;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.show select:active {
+  background: var(--card-pressed);
+}
+
+.show[data-chosen='true'] {
+  color: var(--paper);
+}
+
+.show[data-chosen='true'] select {
+  background: var(--primary);
+}
+
+.show[data-chosen='true'] select:active {
+  background: var(--primary-pressed);
+}
+
+/* The list a desktop browser drops down, which would otherwise take the chip's colours */
+.show option {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.show svg {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
 .chip svg,
+.show svg,
 .where-when-change svg,
 .picker-here svg {
   flex: none;
