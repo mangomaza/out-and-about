@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Event } from './event.ts'
+import type { LatLon } from './distance.ts'
 import type { Place, Suburb } from './place.ts'
+import { roundsOf } from './ranking.ts'
 import { loadMode, saveMode } from './remembered.ts'
 import {
   afterSwitch,
@@ -62,13 +64,21 @@ const comedy: Event = {
 
 const sixPm = new Date('2026-12-07T18:00:00+08:00')
 
+// Rounds that come out the same wherever they're measured from
+const always = (ids: string[]) => () => [ids]
+
 const linkFor = (ids: string[], mode = 'walk', when = 'now') =>
-  roundToShare(SITE, suburbs, {
-    ids,
-    here: phone,
-    mode: mode as Choices['mode'],
-    when: when as Choices['when'],
-  })
+  roundToShare(
+    SITE,
+    suburbs,
+    {
+      here: phone,
+      round: 0,
+      mode: mode as Choices['mode'],
+      when: when as Choices['when'],
+    },
+    always(ids),
+  )
 
 const searchOf = (url: string | undefined) => new URL(url ?? SITE).search
 
@@ -111,24 +121,24 @@ describe('roundToShare', () => {
         lat: -32.1 + step * 0.004321,
         lon: 115.7 + step * 0.003579,
       }
-      const url = roundToShare(SITE, suburbs, {
-        ids: [bathers.id],
-        here,
-        mode: 'walk',
-        when: 'now',
-      })?.url
+      const url = roundToShare(
+        SITE,
+        suburbs,
+        { here, round: 0, mode: 'walk', when: 'now' },
+        always([bathers.id]),
+      )?.url
       expect(points).toContainEqual(readSharedRound(searchOf(url))?.at)
     }
   })
 
   it('rounds the point to 5 decimal places, the way the suburb list stores it', () => {
     const rough: Suburb = { name: 'Rough', lat: -32.0534149, lon: 115.758621 }
-    const url = roundToShare(SITE, [rough], {
-      ids: [bathers.id],
-      here: phone,
-      mode: 'walk',
-      when: 'now',
-    })?.url
+    const url = roundToShare(
+      SITE,
+      [rough],
+      { here: phone, round: 0, mode: 'walk', when: 'now' },
+      always([bathers.id]),
+    )?.url
     expect(url).toContain('&at=-32.05341,115.75862&')
   })
 
@@ -147,12 +157,80 @@ describe('roundToShare', () => {
 
   it('has no link without any suburbs to send instead of the phone', () => {
     expect(
-      roundToShare(SITE, [], {
-        ids: [bathers.id],
-        here: phone,
-        mode: 'walk',
-        when: 'now',
-      }),
+      roundToShare(
+        SITE,
+        [],
+        { here: phone, round: 0, mode: 'walk', when: 'now' },
+        always([bathers.id]),
+      ),
+    ).toBeUndefined()
+  })
+})
+
+describe('roundToShare from the suburb rather than the phone', () => {
+  // Fremantle's point is closest for both, but they're about 300 m apart
+  const byBathers = { lat: -32.0563, lon: 115.7441 }
+  const byGino = { lat: -32.0541, lon: 115.7478 }
+  const roundsFrom = (from: LatLon) =>
+    roundsOf([bathers, gino], from, 'walk').map((round) =>
+      round.map(({ id }) => id),
+    )
+  const shareFrom = (here: LatLon, round = 0) =>
+    roundToShare(
+      SITE,
+      suburbs,
+      { here, round, mode: 'walk', when: 'now' },
+      roundsFrom,
+    )
+
+  it("ranks the round again from the suburb's point", () => {
+    const measuredFrom: LatLon[] = []
+    roundToShare(
+      SITE,
+      suburbs,
+      { here: phone, round: 0, mode: 'walk', when: 'now' },
+      (from) => {
+        measuredFrom.push(from)
+        return [[bathers.id]]
+      },
+    )
+    expect(measuredFrom).toEqual([{ lat: fremantle.lat, lon: fremantle.lon }])
+  })
+
+  it('gives the same link from two spots near one suburb, though their own picks differ', () => {
+    expect(roundsFrom(byBathers)).not.toEqual(roundsFrom(byGino))
+    expect(shareFrom(byBathers)?.url).toBe(shareFrom(byGino)?.url)
+    expect(readSharedRound(searchOf(shareFrom(byBathers)?.url))?.ids).toEqual([
+      gino.id,
+      bathers.id,
+    ])
+  })
+
+  it("sends the round that's on screen, going round like Shuffle does", () => {
+    const rounds = [['way/1'], ['way/2']]
+    const idsAt = (round: number) =>
+      readSharedRound(
+        searchOf(
+          roundToShare(
+            SITE,
+            suburbs,
+            { here: phone, round, mode: 'walk', when: 'now' },
+            () => rounds,
+          )?.url,
+        ),
+      )?.ids
+    expect(idsAt(1)).toEqual(['way/2'])
+    expect(idsAt(2)).toEqual(['way/1'])
+  })
+
+  it("has no link when nothing's in range of the suburb's point", () => {
+    expect(
+      roundToShare(
+        SITE,
+        suburbs,
+        { here: phone, round: 0, mode: 'walk', when: 'now' },
+        () => [],
+      ),
     ).toBeUndefined()
   })
 })

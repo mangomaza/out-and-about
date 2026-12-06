@@ -27,7 +27,12 @@ import { useNow } from './use-now.ts'
 import { usePlaces, type PlacesState } from './use-places.ts'
 import { useSaved } from './use-saved.ts'
 import { useWeather } from './use-weather.ts'
-import { describeWeather, forecastNear, type Forecast } from './weather.ts'
+import {
+  describeWeather,
+  forecastNear,
+  type Forecast,
+  type WeatherFile,
+} from './weather.ts'
 import { describeWhereAndWhen, speakWhereAndWhen } from './where-and-when.ts'
 import type { Choices } from './widen.ts'
 
@@ -159,7 +164,8 @@ interface BodyProps {
   location: LocationState
   places: PlacesState
   events: Event[] | undefined
-  weatherLoading: boolean
+  // Undefined while it loads, and null when there's none (ADR-019)
+  weather: WeatherFile | null | undefined
   forecast: Forecast | undefined
   choices: Choices
   now: Date
@@ -175,7 +181,7 @@ function Body({
   location,
   places,
   events,
-  weatherLoading,
+  weather,
   forecast,
   choices,
   now,
@@ -211,7 +217,7 @@ function Body({
     location.status === 'locating' ||
     places.status === 'loading' ||
     !events ||
-    weatherLoading
+    weather === undefined
   ) {
     return <p className="status loading">Finding where you are...</p>
   }
@@ -258,7 +264,7 @@ function Body({
       here={here}
       choices={choices}
       now={now}
-      forecast={forecast}
+      weather={weather}
       choose={choose}
       savedIds={savedIds}
       toggleSaved={toggleSaved}
@@ -556,7 +562,7 @@ function App() {
           location={start}
           places={places}
           events={events}
-          weatherLoading={weather === undefined}
+          weather={weather}
           forecast={forecast}
           choices={shown}
           now={now}

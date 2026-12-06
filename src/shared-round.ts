@@ -36,28 +36,39 @@ export function closestSuburb(
 const rounded = (value: number) => Math.round(value * 1e5) / 1e5
 
 interface OnScreen {
-  ids: string[]
   here: LatLon
+  // How many times Shuffle's been tapped
+  round: number
   mode: Mode
   when: When
 }
 
 // The title and link for the share sheet, like ".../?picks=way%2F4242,node%2F77&at=-32.05502,115.74629
-// &mode=walk&when=now". Each id is encoded on its own and the commas between them aren't, so an id
+// &mode=walk&when=now". The picks aren't the ids on screen. The ranking's the same on every phone,
+// so those would pin down where the phone is to about 100 m. Instead the round gets ranked again
+// from the suburb's point with the same switches, so the link only depends on the suburb
+// (ADR-022). Each id is encoded on its own and the commas between them aren't, so an id
 // with a comma in it can't split in two. Without any suburbs there's no point to send but the
-// phone's own, so there's no link.
+// phone's own, and with nothing in range of the suburb's point there's nothing to send, so then
+// there's no link.
 export function roundToShare(
   site: string,
   suburbs: Suburb[],
-  { ids, here, mode, when }: OnScreen,
+  { here, round, mode, when }: OnScreen,
+  roundsFrom: (from: LatLon) => string[][],
 ): { title: string; url: string } | undefined {
   const suburb = closestSuburb(suburbs, here)
   if (!suburb) return undefined
-  const picks = ids.slice(0, ROUND_SIZE).map(encodeURIComponent).join(',')
-  const at = `${rounded(suburb.lat)},${rounded(suburb.lon)}`
+  const from = { lat: rounded(suburb.lat), lon: rounded(suburb.lon) }
+  const rounds = roundsFrom(from)
+  if (rounds.length === 0) return undefined
+  const picks = rounds[round % rounds.length]
+    .slice(0, ROUND_SIZE)
+    .map(encodeURIComponent)
+    .join(',')
   return {
     title: `Out and About picks near ${suburb.name}`,
-    url: `${site}?picks=${picks}&at=${at}&mode=${mode}&when=${when}`,
+    url: `${site}?picks=${picks}&at=${from.lat},${from.lon}&mode=${mode}&when=${when}`,
   }
 }
 
