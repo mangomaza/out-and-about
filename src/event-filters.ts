@@ -48,3 +48,20 @@ export function isInRange(event: Event, here: LatLon, mode: Mode): boolean {
 export function isFree(event: Event): boolean {
   return event.price === 'free'
 }
+
+// A show with a session every night is one listing, so it gets one card. City of Perth permits
+// have no link, and the same name at the same venue is the same thing on another day.
+const listingOf = (event: Event) =>
+  event.url ?? `${event.name} at ${event.venue}`
+
+// Keeps the soonest session of each listing, in the order they came
+export function soonestOfEach(events: Event[]): Event[] {
+  const soonest = new Map<string, Event>()
+  for (const event of events) {
+    const kept = soonest.get(listingOf(event))
+    if (!kept || Date.parse(event.start) < Date.parse(kept.start)) {
+      soonest.set(listingOf(event), event)
+    }
+  }
+  return events.filter((event) => soonest.get(listingOf(event)) === event)
+}

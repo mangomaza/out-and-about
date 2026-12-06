@@ -10,6 +10,7 @@ import {
   isFree as isFreeEvent,
   isOnNowOrLaterToday,
   isOnThisWeekend,
+  soonestOfEach,
 } from './event-filters.ts'
 import { GROUP_OF, type Place } from './place.ts'
 
@@ -48,15 +49,18 @@ export function placesFor(
   )
 }
 
-// Now is on now or later today, and This weekend is on at some point of it that's still to come
+// Now is on now or later today, and This weekend is on at some point of it that's still to come.
+// A listing with more than one session that fits only shows its soonest.
 export function eventsFor(
   events: Event[],
   { when, freeOnly }: Switches,
   now: Date,
 ): Event[] {
   const isOn = when === 'now' ? isOnNowOrLaterToday : isOnThisWeekend
-  return events.filter(
-    (event) => isOn(event, now) && (!freeOnly || isFreeEvent(event)),
+  return soonestOfEach(
+    events.filter(
+      (event) => isOn(event, now) && (!freeOnly || isFreeEvent(event)),
+    ),
   )
 }
 

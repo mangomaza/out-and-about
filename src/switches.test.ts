@@ -185,4 +185,47 @@ describe('eventsFor', () => {
       names(eventsFor(all, { when: 'weekend', freeOnly: true }, mondayMorning)),
     ).toEqual(['Saturday'])
   })
+
+  // Scitech's Oceans has a session most days, each with the same listing link
+  const oceans = (start: string, end: string): Event => ({
+    ...event('Oceans', start, end, 'paid'),
+    id: `test:oceans:${start}`,
+    venue: 'Scitech',
+    url: 'https://www.eventfinda.com.au/2026/oceans-the-world-beneath-the-waves/perth',
+  })
+
+  it('shows a listing with sessions on Saturday and Sunday once, on Saturday', () => {
+    const sunday = oceans('2026-12-13T09:30', '2026-12-13T16:00')
+    const saturday = oceans('2026-12-12T09:30', '2026-12-12T16:00')
+    const kept = eventsFor(
+      [sunday, saturday, paidSaturday],
+      { when: 'weekend', freeOnly: false },
+      mondayMorning,
+    )
+    expect(kept.map(({ id }) => id)).toEqual([saturday.id, paidSaturday.id])
+  })
+
+  it('shows a permit on twice today once, on the session that comes first', () => {
+    const lunch = event(
+      'Busking',
+      '2026-12-07T12:00',
+      '2026-12-07T14:00',
+      'free',
+    )
+    const evening = {
+      ...event('Busking', '2026-12-07T17:00', '2026-12-07T19:00', 'free'),
+      id: 'test:Busking later',
+    }
+    const elsewhere = {
+      ...event('Busking', '2026-12-07T17:00', '2026-12-07T19:00', 'free'),
+      id: 'test:Busking elsewhere',
+      venue: 'Forrest Place',
+    }
+    const kept = eventsFor(
+      [evening, lunch, elsewhere],
+      { when: 'now', freeOnly: false },
+      mondayMorning,
+    )
+    expect(kept.map(({ id }) => id)).toEqual([lunch.id, elsewhere.id])
+  })
 })
