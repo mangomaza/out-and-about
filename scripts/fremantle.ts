@@ -5,7 +5,7 @@ import {
   perthMidnight,
   toPerthIso,
 } from '../src/perth-time.ts'
-import { daysOn } from './city-of-perth.ts'
+import { daysOn, isWeekly, listedDays } from './city-of-perth.ts'
 import {
   type EventSource,
   type Fetcher,
@@ -190,6 +190,28 @@ function midnightOf(day: string): number {
 // Only on in school terms, whose weeks the page doesn't give
 const SCHOOL_TERMS = /\bschool terms?\b/i
 
+// The latest a night can finish and still be the night before, like a show from 7 pm to 1 am
+const LATEST_NIGHT_END = 4 * 60
+
+// A date after "until" or "from" is where a weekly series ends or starts, and one after "no
+// session" or "except" is a week it's off. Without this daysOn would take that date as the only
+// day it's on, so "Sundays | No session 27 Dec" would only be on the Sunday it isn't.
+const SERIES_ENDS = /\b(?:until|till|from|starting)\b[^|]*/gi
+const WEEKS_OFF = /\b(?:except|excluding|no sessions?|not on)\b[^|]*/gi
+
+function daysOf(
+  frequency: string,
+  first: string,
+  last: string,
+): string[] | undefined {
+  if (!isWeekly(frequency)) return daysOn(first, last, frequency)
+  const off = [...frequency.matchAll(WEEKS_OFF)].flatMap(([clause]) =>
+    listedDays(clause, first, last),
+  )
+  const weekly = frequency.replace(WEEKS_OFF, ' ').replace(SERIES_ENDS, ' ')
+  return daysOn(first, last, weekly)?.filter((day) => !off.includes(day))
+}
+
 export interface Run {
   start: Date
   end: Date
@@ -206,12 +228,17 @@ export function sessionsOf({
   to,
 }: EventDetails): Run[] | undefined {
   if (!from || !to || SCHOOL_TERMS.test(frequency)) return undefined
-  // A night that finishes at or after midnight ends the day after it starts
-  const overnight = to.minutes <= from.minutes
+  // The same start and end is a start time with no end, or all day, and neither says when it's on
+  if (to.minutes === from.minutes) return undefined
+  // A night that finishes after midnight ends the day after it starts. An end earlier in the day
+  // than the start but after the small hours is two different days in one link, like Fri 5-9pm
+  // and Sat 10am-4pm, so there's no one time to give each day.
+  const overnight = to.minutes < from.minutes
+  if (overnight && to.minutes > LATEST_NIGHT_END) return undefined
   // An end before the start is a typo, like 13 Dec 2025 for a swim on 12 Dec 2026
   let last = to.day < from.day ? from.day : to.day
   if (overnight && last > from.day) last = utcToDay(dayToUtc(last) - DAY_MS)
-  return daysOn(from.day, last, frequency)?.map((day) => {
+  return daysOf(frequency, from.day, last)?.map((day) => {
     const midnight = midnightOf(day)
     const endDay = overnight ? midnight + DAY_MS : midnight
     return {

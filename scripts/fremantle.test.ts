@@ -199,6 +199,70 @@ describe('sessionsOf', () => {
     ])
   })
 
+  it('keeps a weekly series to its weekday when the frequency names the date it ends or starts', () => {
+    const until: EventDetails = {
+      types: ['festivals-and-events'],
+      price: 'free',
+      frequency: 'Sundays until 21 March 2027',
+      from: { day: '2026-12-06', minutes: 14 * 60 },
+      to: { day: '2027-03-21', minutes: 16 * 60 },
+    }
+    const sundays = isoRuns(until)
+    expect(sundays).toHaveLength(16)
+    expect(sundays?.[1]).toEqual([
+      '2026-12-13T14:00:00+08:00',
+      '2026-12-13T16:00:00+08:00',
+    ])
+    const startingOn: EventDetails = {
+      ...until,
+      frequency: 'Saturdays from 12 Dec',
+      from: { day: '2026-12-12', minutes: 10 * 60 },
+      to: { day: '2026-12-13', minutes: 12 * 60 },
+    }
+    expect(isoRuns(startingOn)).toEqual([
+      ['2026-12-12T10:00:00+08:00', '2026-12-12T12:00:00+08:00'],
+    ])
+  })
+
+  it('skips the week a weekly series is off', () => {
+    const offAtChristmas: EventDetails = {
+      types: ['festivals-and-events'],
+      price: 'free',
+      frequency: 'Sundays | No session 27 Dec | 2-4pm',
+      from: { day: '2026-12-13', minutes: 14 * 60 },
+      to: { day: '2027-01-03', minutes: 16 * 60 },
+    }
+    expect(isoRuns(offAtChristmas)?.map(([start]) => start)).toEqual([
+      '2026-12-13T14:00:00+08:00',
+      '2026-12-20T14:00:00+08:00',
+      '2027-01-03T14:00:00+08:00',
+    ])
+  })
+
+  it("is nothing when the link's times can't be one session a day", () => {
+    const base: EventDetails = {
+      types: ['festivals-and-events'],
+      price: 'free',
+      frequency: '18- 19 Dec 2026',
+      from: { day: '2026-12-18', minutes: 17 * 60 },
+      to: { day: '2026-12-19', minutes: 16 * 60 },
+    }
+    // An evening then a morning, like Fri 5-9pm and Sat 10am-4pm
+    expect(sessionsOf(base)).toBeUndefined()
+    // A start time with no end
+    expect(
+      sessionsOf({ ...base, to: { day: '2026-12-19', minutes: 17 * 60 } }),
+    ).toBeUndefined()
+    // All day, midnight to midnight
+    expect(
+      sessionsOf({
+        ...base,
+        from: { day: '2026-12-18', minutes: 0 },
+        to: { day: '2026-12-19', minutes: 0 },
+      }),
+    ).toBeUndefined()
+  })
+
   it("is nothing when the page doesn't say which days, like once a month, a run over a week, or school terms", () => {
     expect(sessionsOf(detailsOf('freo-library-writers-group'))).toBeUndefined()
     expect(sessionsOf(detailsOf('buster-fridays-library'))).toBeUndefined()
