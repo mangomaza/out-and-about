@@ -187,7 +187,7 @@ function daysOfRange(range: string, first: Day, last: Day): Day[] {
 
 // The days a schedule lists, like "05/12/2026 06/12/2026", "27/12, 31/12", "Sunday 13 December 2026"
 // or "12-13 December"
-function listedDays(schedule: string, first: Day, last: Day): Day[] {
+export function listedDays(schedule: string, first: Day, last: Day): Day[] {
   const text = schedule
     .replace(DAY_TO_DAY, '$1 $2 $3 - ')
     .replace(DAY_IN_A_LIST, '$1 $2 $3, ')
@@ -208,6 +208,10 @@ const EVERY_WEEKDAY = new RegExp(
   String.raw`\b(?:(?:every|each)\s+${WEEKDAY}s?(?:${AND}${WEEKDAY}s?)*|${WEEKDAY}s)\b`,
   'gi',
 )
+
+// Whether it goes by the week, like "Sundays" or "every Friday"
+export const isWeekly = (schedule: string) =>
+  new RegExp(EVERY_WEEKDAY.source, 'i').test(schedule)
 
 // 0 is Sunday
 function onWeekdays(first: Day, last: Day, weekdays: Set<number>): Day[] {
@@ -240,10 +244,10 @@ export function daysOn(
 ): Day[] | undefined {
   const listed = listedDays(schedule ?? '', first, last)
   if (listed.length > 0) return listed
-  const span = everyDay(first, last)
-  if (span.length <= SHORT_RUN_DAYS) return span
   const weekly = weeklyDays(schedule ?? '', first, last)
-  return weekly.length > 0 ? weekly : undefined
+  if (weekly.length > 0) return weekly
+  const span = everyDay(first, last)
+  return span.length <= SHORT_RUN_DAYS ? span : undefined
 }
 
 // Days next to each other become one event, so a two-day festival is one card
