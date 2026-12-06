@@ -205,6 +205,25 @@ describe('eventsFor', () => {
     expect(kept.map(({ id }) => id)).toEqual([saturday.id, paidSaturday.id])
   })
 
+  it('moves on to the next session when the one on now is nearly over', () => {
+    // Hudsons Circus, with shows at 1 pm and 4 pm on a Saturday
+    const circus = (start: string, end: string): Event => ({
+      ...event('Hudsons Circus', start, end, 'paid'),
+      id: `test:circus:${start}`,
+      url: 'https://www.eventfinda.com.au/2026/hudsons-circus/perth',
+    })
+    const matinee = circus('2026-12-12T13:00', '2026-12-12T15:00')
+    const afternoon = circus('2026-12-12T16:00', '2026-12-12T18:00')
+    for (const when of ['now', 'weekend'] as const) {
+      const kept = eventsFor(
+        [matinee, afternoon],
+        { when, freeOnly: false },
+        perth('2026-12-12T14:58'),
+      )
+      expect(kept.map(({ id }) => id)).toEqual([afternoon.id])
+    }
+  })
+
   it('shows a permit on twice today once, on the session that comes first', () => {
     const lunch = event(
       'Busking',
