@@ -200,10 +200,20 @@ export function isAnOuting({ name, category }: ApiEvent): boolean {
 
 const round = (value: number) => Math.round(value * 1e5) / 1e5
 
-function positionOf(event: ApiEvent): { lat: number; lon: number } | undefined {
-  const point = event.point ?? event.location?.point
+function coordinatesOf(
+  point: ApiPoint | null | undefined,
+): { lat: number; lon: number } | undefined {
   const lat = toNumber(point?.lat)
   const lon = toNumber(point?.lng)
+  return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : undefined
+}
+
+// The event's own point, or its venue's when the event's is missing or empty
+function positionOf(event: ApiEvent): { lat: number; lon: number } | undefined {
+  const position =
+    coordinatesOf(event.point) ?? coordinatesOf(event.location?.point)
+  if (!position) return undefined
+  const { lat, lon } = position
   const inBox =
     lat >= PERTH_BBOX.south &&
     lat <= PERTH_BBOX.north &&
@@ -219,12 +229,13 @@ function listingUrl(event: ApiEvent): string | undefined {
     : undefined
 }
 
-// "Rydges Fortitude Valley, Bowen Hills, Queensland" starts with the venue
+// "Rydges Fortitude Valley, Bowen Hills, Queensland" starts with the venue. With neither, it's left
+// empty, so the maps link goes to the event's point instead of searching for "Perth".
 function venueOf(event: ApiEvent): string {
   return (
     event.location?.name?.trim() ||
     event.location_summary?.split(',')[0].trim() ||
-    'Perth'
+    ''
   )
 }
 

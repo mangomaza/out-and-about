@@ -169,6 +169,27 @@ describe('toEvents', () => {
       venue: 'Northbridge Piazza',
     })
   })
+
+  it("uses the venue's point when the event's own one is empty", () => {
+    const venue = { name: 'Astor Theatre', point: { lat: -31.93, lng: 115.87 } }
+    const events = toEvents([
+      listed({ point: { lat: null, lng: null }, location: venue }),
+      listed({ point: { lat: '', lng: '' }, location: venue }),
+    ])
+    expect(events.map(({ lat, lon }) => [lat, lon])).toEqual([
+      [-31.93, 115.87],
+      [-31.93, 115.87],
+      [-31.93, 115.87],
+      [-31.93, 115.87],
+    ])
+  })
+
+  it('leaves the venue empty when there is no location name or summary', () => {
+    const [event] = toEvents([
+      listed({ location: null, location_summary: null }),
+    ])
+    expect(event.venue).toBe('')
+  })
 })
 
 describe('isAnOuting', () => {

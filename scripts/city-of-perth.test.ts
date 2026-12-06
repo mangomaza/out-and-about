@@ -182,6 +182,104 @@ describe('daysOn', () => {
     ])
   })
 
+  it('reads every day of a list, with or without weekdays, ordinals or the full month', () => {
+    // A real permit's schedule on 6 Dec 2026, which used to come out as just the Monday
+    expect(
+      daysOn(
+        '2027-09-24',
+        '2027-09-27',
+        'Friday 24th, Saturday 25th and Monday 27th September 2027',
+      ),
+    ).toEqual(['2027-09-24', '2027-09-25', '2027-09-27'])
+    expect(
+      daysOn(
+        '2026-12-12',
+        '2026-12-13',
+        'Saturday 12th & Sunday 13th December',
+      ),
+    ).toEqual(['2026-12-12', '2026-12-13'])
+    expect(
+      daysOn(
+        '2026-12-01',
+        '2026-12-31',
+        'Sat 12 and Sun 13 December, 10am-4pm',
+      ),
+    ).toEqual(['2026-12-12', '2026-12-13'])
+    expect(
+      daysOn('2026-12-01', '2026-12-31', '11, 12 and 13 December 2026'),
+    ).toEqual(['2026-12-11', '2026-12-12', '2026-12-13'])
+    expect(
+      daysOn('2026-12-01', '2026-12-31', 'Fri 11 Dec, Sat 12 Dec'),
+    ).toEqual(['2026-12-11', '2026-12-12'])
+  })
+
+  it('takes every day of a range of up to a week', () => {
+    expect(daysOn('2026-12-12', '2026-12-13', '12-13 December 2026')).toEqual([
+      '2026-12-12',
+      '2026-12-13',
+    ])
+    expect(daysOn('2026-12-01', '2026-12-31', '12th - 13th December')).toEqual([
+      '2026-12-12',
+      '2026-12-13',
+    ])
+    expect(
+      daysOn('2026-12-01', '2026-12-31', 'Saturday 12 - Sunday 13 December'),
+    ).toEqual(['2026-12-12', '2026-12-13'])
+    expect(
+      daysOn(
+        '2027-02-08',
+        '2027-02-17',
+        'Monday 8th February - Friday 12th February\rMonday 15th February - Wednesday 17th February',
+      ),
+    ).toEqual([
+      '2027-02-08',
+      '2027-02-09',
+      '2027-02-10',
+      '2027-02-11',
+      '2027-02-12',
+      '2027-02-15',
+      '2027-02-16',
+      '2027-02-17',
+    ])
+  })
+
+  it('leaves out the bump in and bump out days', () => {
+    expect(
+      daysOn(
+        '2026-12-01',
+        '2026-12-31',
+        'Bump in 1/12, event 5/12 - 6/12, bump out 7/12',
+      ),
+    ).toEqual(['2026-12-05', '2026-12-06'])
+    // A real schedule, on a permit that takes in the bump days too
+    expect(
+      daysOn(
+        '2027-03-30',
+        '2027-04-02',
+        'Bump in Tuesday 30 March, event on 31 March and 1 April, bump out on 2 April.',
+      ),
+    ).toEqual(['2027-03-31', '2027-04-01'])
+  })
+
+  it('takes every Friday for "Every Friday" or "Each Friday", and both days for "Every Saturday and Sunday"', () => {
+    const fridays = [
+      '2026-10-02',
+      '2026-10-09',
+      '2026-10-16',
+      '2026-10-23',
+      '2026-10-30',
+    ]
+    expect(
+      daysOn('2026-10-02', '2026-10-31', 'Every Friday 5pm - 9pm'),
+    ).toEqual(fridays)
+    expect(daysOn('2026-10-02', '2026-10-31', 'Each Friday night')).toEqual(
+      fridays,
+    )
+    expect(
+      daysOn('2026-10-01', '2026-10-14', 'Every Saturday and Sunday'),
+    ).toEqual(['2026-10-03', '2026-10-04', '2026-10-10', '2026-10-11'])
+  })
+
   it("can't tell for a season with no days in its schedule", () => {
     expect(
       daysOn('2026-10-23', '2027-01-31', 'OPEN: \r23/10/2026 - 27/11/2026'),

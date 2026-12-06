@@ -1,6 +1,6 @@
 import { distanceKm } from '../src/distance.ts'
 import type { Event } from '../src/event.ts'
-import { DAY_MS } from '../src/perth-time.ts'
+import { DAY_MS, toPerthIso } from '../src/perth-time.ts'
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
 
@@ -95,7 +95,9 @@ export function similarNames(a: string, b: string): boolean {
   return fewer > 0 && shared / fewer >= 0.6
 }
 
-const overlap = (a: Event, b: Event) =>
+type Span = Pick<Event, 'start' | 'end'>
+
+const overlap = (a: Span, b: Span) =>
   Date.parse(a.start) < Date.parse(b.end) &&
   Date.parse(b.start) < Date.parse(a.end)
 
@@ -105,14 +107,39 @@ const sameEvent = (a: Event, b: Event) =>
   distanceKm(a, b) <= SAME_SPOT_KM &&
   similarNames(a.name, b.name)
 
-// A City of Perth permit only has its days, so when Eventfinda lists the same thing on the same day
-// in the same spot, its copy with times and a link is the one that stays
+// The days of an all-day event that none of its copies touch, with days in a row joined back up
+function daysLeft(event: Event, copies: Event[]): Event[] {
+  const runs: Event[] = []
+  const end = Date.parse(event.end)
+  for (let start = Date.parse(event.start); start < end; start += DAY_MS) {
+    const day = {
+      start: toPerthIso(new Date(start)),
+      end: toPerthIso(new Date(start + DAY_MS)),
+    }
+    if (copies.some((copy) => overlap(day, copy))) continue
+    const run = runs[runs.length - 1]
+    if (run?.end === day.start) run.end = day.end
+    else {
+      const id =
+        day.start === event.start
+          ? event.id
+          : `${event.id}:${day.start.slice(0, 10)}`
+      runs.push({ ...event, ...day, id })
+    }
+  }
+  return runs
+}
+
+// A City of Perth permit only has its days, so on the days Eventfinda lists the same thing in the
+// same spot, its copy with times and a link is the one that stays. The permit keeps its other days,
+// so a weekend market Eventfinda only lists on the Saturday still shows on the Sunday.
 export function withoutDuplicates(events: Event[]): Event[] {
-  return events.filter(
-    (event) =>
-      !event.allDay ||
-      !events.some((other) => !other.allDay && sameEvent(event, other)),
-  )
+  const listings = events.filter((event) => !event.allDay)
+  return events.flatMap((event) => {
+    if (!event.allDay) return [event]
+    const copies = listings.filter((listing) => sameEvent(event, listing))
+    return copies.length > 0 ? daysLeft(event, copies) : [event]
+  })
 }
 
 export interface SourceCount {
