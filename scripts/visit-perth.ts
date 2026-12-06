@@ -248,16 +248,22 @@ interface Run {
 // A session over a few days is how Visit Perth's page shows a run, the dates and then the times,
 // like a film on from 7 to 13 Dec at 6 to 11:30 pm, so it's one session a day at those times. Over a
 // week it's a season, like The Nutcracker from 2 pm on 20 Nov to 11:30 pm on 13 Dec, and it's left
-// out. A day or less, or a run whose end time is earlier in the day than its start, stays as it is.
+// out. A day or less stays as it is. When the end time is earlier in the day than the start, each
+// night runs past midnight, like 6 pm to 12:30 am.
 export function runsOf(start: Date, end: Date): Run[] {
   const length = end.getTime() - start.getTime()
   if (length > LONGEST_RUN_MS) return []
+  if (length <= DAY_MS) return [{ start, end }]
   const firstDay = startOfPerthDay(start)
   const opens = start.getTime() - firstDay.getTime()
-  const closes = end.getTime() - startOfPerthDay(end).getTime()
-  if (length <= DAY_MS || closes <= opens) return [{ start, end }]
+  const endsInDay = end.getTime() - startOfPerthDay(end).getTime()
+  const closes = endsInDay > opens ? endsInDay : endsInDay + DAY_MS
   const runs: Run[] = []
-  for (let day = firstDay; day < end; day = addDays(day, 1)) {
+  for (
+    let day = firstDay;
+    day.getTime() + closes <= end.getTime();
+    day = addDays(day, 1)
+  ) {
     runs.push({
       start: new Date(day.getTime() + opens),
       end: new Date(day.getTime() + closes),
