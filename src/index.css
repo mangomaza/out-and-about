@@ -120,16 +120,17 @@ h1 {
 
 /* Once there are suburbs to pick from, the line opens the picker. Its tap area is 44 px tall, and the
    negative margins keep the text where it was, so the cards don't move down. 15px * 1.4 is
-   --text-small's line, and the side padding is there for the pressed background. */
+   --text-small's line, and the side padding is there for the pressed background. The tap area
+   comes from padding rather than a min-height, so when a long suburb and the weather push Change
+   onto a second row, the first row stays put under the title and the rest moves down a line. */
 button.where-when {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   column-gap: var(--space-2);
-  min-height: var(--tap);
   margin: calc(var(--space-1) - (var(--tap) - 15px * 1.4) / 2)
     calc(-1 * var(--space-2)) calc((15px * 1.4 - var(--tap)) / 2);
-  padding: 0 var(--space-2);
+  padding: calc((var(--tap) - 15px * 1.4) / 2) var(--space-2);
   border: none;
   border-radius: var(--radius-s);
   background: transparent;

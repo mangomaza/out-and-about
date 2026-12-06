@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Place } from './place.ts'
-import { describeWhereAndWhen } from './where-and-when.ts'
+import type { WeatherNote } from './weather.ts'
+import { describeWhereAndWhen, speakWhereAndWhen } from './where-and-when.ts'
 
 const place = (
   name: string,
@@ -78,6 +79,65 @@ describe('describeWhereAndWhen', () => {
     expect(
       describeWhereAndWhen([russellSquare], rottnest, 'now', saturday640pm),
     ).toBe('Sat 6:40 pm')
+  })
+})
+
+describe('describeWhereAndWhen with the weather', () => {
+  const clear: WeatherNote = { text: '24° clear', spoken: '24 degrees, clear' }
+  const weekend: WeatherNote = {
+    text: 'Sat 33° · Sun showers',
+    spoken: '33 degrees on Saturday and showers on Sunday',
+  }
+
+  it('puts the weather after the time for Now', () => {
+    expect(
+      describeWhereAndWhen(
+        [russellSquare],
+        forrestPlace,
+        'now',
+        saturday640pm,
+        undefined,
+        clear,
+      ),
+    ).toBe('Northbridge · Sat 6:40 pm · 24° clear')
+  })
+
+  it("puts the weekend days' weather in place of This weekend, which won't fit beside it", () => {
+    expect(
+      describeWhereAndWhen(
+        [russellSquare],
+        forrestPlace,
+        'weekend',
+        saturday640pm,
+        'Fremantle',
+        weekend,
+      ),
+    ).toBe('Fremantle · Sat 33° · Sun showers')
+  })
+
+  it('reads the weather out in words for VoiceOver, with the weekend named', () => {
+    expect(
+      speakWhereAndWhen(
+        [russellSquare],
+        forrestPlace,
+        'now',
+        saturday640pm,
+        undefined,
+        clear,
+      ),
+    ).toBe('Northbridge · Sat 6:40 pm, 24 degrees, clear')
+    expect(
+      speakWhereAndWhen(
+        [russellSquare],
+        forrestPlace,
+        'weekend',
+        saturday640pm,
+        undefined,
+        weekend,
+      ),
+    ).toBe(
+      'Northbridge · This weekend, 33 degrees on Saturday and showers on Sunday',
+    )
   })
 })
 
