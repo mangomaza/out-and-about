@@ -22,7 +22,7 @@ A picked suburb lives in React state and nowhere else. It stands in for the phon
 
 ## Consequences
 
-It adds 4.4 KB gzipped to `places.json` (52.0 to 56.5 KB, 337 suburbs, 17.8 KB raw), and the JS grows by 0.9 KB gzipped for the search and the dialog. There's no new request and no new file to cache, and the data branch's weekly diff shows a suburb that moves or gets added the same way it shows a place.
+It adds 4.4 KB gzipped to `places.json` (52.0 to 56.5 KB, 337 suburbs, 17.8 KB raw), and the JS grows by about 1 KB gzipped (74.99 to 76.03 KB) for the search and the dialog. There's no new request and no new file to cache, and the data branch's weekly diff shows a suburb that moves or gets added the same way it shows a place.
 
 The first pull after this merges is what fills the picker. Until it runs, the deploy ships an empty list and the screen looks the same as before.
 
