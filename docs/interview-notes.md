@@ -1,5 +1,7 @@
 # Interview notes
 
+The [showcase](showcase/2026-12-before-redesign/README.md) has screenshots of every screen and a 69 second video of the app before the redesign, with what each part does and why.
+
 ## 30-second pitch
 
 Out and About is a phone web app that answers "what can we do near here tonight?" in Perth. It finds where you are and shows a few good parks, lookouts, walking trails and beaches nearby, plus the cafés, bars and museums that are open right now, with a shuffle and a tap to open each one in Maps. There's no server and no API bill. A weekly GitHub Action pulls the places from OpenStreetMap and the ranking runs on the phone. The interesting part was the data, since most of OpenStreetMap's 2,223 Perth parks are patches of grass and Perth Zoo tags its tiger enclosure as a lookout.

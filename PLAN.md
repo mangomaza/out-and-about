@@ -54,6 +54,29 @@ Then two things for when I already know what I'm after (ADR-021). A select style
 
 Then Fremantle's events came in, since the other three sources are nearly all CBD (ADR-025). The council's site has a WordPress endpoint behind its what's-on page that lists every upcoming event, 54 on 7 Dec, but only with a title and a link, and its pages have no schema.org data. So the deploy reads each page's own banner for the days in words, the times from its add to calendar link, the Free or Paid tag and the council's venue tag, one page at a time with a second between them, and only for the events whose next day is in the window. The venue tag is just a name like `library`, so a table of the 15 venues the events used has each one's point from OpenStreetMap, and an event anywhere else is left out with its venue in the log. Its disclaimer says nothing about reuse and robots.txt allows the pages, so like Visit Perth it keeps the facts and links back. The first run fetched 28 pages in 31 seconds with none failing, and left out 21 programs (rhyme times, writers' groups, knitting circles, assisted rides and the like) and the PIAZZA Walls street art, whose venue is just Other. It kept 9 sessions in the next 10 days: West Tech Fest's five days at the Town Hall, the Swim Thru at South Beach, an anthology launch, Sunday Music at the arts centre and Buster's 40th. Blak Christmas came out as a copy of that Sunday's Sunday Music, which it is. A Very Freo Christmas, SailGP and the Palace Foreshore festival come in as they get close.
 
+**7 Dec 2026, two more reviews.** A fresh review of the data scripts and another of the app since #61 turned up nine bugs, fixed in #69. The one I'd talk about is privacy. Sharing a round sent the four picks on screen, and since the ranking is the same on every phone, those four could pin the sender down to about 100 m, so the link's picks now get ranked again from the suburb's point (ADR-022). Saving or sharing a show now keeps the show rather than one night of it, a failed events file no longer reads as everything being finished, and a home screen app left open for days fetches the data again.
+
+## The redesign
+
+On 7 Dec I decided the app needed a new look. It works, but next to Visit Perth and Perth Spots it reads like a form, with four rows of pills before you see a single place. The app as it stood that day is in `docs/showcase/2026-12-before-redesign/`, with screenshots of every screen and a 69 second video, so there's a before and after for interviews.
+
+An agent read Visit Perth, Perth Spots and Perth Attractions (37 pages) for features, and none of them really does near me, so the app's core is already ahead. Where they're better is saying what a thing is and letting you choose by mood. The colours came from a palette generator, 1,260 palettes from random hues and random pixels in ten Perth photos, filtered for contrast and for the looks AI tools keep making, cream and rust, black and acid green, indigo and amber and the app's own forest green on cream. I picked from six brand boards.
+
+The calls so far, all mine on 7 Dec:
+
+| What              | Decision                                                                                                                                                   |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Day look          | Sky pool: sky #B5EAF5, pool #0492A7, coral float #F9694F, shallow end #A6DBFC and wet bark #220E0A, with Gabarito (palette 721069-12)                      |
+| Night look        | Pink Lake neon, in dark mode and after sunset: plum #2C0417, lake pink #FE65AA, wet sand #B17F5E and lavender #DFD6FD (palette 721069-42)                  |
+| Layout            | A swipe deck, one big pick at a time, swipe right to save and left to skip, with Let's go, plus a Map tab and a Saved tab                                  |
+| Choosing          | Mood chips (Coffee, Sweet treat, A drink, Fresh air, What's on) instead of the hidden select, and a With kids chip                                         |
+| Saying what it is | The event type on event cards ("Live music, from $25"), what's on at a place tonight, and a line on why the picks are in this order                        |
+| Beaches and walks | Sea breeze timing and water temperature on beaches, length, loop and start point on walks, and water, shade, showers, accessible toilets and dogs on parks |
+| More kinds        | Markets, public art, the zoo and aquarium, restaurants for dinner, and directions by train and bus                                                         |
+| Photos            | Search Wikimedia Commons for freely licensed photos taken near each place, checked by eye before they ship                                                 |
+
+Still open: which assets go with Sky pool (card art for places with no photo, how photos get treated, icons, the app icon, the map style and motion). An agent's comparing the free options with samples, and I'll pick from those. Then DESIGN.md gets rewritten, the brand and layout get ADRs, and it gets built in pieces, the deck first, then the map tab, then the features. Once it's live the same shots get taken again for `docs/showcase/`.
+
 ## Checks on my iPhone
 
 These can only be done on the phone, and they're what's left before I'd call it finished.
