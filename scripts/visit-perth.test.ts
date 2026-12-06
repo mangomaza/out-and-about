@@ -117,9 +117,31 @@ describe('isAnOuting', () => {
         ['Art and exhibitions', 'Education'],
       ],
       ['16 Days in WA Drumming Circle', ['Cultural', 'Education']],
-      ['Bottomless Yum Cha at KARLA', ['Food & drink']],
       ['Quiz Night at Stories', []],
       ['Board at Lunch - Board Game Wednesdays', []],
+    ] as const) {
+      expect(isAnOuting(result('slug', name, [...types])), name).toBe(true)
+    }
+  })
+
+  it("leaves out a venue's deal, which is only tagged food and drink", () => {
+    for (const name of [
+      'Bottomless Yum Cha at KARLA',
+      'Half Price Cocktails at Ugly Baby',
+      '$25 Steak Frites | Thursdays at Bobèche',
+      "Sunday Carvery at The Queen's Arms",
+    ]) {
+      expect(isAnOuting(result('slug', name, ['Food & drink'])), name).toBe(
+        false,
+      )
+    }
+  })
+
+  it('keeps a quiz night tagged only food and drink, and food with another type', () => {
+    for (const [name, types] of [
+      ["Quiz Night at The Queen's Arms", ['Food & drink']],
+      ['Twilight Food Market', ['Food & drink', 'Market and stalls']],
+      ['Live Jazz | Saturdays at Bobèche', ['Food & drink', 'Live music']],
     ] as const) {
       expect(isAnOuting(result('slug', name, [...types])), name).toBe(true)
     }

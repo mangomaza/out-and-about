@@ -96,6 +96,10 @@ const OUTING_TYPES = new Set([
 // catering, which can come with no type that gives them away
 const NOT_AN_OUTING_HERE =
   /\b(?:storytimes?|rhymetimes?|beginners?|menus?|catering)\b/i
+// A listing tagged only Food & drink is nearly always a venue's deal, like a bottomless brunch or
+// a $25 steak night, and the café and bar picks already cover going out to eat. A quiz night is
+// the one kind of thing under that tag that's an outing on its own.
+const AN_OUTING_AT_A_VENUE = /\b(?:quiz|trivia)\b/i
 
 // Its categories mix in the price, who it's for and the area, so this keeps just the event types
 function eventTypesOf({ properties }: SearchResult): string[] {
@@ -110,8 +114,15 @@ export function isAnOuting(result: SearchResult): boolean {
   const isAClass =
     types.some((type) => CLASS_TYPES.has(type)) &&
     !types.some((type) => OUTING_TYPES.has(type))
+  const isADeal =
+    types.length === 1 &&
+    types[0] === 'Food & drink' &&
+    !AN_OUTING_AT_A_VENUE.test(name)
   return (
-    !isAClass && !NOT_AN_OUTING.test(name) && !NOT_AN_OUTING_HERE.test(name)
+    !isAClass &&
+    !isADeal &&
+    !NOT_AN_OUTING.test(name) &&
+    !NOT_AN_OUTING_HERE.test(name)
   )
 }
 
