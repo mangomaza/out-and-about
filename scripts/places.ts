@@ -361,7 +361,8 @@ const hectaresOf = (place: Place) =>
 // the Warnbro Beach someone named stays put. Then the biggest piece wins, so Munday Swamp's link
 // goes to the main swamp and not an offcut. Pieces the same size keep the first by id. A kept
 // piece with no Wikidata id takes a dropped piece's, since that's what the photo hangs off
-// (ADR-011), so Yanchep National Park gets the reserve's.
+// (ADR-011), so Yanchep National Park gets the reserve's, and it takes every piece's outline for
+// the facilities (ADR-024).
 export function mergeDoubles(places: Place[]): Place[] {
   let groups: Place[][] = []
   for (const place of places) {
@@ -383,8 +384,19 @@ export function mergeDoubles(places: Place[]): Place[] {
       const kept = candidates.reduce((kept, place) =>
         hectaresOf(place) > hectaresOf(kept) ? place : kept,
       )
-      const wikidata = inIdOrder.find((place) => place.wikidata)?.wikidata
-      return [kept, kept.wikidata || !wikidata ? kept : { ...kept, wikidata }]
+      const wikidata =
+        kept.wikidata || inIdOrder.find((place) => place.wikidata)?.wikidata
+      // Every piece's outline, so a playground in a piece that's dropped still counts for the park.
+      // The outlines only get used for that, and go before anything ships.
+      const outline = inIdOrder.flatMap((place) => place.outline ?? [])
+      return [
+        kept,
+        {
+          ...kept,
+          ...(wikidata && { wikidata }),
+          ...(outline.length > 0 && { outline }),
+        },
+      ]
     }),
   )
   return places.flatMap((place) => keepers.get(place) ?? [])

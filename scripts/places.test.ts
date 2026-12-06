@@ -1022,6 +1022,23 @@ describe('shippedPlaces with facilities', () => {
     })
   })
 
+  it('gives a park the playground in a piece of it that gets merged away', () => {
+    // Stirling Civic Gardens comes in two pieces, and its playground and toilets are in the smaller
+    const bigPiece = {
+      ...park('way/30', [-31.91, 115.8, -31.9, 115.81]),
+      name: 'Gardens',
+    }
+    const smallPiece = {
+      ...park('way/31', [-31.91, 115.81, -31.905, 115.815]),
+      name: 'Gardens',
+    }
+    const shipped = shippedPlaces(
+      [bigPiece, smallPiece],
+      [point('node/32', 'playground', -31.907, 115.812)],
+    )
+    expect(facilitiesOf(shipped)).toEqual({ 'way/30': ['playground'] })
+  })
+
   it('gives a beach the toilets within 250 m of its pin and not further', () => {
     const shipped = shippedPlaces(
       [beach('node/20', -31.95), beach('node/21', -31.98)],
@@ -1206,6 +1223,7 @@ describe('shippedPlaces with opening hours', () => {
 })
 
 describe('mergeDoubles', () => {
+  const idsOf = (places: Place[]) => places.map(({ id }) => id)
   const beach = (id: string, lat: number): Place => ({
     id,
     kind: 'beach',
@@ -1266,8 +1284,13 @@ describe('mergeDoubles', () => {
         ],
       ],
     })
-    const first = strip('way/1', -31.82)
-    expect(mergeDoubles([first, strip('way/2', -31.847)])).toEqual([first])
+    const [kept] = mergeDoubles([
+      strip('way/1', -31.82),
+      strip('way/2', -31.847),
+    ])
+    expect(kept.id).toBe('way/1')
+    // It takes both outlines, for the facilities in either one
+    expect(kept.outline).toHaveLength(2)
   })
 
   it('keeps the biggest piece of a park that comes in pieces', () => {
@@ -1286,7 +1309,9 @@ describe('mergeDoubles', () => {
       ],
     })
     const main = piece('way/2', 0.01)
-    expect(mergeDoubles([piece('way/1', 0.001), main])).toEqual([main])
+    expect(idsOf(mergeDoubles([piece('way/1', 0.001), main]))).toEqual([
+      main.id,
+    ])
   })
 
   it('keeps the park when a nature reserve has the same name', () => {
@@ -1301,7 +1326,7 @@ describe('mergeDoubles', () => {
       name: 'Bold Park',
       kind: 'park',
     }
-    expect(mergeDoubles([reserve, park])).toEqual([park])
+    expect(idsOf(mergeDoubles([reserve, park]))).toEqual([park.id])
   })
 
   it('keeps the named beach when a bigger unnamed one got the same name', () => {
@@ -1316,7 +1341,7 @@ describe('mergeDoubles', () => {
       outline: [square],
       unnamed: true,
     }
-    expect(mergeDoubles([named, madeUp])).toEqual([named])
+    expect(idsOf(mergeDoubles([named, madeUp]))).toEqual([named.id])
   })
 
   it("gives the kept piece a dropped piece's Wikidata id when it has none", () => {
@@ -1333,9 +1358,8 @@ describe('mergeDoubles', () => {
       name: 'Yanchep National Park',
       kind: 'park',
     }
-    expect(mergeDoubles([reserve, park])).toEqual([
-      { ...park, wikidata: 'Q932964' },
-    ])
+    const [kept] = mergeDoubles([reserve, park])
+    expect(kept).toMatchObject({ id: park.id, wikidata: 'Q932964' })
   })
 
   it('keeps a park and a lookout that share a name and a spot', () => {
