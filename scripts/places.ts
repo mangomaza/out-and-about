@@ -1,5 +1,5 @@
 import { distanceKm, type LatLon } from '../src/distance.ts'
-import type { Kind, Place, Point } from '../src/place.ts'
+import type { Kind, Place, Point, Suburb } from '../src/place.ts'
 import { isGoodPark, parkHectares } from './park-filter.ts'
 
 // The metro area, Two Rocks in the north to Singleton in the south, and out to the hills. The
@@ -140,14 +140,10 @@ function outlineOf(element: OverpassElement): Point[][] {
 const isClosed = (tags: Record<string, string>) =>
   tags.access === 'private' || tags.access === 'no'
 
-interface Suburb extends LatLon {
-  name: string
-}
-
 // WA maps its suburbs as place=suburb points, Yanchep, Two Rocks and Rockingham as towns, and
 // Perth's CBD as the one city. Without it the CBD's cafés searched as Northbridge, which for a
 // chain like Dôme opens a different one.
-const suburbsIn = (elements: OverpassElement[]): Suburb[] =>
+export const suburbsIn = (elements: OverpassElement[]): Suburb[] =>
   elements.flatMap(({ tags = {}, lat, lon }) =>
     /^(city|suburb|town)$/.test(tags.place ?? '') &&
     tags.name &&
@@ -469,8 +465,25 @@ export function shippedPlaces(places: Place[]): Place[] {
   })
 }
 
-// One place per line, so each week's commit on the data branch shows what changed
-export function toJsonLines(places: Place[], generated: string): string {
-  const lines = places.map((place) => JSON.stringify(place)).join(',\n')
-  return `{"generated":"${generated}","attribution":"© OpenStreetMap contributors, ODbL","places":[\n${lines}\n]}\n`
+// The picker's list (ADR-016). OpenStreetMap had no two Perth points with one name on 6 Dec, so a
+// second one just loses to the first, which is the older node, since Overpass gives them in id order.
+export function shippedSuburbs(suburbs: Suburb[]): Suburb[] {
+  const byName = new Map<string, Suburb>()
+  for (const { name, lat, lon } of suburbs) {
+    if (byName.has(name)) continue
+    byName.set(name, { name, lat: round(lat), lon: round(lon) })
+  }
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name))
+}
+
+const jsonLines = (items: object[]) =>
+  items.map((item) => JSON.stringify(item)).join(',\n')
+
+// One place or suburb per line, so each week's commit on the data branch shows what changed
+export function toJsonLines(
+  places: Place[],
+  suburbs: Suburb[],
+  generated: string,
+): string {
+  return `{"generated":"${generated}","attribution":"© OpenStreetMap contributors, ODbL","places":[\n${jsonLines(places)}\n],"suburbs":[\n${jsonLines(suburbs)}\n]}\n`
 }

@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import sharp from 'sharp'
-import type { Place } from '../src/place.ts'
+import type { Place, Suburb } from '../src/place.ts'
 import { isNeverOpen, placesWithHours, weeklyHours } from './opening-hours.ts'
 import {
   type PhotosFile,
@@ -9,7 +9,7 @@ import {
   shippedFile,
   withPhotos,
 } from './photos.ts'
-import { shippedPlaces } from './places.ts'
+import { shippedPlaces, shippedSuburbs } from './places.ts'
 import { SKIPPED_PHOTOS } from './skipped-photos.ts'
 
 // Well under the ~1,000 a trim ships, so a filter rule that matches far too much fails the deploy
@@ -20,6 +20,8 @@ interface PlacesFile {
   generated: string
   attribution: string
   places: Place[]
+  // Only in a pull from after the picker went in, and the app hides the picker without them
+  suburbs?: Suburb[]
 }
 
 // photos.json only turns up on the data branch after the first pull that fetches photos, and a
@@ -89,7 +91,8 @@ async function main(inputPath: string, outputPath: string) {
       `Only ${places.length} of ${raw.places.length} places passed the trim, so nothing was written`,
     )
   }
-  const text = JSON.stringify({ ...raw, places })
+  const suburbs = shippedSuburbs(raw.suburbs ?? [])
+  const text = JSON.stringify({ ...raw, places, suburbs })
   await writeFile(outputPath, text)
   const encoded = await encodePhotos(
     places,
@@ -100,6 +103,7 @@ async function main(inputPath: string, outputPath: string) {
   console.log(
     `Shipped ${places.length} of ${raw.places.length} places to ${outputPath} (${Math.round(text.length / 1024)} KB, ${countByKind(places)})`,
   )
+  console.log(`Shipped ${suburbs.length} suburbs for the picker`)
   console.log(
     `${places.filter(({ photo }) => photo).length} of them have a photo. ` +
       `${encoded.files} files went from ${megabytes(encoded.before)} MB of JPEG to ` +

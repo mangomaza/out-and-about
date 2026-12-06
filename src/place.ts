@@ -39,6 +39,14 @@ export const GROUP_OF: Record<Kind, Group> = {
 // [lat, lon], rounded to 5 decimal places (about a metre)
 export type Point = [number, number]
 
+// A place=suburb, town or city point from OpenStreetMap. Every place carries the nearest one's name,
+// and places.json ships the list so the picker can measure from one (ADR-016).
+export interface Suburb {
+  name: string
+  lat: number
+  lon: number
+}
+
 // A photo from Wikimedia Commons, hosted with the app, and the credit its licence needs (ADR-011)
 export interface Photo {
   // Under the app's address, like photos/<sha1>-960-q30.webp
