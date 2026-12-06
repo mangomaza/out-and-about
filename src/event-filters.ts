@@ -20,9 +20,27 @@ function overlaps(event: Event, from: Date, until: Date): boolean {
   )
 }
 
+// A comedy set, a circus or a tour that's already going is no good to turn up to. The sessions
+// split cleanly by length, shows run 1 to 3 hours and markets and exhibitions 5 to 7, so one under
+// four hours drops out a quarter of an hour after it starts. Day-only permits stay.
+const SHOW_UNDER_MS = 4 * 60 * 60 * 1000
+const LATE_BY_AT_MOST_MS = 15 * 60 * 1000
+
+function tooLateToJoin(event: Event, now: Date): boolean {
+  const start = Date.parse(event.start)
+  return (
+    !event.allDay &&
+    Date.parse(event.end) - start < SHOW_UNDER_MS &&
+    now.getTime() - start > LATE_BY_AT_MOST_MS
+  )
+}
+
 // Now means it's on right now or starts later today, Perth time
 export function isOnNowOrLaterToday(event: Event, now: Date): boolean {
-  return overlaps(event, now, addDays(startOfPerthDay(now), 1))
+  return (
+    overlaps(event, now, addDays(startOfPerthDay(now), 1)) &&
+    !tooLateToJoin(event, now)
+  )
 }
 
 const SATURDAY = 6
@@ -42,7 +60,7 @@ export function thisWeekend(now: Date): { start: Date; end: Date } {
 export function isOnThisWeekend(event: Event, now: Date): boolean {
   const weekend = thisWeekend(now)
   const from = weekend.start > now ? weekend.start : now
-  return overlaps(event, from, weekend.end)
+  return overlaps(event, from, weekend.end) && !tooLateToJoin(event, now)
 }
 
 export function isInRange(event: Event, here: LatLon, mode: Mode): boolean {
