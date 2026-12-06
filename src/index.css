@@ -90,6 +90,14 @@ body {
   margin: 0;
 }
 
+/* Scrolls whatever has keyboard focus clear of the fixed Shuffle button, which was covering the
+   last card's links and photo credit when tabbing down the page */
+html {
+  scroll-padding-bottom: calc(
+    var(--tap) + var(--space-6) + env(safe-area-inset-bottom)
+  );
+}
+
 main {
   max-width: var(--page);
   margin: 0 auto;
