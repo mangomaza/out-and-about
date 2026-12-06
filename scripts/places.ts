@@ -473,7 +473,7 @@ const isSpareBeach = (place: Place, namedBeaches: Place[]) =>
     namedBeaches.some((named) => distanceKm(named, place) <= NAMED_BEACH_KM))
 
 // ADR-024
-const BEACH_REACH_KM = 0.2
+const BEACH_REACH_KM = 0.25
 
 const smallest = (places: Place[], measure: (place: Place) => number) =>
   places.reduce<Place | undefined>(
@@ -492,8 +492,9 @@ function parkFor(point: FacilityPoint, parks: Place[]): Place | undefined {
   return smallest(around, hectaresOf)
 }
 
-// Most beaches are only a pin in the raw pull, so it's the closest beach whose pin is within 200 m,
-// which is about the walk from the sand to the car park
+// Most beaches are only a pin in the raw pull, so it's the closest beach whose pin is within 250 m,
+// which is about the walk from the sand to the car park, and catches the toilets at Scarborough
+// and Bathers Beach that sit just past 200 m
 function beachFor(point: FacilityPoint, beaches: Place[]): Place | undefined {
   const near = beaches.filter(
     (beach) => distanceKm(point, beach) <= BEACH_REACH_KM,

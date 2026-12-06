@@ -1022,7 +1022,7 @@ describe('shippedPlaces with facilities', () => {
     })
   })
 
-  it('gives a beach the toilets within 200 m of its pin and not further', () => {
+  it('gives a beach the toilets within 250 m of its pin and not further', () => {
     const shipped = shippedPlaces(
       [beach('node/20', -31.95), beach('node/21', -31.98)],
       [
