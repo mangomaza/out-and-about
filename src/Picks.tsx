@@ -37,7 +37,10 @@ function Picks({ places, events, here, choices, now, choose }: PicksProps) {
   const roundsFor = useCallback(
     (wanted: Choices) =>
       roundsOf<Place | Event>(
-        [...placesFor(places, wanted, now), ...eventsFor(events, wanted, now)],
+        [
+          ...placesFor(places, wanted, now, sun),
+          ...eventsFor(events, wanted, now),
+        ],
         here,
         wanted.mode,
         isSunsetSoon(wanted.when, now, sun),

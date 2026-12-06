@@ -42,6 +42,18 @@ export function isSunsetSoon(
   return when === 'now' && minutesToGo > 0 && minutesToGo <= SUNSET_SOON
 }
 
+// About when it's too dark to see a bush trail without a torch (ADR-017)
+const DARK_AFTER_SUNSET = 30
+
+// From half an hour after sunset until sunrise. The sun times are for the day now falls in, so after
+// midnight it's dark until that morning's sunrise.
+function isAfterDark(now: Date, { sunrise, sunset }: SunTimes): boolean {
+  return (
+    now.getTime() < sunrise.getTime() ||
+    now.getTime() >= sunset.getTime() + DARK_AFTER_SUNSET * MINUTE_MS
+  )
+}
+
 // Outdoor places are free. A museum or gallery is when it's tagged fee=no, and the trim never
 // marks a café, ice cream shop or bar as free.
 export const isFree = (place: Place) =>
@@ -55,14 +67,21 @@ function isOn(place: Place, when: When, at: number): boolean {
     : isOpenThisWeekend(place.hours, at, OPEN_FOR_AT_LEAST)
 }
 
+// After dark a walking trail goes for Now the way a shut café does, and parks, beaches and lookouts
+// stay (ADR-017)
 export function placesFor(
   places: Place[],
   { when, freeOnly }: Switches,
   now: Date,
+  sun: SunTimes,
 ): Place[] {
   const at = perthWeekMinute(now)
+  const trailsOut = when === 'now' && isAfterDark(now, sun)
   return places.filter(
-    (place) => isOn(place, when, at) && (!freeOnly || isFree(place)),
+    (place) =>
+      isOn(place, when, at) &&
+      !(trailsOut && place.kind === 'walk') &&
+      (!freeOnly || isFree(place)),
   )
 }
 
