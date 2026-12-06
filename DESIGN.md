@@ -110,4 +110,6 @@ Each scene ships as two SVG files in `src/scenes/`, `park.svg` and `park-dark.sv
 
 The app icon is drawn from the same palette and style: a Norfolk Island pine against a low sun, on cream with a green hill. It's `public/favicon.svg`, plus 180, 192 and 512 px PNGs and a 512 px maskable PNG with the pine and sun pulled in a little, all on a solid square, since iOS turns transparent corners black. The PNGs were rendered once from the SVG with resvg (`uv run --with resvg-py`) and committed.
 
+The link preview, `public/og.png`, is 1200 by 630 on `--paper`: the icon, "Out and About" and one line about it in Young Serif on the left, and the beach, park, lookout and event scenes in a two by two grid of rounded cards on the right. It was made once with Pillow and resvg from the icon, the font and the scenes, and committed like the icons. `index.html` points the Open Graph tags at it, so a link sent in Messages or LinkedIn shows a card instead of a bare URL.
+
 There are no emoji, no gradients and no icon font.
