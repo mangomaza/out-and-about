@@ -5,6 +5,9 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- So the data comes down alongside the script instead of after it runs -->
+    <link rel="preload" href="/places.json" as="fetch" crossorigin />
+    <link rel="preload" href="/events.json" as="fetch" crossorigin />
     <meta name="apple-mobile-web-app-title" content="Out &amp; About" />
     <meta
       name="theme-color"
