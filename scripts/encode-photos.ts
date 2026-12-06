@@ -2,10 +2,15 @@ import { mkdir, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import type { Place } from '../src/place.ts'
-import { type PhotosFile, WEBP_QUALITY, shippedFile } from './photos.ts'
+import {
+  type PhotosFile,
+  WEBP_QUALITY,
+  shippedFile,
+  stripHeight,
+} from './photos.ts'
 
 // Only the shipped places' photos go in the site, re-encoded from the data branch's JPEGs to WebP
-// at the same size (ADR-011). sharp is only needed here, since the pull job never runs npm ci. A
+// and cropped to the strip the card shows (ADR-011). sharp is only needed here, since the pull job never runs npm ci. A
 // file sharp can't read gets a warning and its places ship without a photo, so they get their scene
 // like any other place without one instead of failing the deploy.
 export async function encodePhotos(
@@ -30,7 +35,10 @@ export async function encodePhotos(
   for (const file of files) {
     const source = join(from, 'photos', file)
     try {
-      const { size } = await sharp(source)
+      const image = sharp(source)
+      const { width = 0 } = await image.metadata()
+      const { size } = await image
+        .resize({ width, height: stripHeight(width), position: 'centre' })
         .webp({ quality: WEBP_QUALITY })
         .toFile(join(to, 'photos', shippedFile(file)))
       before += (await stat(source)).size

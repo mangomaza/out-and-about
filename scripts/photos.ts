@@ -12,10 +12,15 @@ const MAX_ASPECT = 2.5
 // (ADR-011). 20 was smaller, but it smeared dark leaves, and nearly every photo is a park.
 export const WEBP_QUALITY = 30
 
+// A card only shows a 9:2 strip from the middle of its photo (.pick-picture img in index.css), so
+// the deploy crops to that and ships under half the bytes. Change both together.
+const STRIP_ASPECT = 9 / 2
+export const stripHeight = (width: number) => Math.round(width / STRIP_ASPECT)
+
 // The settings are in the name, so changing them renames every photo and a phone that cached the
 // old one (ADR-010) never keeps showing it
 export const shippedFile = (file: string) =>
-  file.replace(/\.jpg$/, `-q${WEBP_QUALITY}.webp`)
+  file.replace(/\.jpg$/, `-9x2-q${WEBP_QUALITY}.webp`)
 
 // One photo on the data branch, keyed by the Wikidata id it came from in photos.json
 export interface StoredPhoto extends Omit<Photo, 'src'> {
@@ -159,7 +164,7 @@ export function withPhotos(
     const photo: Photo = {
       src: `photos/${shippedFile(stored.file)}`,
       width: stored.width,
-      height: stored.height,
+      height: stripHeight(stored.width),
       author: stored.author,
       licence: stored.licence,
       licenceUrl: stored.licenceUrl,
