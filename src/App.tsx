@@ -3,10 +3,12 @@ import { flushSync } from 'react-dom'
 import type { Event } from './event.ts'
 import { weekendName } from './event-filters.ts'
 import Picks from './Picks.tsx'
-import type { Suburb } from './place.ts'
+import SavedPicks from './SavedPicks.tsx'
+import type { Place, Suburb } from './place.ts'
 import type { Mode } from './ranking.ts'
 import { loadFreeOnly, loadMode, saveFreeOnly, saveMode } from './remembered.ts'
 import { announce } from './announce.ts'
+import { SHOW_OPTIONS, type Show } from './show.ts'
 import { measuredFrom } from './spot.ts'
 import SpotPicker from './SpotPicker.tsx'
 import type { When } from './switches.ts'
@@ -14,6 +16,7 @@ import { useEvents } from './use-events.ts'
 import { useLocation, type LocationState } from './use-location.ts'
 import { useNow } from './use-now.ts'
 import { usePlaces, type PlacesState } from './use-places.ts'
+import { useSaved } from './use-saved.ts'
 import { useWeather } from './use-weather.ts'
 import { describeWeather, forecastNear, type Forecast } from './weather.ts'
 import { describeWhereAndWhen, speakWhereAndWhen } from './where-and-when.ts'
@@ -64,6 +67,37 @@ function Pill<T extends string>({
   )
 }
 
+interface ShowSelectProps {
+  value: Show
+  onChange: (show: Show) => void
+}
+
+// A native select dressed as a chip, so an iPhone opens its own picker for it, and it fits on Walk
+// and Drive's row instead of costing the screen a row of its own (ADR-021)
+function ShowSelect({ value, onChange }: ShowSelectProps) {
+  return (
+    <span className="show" data-chosen={value !== 'all'}>
+      <label htmlFor="show" className="visually-hidden">
+        Show
+      </label>
+      <select
+        id="show"
+        value={value}
+        onChange={(event) => onChange(event.target.value as Show)}
+      >
+        {SHOW_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M4.5 6.5 8 10l3.5-3.5" />
+      </svg>
+    </span>
+  )
+}
+
 // Opens the picker, and focus goes back to the button that opened it when there's no line to go to
 type StartPicking = (opener: HTMLElement) => void
 
@@ -107,6 +141,8 @@ interface BodyProps {
   now: Date
   choose: (choices: Choices) => void
   pickSuburb?: StartPicking
+  savedIds: ReadonlySet<string>
+  toggleSaved: (pick: Place | Event) => void
 }
 
 function Body({
@@ -119,6 +155,8 @@ function Body({
   now,
   choose,
   pickSuburb,
+  savedIds,
+  toggleSaved,
 }: BodyProps) {
   // A location that's off or can't be found isn't a dead end, since a suburb can stand in for it
   if (location.status === 'denied') {
@@ -152,10 +190,26 @@ function Body({
   }
 
   const { here } = location
-  const { mode, when, freeOnly } = choices
+  const { mode, when, freeOnly, show } = choices
+  // The saved list starts over when the app catches up with the time, so an ended event goes
+  if (show === 'saved') {
+    return (
+      <SavedPicks
+        key={`${mode}:${when}:${here.lat},${here.lon}:${now.getTime()}`}
+        places={places.places}
+        events={events}
+        here={here}
+        choices={choices}
+        now={now}
+        forecast={forecast}
+        savedIds={savedIds}
+        toggleSaved={toggleSaved}
+      />
+    )
+  }
   return (
     <Picks
-      key={`${mode}:${when}:${freeOnly}:${here.lat},${here.lon}`}
+      key={`${mode}:${when}:${freeOnly}:${show}:${here.lat},${here.lon}`}
       places={places.places}
       events={events}
       here={here}
@@ -163,6 +217,8 @@ function Body({
       now={now}
       forecast={forecast}
       choose={choose}
+      savedIds={savedIds}
+      toggleSaved={toggleSaved}
     />
   )
 }
@@ -249,18 +305,21 @@ function Credits({ events, hasWeather }: CreditsProps) {
 }
 
 function App() {
-  // Walk or Drive and Free only stick between opens, and it's always Now to start, since the app's
-  // mostly about tonight
+  // Walk or Drive and Free only stick between opens, and it's always Now and All kinds to start,
+  // since the app's mostly about tonight and what you're after changes each time
   const [choices, setChoices] = useState<Choices>(() => ({
     mode: loadMode(() => localStorage),
     when: 'now',
     freeOnly: loadFreeOnly(() => localStorage),
+    show: 'all',
   }))
   const location = useLocation()
   const places = usePlaces()
   const events = useEvents()
   const weather = useWeather()
   const now = useNow()
+  const { saved, toggle: toggleSaved } = useSaved(now)
+  const savedIds = useMemo(() => new Set(saved.map(({ id }) => id)), [saved])
 
   // Only kept in React, so every open starts from the phone's location again (ADR-016)
   const [picked, setPicked] = useState<Suburb>()
@@ -366,7 +425,11 @@ function App() {
             value={choices.mode}
             onChange={(mode) => choose({ ...choices, mode })}
           />
-          {/* Together, so they wrap as a pair under Walk/Drive on a phone */}
+          <ShowSelect
+            value={choices.show}
+            onChange={(show) => choose({ ...choices, show })}
+          />
+          {/* Together, so they wrap as a pair under Walk/Drive and the select on a phone */}
           <div className="switches">
             <Pill
               label="When"
@@ -403,6 +466,8 @@ function App() {
           now={now}
           choose={choose}
           pickSuburb={canPick ? startPicking : undefined}
+          savedIds={savedIds}
+          toggleSaved={toggleSaved}
         />
       </div>
       <Credits events={events} hasWeather={Boolean(weather)} />

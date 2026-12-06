@@ -8,6 +8,7 @@ import PickCard from './PickCard.tsx'
 import { describeShown } from './pick-details.ts'
 import type { Place } from './place.ts'
 import { roundsOf } from './ranking.ts'
+import { inGroup } from './show.ts'
 import { sunTimes } from './sun.ts'
 import { conditionsFor, eventsFor, placesFor } from './switches.ts'
 import type { Forecast } from './weather.ts'
@@ -20,6 +21,7 @@ import {
 
 const WIDEN_LABELS: Record<Widening, (now: Date) => string> = {
   drive: () => 'Try Drive',
+  'all kinds': () => 'Show all kinds',
   weekend: (now) => `Try ${weekendName(now).toLowerCase()}`,
   'paid too': () => 'Show paid ones too',
 }
@@ -33,6 +35,8 @@ interface PicksProps {
   // The forecast nearest here, when weather.json has one (ADR-019)
   forecast?: Forecast
   choose: (choices: Choices) => void
+  savedIds: ReadonlySet<string>
+  toggleSaved: (pick: Place | Event) => void
 }
 
 // App gives this a key per choice and location, so a new one starts back at round 0
@@ -44,22 +48,29 @@ function Picks({
   now,
   forecast,
   choose,
+  savedIds,
+  toggleSaved,
 }: PicksProps) {
   // Sunrise and sunset where the picks are measured from, on the same clock as the picks, so the
   // sunset and after dark rules move on when the app comes back after a while (ADR-017)
   const sun = useMemo(() => sunTimes(now, here), [now, here])
-  // Places and events go round in the same rounds, since an event has a kind and a position too
+  // Places and events go round in the same rounds, since an event has a kind and a position too.
+  // With a group chosen in the select, only that group's go in.
   const roundsFor = useCallback(
     (wanted: Choices) => {
       const conditions = conditionsFor(wanted.when, now, sun, forecast)
       return roundsOf<Place | Event>(
-        [
-          ...placesFor(places, wanted, now, sun, conditions),
-          ...eventsFor(events, wanted, now),
-        ],
+        inGroup(
+          [
+            ...placesFor(places, wanted, now, sun, conditions),
+            ...eventsFor(events, wanted, now),
+          ],
+          wanted.show,
+        ),
         here,
         wanted.mode,
         conditions,
+        wanted.show !== 'all',
       )
     },
     [places, events, here, now, sun, forecast],
@@ -119,6 +130,8 @@ function Picks({
             now={now}
             sunset={sunset}
             after={afterFor(pick, places, onScreen, choices, now)}
+            isSaved={savedIds.has(pick.id)}
+            toggleSaved={() => toggleSaved(pick)}
           />
         ))}
       </ul>

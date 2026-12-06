@@ -122,10 +122,12 @@ function linesByGroup<T extends Rankable>(
 // a slot before any gets a second. A line whose front would be a third of its kind sits the rest
 // of the round out. Everything it picks comes off its line, so a later round can't show it again.
 // The round shows in the same order as the lines, so before sunset or on a hot day the beach is the
-// top card.
+// top card. With one group chosen in the select, like Events, there can be only one kind to show,
+// so the round fills up past two of it rather than coming up short (ADR-021).
 function nextRound<T extends Rankable>(
   lines: Nearby<T>[][],
   order: Order,
+  fillUp: boolean,
 ): Nearby<T>[] {
   const picks: Nearby<T>[] = []
   const canTake = (line: Nearby<T>[]) =>
@@ -140,6 +142,9 @@ function nextRound<T extends Rankable>(
       }
     }
   }
+  for (const line of fillUp ? lines : []) {
+    picks.push(...line.splice(0, ROUND_SIZE - picks.length))
+  }
   return picks.sort(order)
 }
 
@@ -148,13 +153,14 @@ export function roundsOf<T extends Rankable>(
   here: LatLon,
   mode: Mode,
   conditions: Conditions = 'usual',
+  oneGroup = false,
 ): T[][] {
   const order = ORDERS[conditions]
   const groups = conditions === 'wet' ? WET_GROUPS : GROUPS
   const lines = linesByGroup(nearbyPlaces(places, here, mode), order, groups)
   const rounds: T[][] = []
   while (lines.some((line) => line.length > 0)) {
-    rounds.push(nextRound(lines, order).map(({ place }) => place))
+    rounds.push(nextRound(lines, order, oneGroup).map(({ place }) => place))
   }
   return rounds
 }

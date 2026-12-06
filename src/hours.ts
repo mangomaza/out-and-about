@@ -1,4 +1,4 @@
-import { perthTime } from './perth-time.ts'
+import { perthTime, WEEKDAYS } from './perth-time.ts'
 
 // Each day's openings as [open, close] in minutes from that day's midnight, Monday first. An
 // evening that runs past midnight closes after 1440, so 5 pm to 2 am is [1020, 1560], and a place
@@ -69,6 +69,27 @@ export function describeClosing(
   if (left === 0) return undefined
   if (left >= DAY) return 'open 24 hours'
   return `open till ${clockTime(at + left)}`
+}
+
+// When the next opening starts, in minutes from this Monday's midnight, so one early next week
+// comes out past the end of this one
+function nextOpening(hours: WeeklyHours, at: number): number | undefined {
+  const starts = openingsInWeek(hours).map(
+    ([open]) => at + ((open - at + WEEK) % WEEK),
+  )
+  return starts.length > 0 ? Math.min(...starts) : undefined
+}
+
+// "shut now, opens 7 am" when it opens later the same day, and "shut now, opens Tue 7 am" when
+// it's another day. Only the Saved view ever shows a shut place (ADR-021).
+export function describeShut(hours: WeeklyHours, at: number): string {
+  const opens = nextOpening(hours, at)
+  if (opens === undefined) return 'shut now'
+  const day = Math.floor(opens / DAY)
+  // These weeks start on Monday and WEEKDAYS starts on Sunday
+  const dayName =
+    day === Math.floor(at / DAY) ? '' : `${WEEKDAYS[(day + 1) % 7]} `
+  return `shut now, opens ${dayName}${clockTime(opens)}`
 }
 
 // This week's Saturday and Sunday openings that still have at least the given minutes to go. Mon

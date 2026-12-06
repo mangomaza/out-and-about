@@ -1,5 +1,6 @@
 import {
   describeClosing,
+  describeShut,
   describeWeekend,
   isOpenThisWeekend,
   minutesLeftOpen,
@@ -12,6 +13,7 @@ import {
   isOnThisWeekend,
   isWeekendOver,
   soonestOfEach,
+  weekendName,
 } from './event-filters.ts'
 import { GROUP_OF, type Place } from './place.ts'
 import type { Conditions } from './ranking.ts'
@@ -129,7 +131,8 @@ export function eventsFor(
 }
 
 // "open till 10 pm" for Now and "Sat 8 am to 4 pm" for This weekend, or nothing for a place
-// without hours
+// without hours. The rounds only ever have open places, but the Saved view can have a shut one,
+// which says so, "shut now, opens 7 am" or "shut this weekend" (ADR-021).
 export function describeOpening(
   place: Place,
   when: When,
@@ -138,6 +141,7 @@ export function describeOpening(
   if (!place.hours) return undefined
   const at = lookingFrom(when, now)
   return when === 'now'
-    ? describeClosing(place.hours, at)
-    : describeWeekend(place.hours, at, OPEN_FOR_AT_LEAST)
+    ? (describeClosing(place.hours, at) ?? describeShut(place.hours, at))
+    : (describeWeekend(place.hours, at, OPEN_FOR_AT_LEAST) ??
+        `shut ${weekendName(now).toLowerCase()}`)
 }

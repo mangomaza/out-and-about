@@ -380,4 +380,20 @@ describe('roundsOf', () => {
   it('has no rounds when nothing is in range', () => {
     expect(roundsOf([place('beach', 4)], here, 'walk')).toEqual([])
   })
+
+  it('fills a round with one kind when the select narrows it to one group', () => {
+    const events = [1, 2, 3, 4, 5].map((km) => place('event', km))
+    expect(roundsOf(events, here, 'drive', 'usual', true)).toEqual([
+      events.slice(0, 4),
+      events.slice(4),
+    ])
+  })
+
+  it('still mixes the kinds in a group before filling up', () => {
+    const cafes = [1, 2, 3].map((km) => place('cafe', km))
+    const bar = place('bar', 5)
+    expect(roundsOf([...cafes, bar], here, 'drive', 'usual', true)).toEqual([
+      [cafes[0], cafes[1], cafes[2], bar],
+    ])
+  })
 })
