@@ -7,6 +7,7 @@ import {
   googleMapsUrl,
   kindLabel,
   photoCredit,
+  shareData,
   type CreditPart,
 } from './pick-details.ts'
 
@@ -175,5 +176,16 @@ describe('photoCredit', () => {
     }
     expect(text(photoCredit(publicDomain))).toBe('Photo: Public domain')
     expect(links(photoCredit(publicDomain))).toEqual([photo.source])
+  })
+})
+
+describe('shareData', () => {
+  it("sends the place's name with the link its card opens", () => {
+    const url = googleMapsUrl(kingsPark)
+    expect(shareData(kingsPark.name, url)).toEqual({
+      title: 'Kings Park',
+      text: 'Kings Park',
+      url: 'https://www.google.com/maps/search/?api=1&query=Kings%20Park%2C%20West%20Perth%2C%20Western%20Australia',
+    })
   })
 })

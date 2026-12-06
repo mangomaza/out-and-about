@@ -74,6 +74,12 @@ export function appleMapsUrl(place: Place | Event): string {
     : `https://maps.apple.com/place?coordinate=${at}&name=${encodeURIComponent(place.name)}`
 }
 
+// What goes into the share sheet: the name, and the same link the card opens, so a place sends
+// its maps search and an event its listing. Messages shows the name with the link's preview.
+export function shareData(name: string, url: string): ShareData {
+  return { title: name, text: name, url }
+}
+
 // Plain text, or a link
 export type CreditPart = string | { text: string; href: string }
 

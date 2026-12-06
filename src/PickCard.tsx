@@ -7,6 +7,7 @@ import {
   googleMapsUrl,
   kindLabel,
   photoCredit,
+  shareData,
 } from './pick-details.ts'
 import type { Photo, Place } from './place.ts'
 import type { Mode } from './ranking.ts'
@@ -63,6 +64,27 @@ function PhotoCredit({ photo }: { photo: Photo }) {
   )
 }
 
+// iPhones and most phones have a share sheet. Where there isn't one, there's no button.
+const canShare =
+  typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+
+function ShareButton({ name, url }: { name: string; url: string }) {
+  const share = () => {
+    // Closing the sheet without sending counts as a failure, and there's nothing to tell anyone
+    navigator.share(shareData(name, url)).catch(() => undefined)
+  }
+  return (
+    <button
+      type="button"
+      className="pick-share"
+      onClick={share}
+      aria-label={`Share ${name}`}
+    >
+      Share
+    </button>
+  )
+}
+
 interface PickCardProps {
   pick: Place | Event
   km: number
@@ -105,15 +127,18 @@ function PickCard({ pick, km, mode, when, now }: PickCardProps) {
         <span className="pick-name">{pick.name}</span>
         <span className="pick-detail">{detail}</span>
       </a>
-      <a
-        className="pick-apple"
-        href={appleMapsUrl(pick)}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={`${pick.name} in Apple Maps`}
-      >
-        Apple Maps
-      </a>
+      <span className="pick-links">
+        {canShare && <ShareButton name={pick.name} url={href} />}
+        <a
+          className="pick-apple"
+          href={appleMapsUrl(pick)}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`${pick.name} in Apple Maps`}
+        >
+          Apple Maps
+        </a>
+      </span>
       {photo && <PhotoCredit photo={photo} />}
     </li>
   )
