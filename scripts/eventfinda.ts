@@ -287,12 +287,14 @@ function pageUrl(now: Date, page: number): string {
   return `${EVENTS_URL}?${query}`
 }
 
-// What the free account actually sends, so the first real run says what's worth building on
-function describeListing(listed: ApiEvent[]): string {
+// What the free account actually sends, and the total Eventfinda says matched, so a run shows
+// whether it got everything
+export function describeListing(listed: ApiEvent[], total: number): string {
   const count = (test: (event: ApiEvent) => boolean) =>
     listed.filter(test).length
+  const of = Number.isFinite(total) ? ` of ${total}` : ''
   return [
-    `Eventfinda listed ${listed.length} events`,
+    `Eventfinda listed ${listed.length}${of} events`,
     `${count((event) => Boolean(event.point ?? event.location?.point))} with a point`,
     `${count((event) => (event.sessions?.sessions?.length ?? 0) > 0)} with sessions`,
     `${count((event) => (event.ticket_types?.ticket_types?.length ?? 0) > 0)} with ticket types`,
@@ -333,6 +335,7 @@ export function eventfinda(
       const now = new Date()
       const deadline = AbortSignal.timeout(TOTAL_TIMEOUT_MS)
       const listed: ApiEvent[] = []
+      let total = Number.NaN
       for (let page = 0; page < MOST_PAGES; page++) {
         if (page > 0) await pause(pauseMs)
         const response = await fetcher(pageUrl(now, page), {
@@ -353,10 +356,10 @@ export function eventfinda(
         const events = body.events ?? []
         if (!Array.isArray(events)) throw new Error('sent no events list')
         listed.push(...events)
-        const total = toNumber(body['@attributes']?.count)
+        total = toNumber(body['@attributes']?.count)
         if (events.length < ROWS || listed.length >= total) break
       }
-      log(describeListing(listed))
+      log(describeListing(listed, total))
       describeCategories(listed).forEach((line) => log(line))
       return toEvents(listed)
     },

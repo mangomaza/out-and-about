@@ -359,6 +359,16 @@ describe('eventfinda.fetchEvents', () => {
     expect(url.searchParams.get('fields')).toContain('category')
   })
 
+  it('logs how many it got of the total Eventfinda says matched', async () => {
+    const lines: string[] = []
+    const { fetcher } = fakeApi([page(27, [listed()])])
+    await eventfinda(credentials, {
+      pauseMs: 0,
+      log: (line: string) => lines.push(line),
+    }).fetchEvents(fetcher)
+    expect(lines[0]).toMatch(/^Eventfinda listed 1 of 27 events, /)
+  })
+
   it('fails on a 401 without putting the password in the message', async () => {
     const { fetcher } = fakeApi([{}], 401)
     const fetching = eventfinda(credentials, quiet).fetchEvents(fetcher)
