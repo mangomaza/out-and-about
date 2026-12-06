@@ -164,7 +164,7 @@ button {
   outline-offset: 2px;
 }
 
-/* Walk/Drive and the kind select, then Now/This weekend and Free only on a second row on a phone */
+/* Walk/Drive and the kind select, then Now/Tonight/Weekend and Free only on a second row on a phone */
 .switches {
   display: flex;
   flex-wrap: wrap;
@@ -183,13 +183,15 @@ header > .switches {
   border-radius: var(--radius-pill);
 }
 
+/* --space-2 either side rather than --space-3, so Now, Tonight, Weekend and Free only fit on one row
+   at 375 px */
 .pill button,
 .chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   min-height: var(--tap);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2);
   border: none;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -212,7 +214,7 @@ header > .switches {
   background: var(--primary-pressed);
 }
 
-/* Outlined when off, as tall as the pills next to it */
+/* Outlined when off and filled when on, like the kind select, as tall as the pills next to it */
 .chip {
   min-height: calc(var(--tap) + 7px);
   border: 1.5px solid var(--primary);
@@ -230,7 +232,7 @@ header > .switches {
 
 .show select {
   min-height: calc(var(--tap) + 7px);
-  padding: 0 calc(var(--space-3) + 16px + var(--space-1)) 0 var(--space-3);
+  padding: 0 calc(var(--space-2) + 16px + var(--space-1)) 0 var(--space-2);
   border: 1.5px solid var(--primary);
   border-radius: var(--radius-pill);
   background: transparent;
@@ -267,12 +269,11 @@ header > .switches {
 .show svg {
   position: absolute;
   top: 50%;
-  right: var(--space-3);
+  right: var(--space-2);
   translate: 0 -50%;
   pointer-events: none;
 }
 
-.chip svg,
 .show svg,
 .where-when-change svg,
 .picker-here svg {
