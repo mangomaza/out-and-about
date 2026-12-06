@@ -6,8 +6,9 @@ import type { Event } from './event.ts'
 import { weekendName } from './event-filters.ts'
 import PickCard from './PickCard.tsx'
 import { describeShown } from './pick-details.ts'
-import type { Place } from './place.ts'
+import type { Place, Suburb } from './place.ts'
 import { roundsOf } from './ranking.ts'
+import { roundToShare, sendRound } from './shared-round.ts'
 import { inGroup } from './show.ts'
 import { sunTimes } from './sun.ts'
 import { conditionsFor, eventsFor, placesFor } from './switches.ts'
@@ -26,9 +27,44 @@ const WIDEN_LABELS: Record<Widening, (now: Date) => string> = {
   'paid too': () => 'Show paid ones too',
 }
 
+// The plain address the app's at, like https://mangomaza.github.io/out-and-about/
+const SITE = new URL(import.meta.env.BASE_URL, window.location.origin).href
+
+// Sends the round on screen, or copies its link where there's no share sheet (ADR-022)
+function ShareRoundButton({
+  round,
+}: {
+  round: { title: string; url: string }
+}) {
+  const share = () => {
+    sendRound(
+      round,
+      typeof navigator.share === 'function'
+        ? (data) => navigator.share(data)
+        : undefined,
+      (text) => navigator.clipboard.writeText(text),
+    ).then((said) => said && announce(said))
+  }
+  return (
+    <button
+      type="button"
+      className="share-round"
+      onClick={share}
+      aria-label="Share these picks"
+    >
+      {/* The iOS share glyph, a box with an arrow coming out of the top */}
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8.5 9.5H7a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 17 9.5h-1.5M12 14V3.5M8.5 7 12 3.5 15.5 7" />
+      </svg>
+    </button>
+  )
+}
+
 interface PicksProps {
   places: Place[]
   events: Event[]
+  // Where a shared round's link says it's from, instead of the phone (ADR-022)
+  suburbs: Suburb[]
   here: LatLon
   choices: Choices
   now: Date
@@ -43,6 +79,7 @@ interface PicksProps {
 function Picks({
   places,
   events,
+  suburbs,
   here,
   choices,
   now,
@@ -88,6 +125,12 @@ function Picks({
     shown.length === 0
       ? wideningsFor(choices, (wider) => roundsFor(wider).length > 0)
       : []
+  const toShare = roundToShare(SITE, suburbs, {
+    ids: onScreen,
+    here,
+    mode: choices.mode,
+    when: choices.when,
+  })
   const nothing = describeNothing(choices, widenings.length > 0, now)
   const summary =
     shown.length > 0 ? describeShown(shown.map(({ name }) => name)) : nothing
@@ -135,15 +178,18 @@ function Picks({
           />
         ))}
       </ul>
-      {rounds.length > 1 && (
-        <button
-          type="button"
-          className="shuffle"
-          onClick={() => setRound((current) => current + 1)}
-        >
-          Shuffle
-        </button>
-      )}
+      <div className="bottom-bar">
+        {rounds.length > 1 && (
+          <button
+            type="button"
+            className="shuffle"
+            onClick={() => setRound((current) => current + 1)}
+          >
+            Shuffle
+          </button>
+        )}
+        {toShare && <ShareRoundButton round={toShare} />}
+      </div>
     </>
   )
 }

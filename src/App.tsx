@@ -242,6 +242,7 @@ function Body({
       key={`${mode}:${when}:${freeOnly}:${show}:${here.lat},${here.lon}`}
       places={places.places}
       events={events}
+      suburbs={places.suburbs}
       here={here}
       choices={choices}
       now={now}

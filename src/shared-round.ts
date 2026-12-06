@@ -168,3 +168,27 @@ export const afterSwitch = (
   own: Choices,
   change: Partial<Choices>,
 ): Choices => ({ ...own, ...change })
+
+// The share sheet where there is one, and the clipboard where there isn't, like desktop Chrome.
+// Gives back what VoiceOver should hear, which is nothing for the share sheet, since the sheet
+// speaks for itself.
+export async function sendRound(
+  data: { title: string; url: string },
+  share: ((data: ShareData) => Promise<void>) | undefined,
+  copy: (text: string) => Promise<void>,
+): Promise<string | undefined> {
+  if (share) {
+    try {
+      await share(data)
+    } catch {
+      // Closing the sheet without sending is an AbortError, and there's nothing to say about that
+    }
+    return undefined
+  }
+  try {
+    await copy(data.url)
+    return 'Link copied.'
+  } catch {
+    return "Couldn't copy the link."
+  }
+}

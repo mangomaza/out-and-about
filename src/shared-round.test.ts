@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Event } from './event.ts'
 import type { Place, Suburb } from './place.ts'
 import { loadMode, saveMode } from './remembered.ts'
@@ -9,6 +9,7 @@ import {
   readLink,
   readSharedRound,
   roundToShare,
+  sendRound,
   sharedChoices,
   stillOn,
   withoutSharedParams,
@@ -342,5 +343,42 @@ describe("a shared round's switches", () => {
     // Changing Now/This weekend on a Drive round is what App remembers afterwards
     saveMode(storage, afterSwitch(opened, { when: 'now' }).mode)
     expect(loadMode(storage)).toBe('walk')
+  })
+})
+
+describe('sendRound', () => {
+  const round = {
+    title: 'Out and About picks near Fremantle',
+    url: `${SITE}?picks=way%2F4242&at=-32.05341,115.75862&mode=walk&when=now`,
+  }
+
+  it('shares the title and link through the share sheet', async () => {
+    const share = vi.fn(async () => undefined)
+    const copy = vi.fn(async () => undefined)
+    expect(await sendRound(round, share, copy)).toBeUndefined()
+    expect(share).toHaveBeenCalledWith(round)
+    expect(copy).not.toHaveBeenCalled()
+  })
+
+  it('does nothing when the share sheet is closed without sending', async () => {
+    const share = vi.fn(() =>
+      Promise.reject(new DOMException('Share canceled', 'AbortError')),
+    )
+    const copy = vi.fn(async () => undefined)
+    expect(await sendRound(round, share, copy)).toBeUndefined()
+    expect(copy).not.toHaveBeenCalled()
+  })
+
+  it("copies the link where there's no share sheet, and says so", async () => {
+    const copy = vi.fn(async () => undefined)
+    expect(await sendRound(round, undefined, copy)).toBe('Link copied.')
+    expect(copy).toHaveBeenCalledWith(round.url)
+  })
+
+  it("says when the link couldn't be copied", async () => {
+    const copy = () => Promise.reject(new DOMException('', 'NotAllowedError'))
+    expect(await sendRound(round, undefined, copy)).toBe(
+      "Couldn't copy the link.",
+    )
   })
 })

@@ -565,19 +565,34 @@ header > .switches {
 }
 
 .shuffle,
+.share-round,
 .retry {
   min-height: 48px;
   border-radius: var(--radius-m);
 }
 
-/* Fixed to the bottom, since the number of picks changes between rounds and a Shuffle button
-   that moved would put a second quick tap on a Google Maps link */
-.shuffle {
+/* Shuffle and the round's share button, fixed to the bottom, since the number of picks changes
+   between rounds and a Shuffle button that moved would put a second quick tap on a Google Maps
+   link. Taps go through the bar itself, so with Shuffle hidden the card under the empty part of it
+   still works. */
+.bottom-bar {
   position: fixed;
   left: 50%;
   bottom: max(var(--space-4), env(safe-area-inset-bottom));
   transform: translateX(-50%);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
   width: min(var(--page), calc(100% - 2 * var(--gutter)));
+  pointer-events: none;
+}
+
+.bottom-bar > * {
+  pointer-events: auto;
+}
+
+.shuffle {
+  flex: 1;
   box-shadow: var(--shadow-float);
   border: none;
   background: var(--primary);
@@ -586,6 +601,32 @@ header > .switches {
 
 .shuffle:active {
   background: var(--primary-pressed);
+}
+
+/* A square as tall as Shuffle, outlined so Shuffle stays the main thing (ADR-022) */
+.share-round {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  padding: 0;
+  border: 1.5px solid var(--primary);
+  background: var(--card);
+  color: var(--primary);
+  box-shadow: var(--shadow-float);
+}
+
+.share-round:active {
+  background: var(--card-pressed);
+}
+
+.share-round svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .retry {
