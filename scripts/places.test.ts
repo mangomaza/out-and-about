@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { Kind, Place, Point } from '../src/place.ts'
+import type { Facility, Kind, Place, Point } from '../src/place.ts'
 import { placesWithHours } from './opening-hours.ts'
 import {
+  type FacilityPoint,
+  facilitiesIn,
   isInsideRing,
   joinRings,
   mergeDoubles,
@@ -938,6 +940,163 @@ describe('shippedPlaces', () => {
   })
 })
 
+describe('shippedPlaces with facilities', () => {
+  // A rectangle of park with its pin in the middle
+  const park = (
+    id: string,
+    [south, west, north, east]: number[],
+    kind: Kind = 'park',
+  ): Place => ({
+    id,
+    kind,
+    name: id,
+    lat: (south + north) / 2,
+    lon: (west + east) / 2,
+    outline: [
+      [
+        [north, west],
+        [north, east],
+        [south, east],
+        [south, west],
+        [north, west],
+      ],
+    ],
+  })
+  const beach = (id: string, lat: number): Place => ({
+    id,
+    kind: 'beach',
+    name: id,
+    lat,
+    lon: 115.75,
+  })
+  const point = (
+    id: string,
+    facility: Facility,
+    lat: number,
+    lon: number,
+  ): FacilityPoint => ({ id, facility, lat, lon })
+  const facilitiesOf = (places: Place[]) =>
+    Object.fromEntries(places.map(({ id, facilities }) => [id, facilities]))
+
+  // About 1.1 km by 0.95 km
+  const westPark = park('way/1', [-31.91, 115.8, -31.9, 115.81])
+
+  it('gives a park the playground inside it', () => {
+    const shipped = shippedPlaces(
+      [westPark],
+      [point('node/10', 'playground', -31.905, 115.805)],
+    )
+    expect(facilitiesOf(shipped)).toEqual({ 'way/1': ['playground'] })
+  })
+
+  it('leaves out a playground just outside the park', () => {
+    // About 50 m north of the park's top edge
+    const [shipped] = shippedPlaces(
+      [westPark],
+      [point('node/11', 'playground', -31.89955, 115.805)],
+    )
+    expect(shipped).not.toHaveProperty('facilities')
+  })
+
+  it('puts a playground on the edge of two parks on only one of them', () => {
+    // Neighbouring parks often overlap by a few metres in OpenStreetMap, so this one starts 20 m
+    // inside the west park, and the playground is in the strip they share
+    const overlapping = park('way/6', [-31.91, 115.8098, -31.9, 115.82])
+    const shipped = shippedPlaces(
+      [westPark, overlapping],
+      [point('node/12', 'playground', -31.905, 115.8099)],
+    )
+    expect(shipped.filter(({ facilities }) => facilities)).toHaveLength(1)
+  })
+
+  it('gives a playground in a small park inside a big one to the small one', () => {
+    // About 4 hectares in the middle of the west park
+    const smallPark = park('way/3', [-31.906, 115.804, -31.904, 115.806])
+    const shipped = shippedPlaces(
+      [westPark, smallPark],
+      [point('node/13', 'playground', -31.905, 115.805)],
+    )
+    expect(facilitiesOf(shipped)).toEqual({
+      'way/1': undefined,
+      'way/3': ['playground'],
+    })
+  })
+
+  it('gives a beach the toilets within 250 m of its pin and not further', () => {
+    const shipped = shippedPlaces(
+      [beach('node/20', -31.95), beach('node/21', -31.98)],
+      [
+        // About 170 m and 280 m south of each pin
+        point('node/22', 'toilets', -31.9515, 115.75),
+        point('node/23', 'bbq', -31.9825, 115.75),
+      ],
+    )
+    expect(facilitiesOf(shipped)).toEqual({
+      'node/20': ['toilets'],
+      'node/21': undefined,
+    })
+  })
+
+  it('gives toilets between two beaches to the closer one', () => {
+    const shipped = shippedPlaces(
+      [beach('node/24', -31.95), beach('node/25', -31.952)],
+      [point('node/26', 'toilets', -31.9508, 115.75)],
+    )
+    expect(facilitiesOf(shipped)).toEqual({
+      'node/24': ['toilets'],
+      'node/25': undefined,
+    })
+  })
+
+  it('lets a beach share the toilets in the park behind it', () => {
+    const foreshore = park('way/4', [-31.96, 115.751, -31.95, 115.76])
+    const shipped = shippedPlaces(
+      [foreshore, beach('node/27', -31.955)],
+      [point('node/28', 'toilets', -31.955, 115.752)],
+    )
+    expect(facilitiesOf(shipped)).toEqual({
+      'way/4': ['toilets'],
+      'node/27': ['toilets'],
+    })
+  })
+
+  it('ships no facilities field on a park or beach without any', () => {
+    const shipped = shippedPlaces([westPark, beach('node/29', -31.95)], [])
+    expect(shipped.map((place) => 'facilities' in place)).toEqual([
+      false,
+      false,
+    ])
+  })
+
+  it('lists them in the fixed order whatever order they came in', () => {
+    const [shipped] = shippedPlaces(
+      [westPark],
+      [
+        point('node/30', 'bbq', -31.905, 115.805),
+        point('node/31', 'toilets', -31.906, 115.806),
+        point('node/32', 'toilets', -31.907, 115.807),
+        point('node/33', 'dog_park', -31.904, 115.804),
+        point('node/34', 'playground', -31.903, 115.803),
+      ],
+    )
+    expect(shipped.facilities).toEqual([
+      'playground',
+      'dog_park',
+      'toilets',
+      'bbq',
+    ])
+  })
+
+  it('gives nothing to a nature reserve, since only parks and beaches have the line', () => {
+    const reserve = park('way/5', [-31.91, 115.8, -31.9, 115.81], 'walk')
+    const [shipped] = shippedPlaces(
+      [{ ...reserve, wikidata: 'Q1' }],
+      [point('node/35', 'playground', -31.905, 115.805)],
+    )
+    expect(shipped).not.toHaveProperty('facilities')
+  })
+})
+
 describe('shippedPlaces with opening hours', () => {
   const monday = new Date(2026, 11, 7)
   const venue = (
@@ -1205,10 +1364,14 @@ describe('toJsonLines', () => {
       },
     ])
     const suburbs = [{ name: 'Fremantle', lat: -32.0534086, lon: 115.7586172 }]
-    const text = toJsonLines(places, suburbs, '2026-12-02')
+    const facilities: FacilityPoint[] = [
+      { id: 'node/3', facility: 'toilets', lat: 1, lon: 1 },
+    ]
+    const text = toJsonLines(places, suburbs, facilities, '2026-12-02')
     expect(JSON.parse(text).places).toEqual(places)
     expect(JSON.parse(text).suburbs).toEqual(suburbs)
-    expect(text.split('\n')).toHaveLength(7)
+    expect(JSON.parse(text).facilities).toEqual(facilities)
+    expect(text.split('\n')).toHaveLength(9)
   })
 })
 
@@ -1254,6 +1417,82 @@ describe('suburbsIn', () => {
       { name: 'Fremantle', lat: -32.0534086, lon: 115.7586172 },
       { name: 'Cottesloe', lat: -31.9955715, lon: 115.7558367 },
     ])
+  })
+})
+
+describe('facilitiesIn', () => {
+  it('keeps playgrounds, dog parks, toilets and barbecues at their positions and nothing else', () => {
+    const facilities = facilitiesIn([
+      {
+        type: 'way',
+        id: 4,
+        center: { lat: -31.951234567, lon: 115.851234567 },
+        tags: { leisure: 'playground' },
+      },
+      {
+        type: 'node',
+        id: 3,
+        lat: -31.95,
+        lon: 115.85,
+        tags: { amenity: 'bbq' },
+      },
+      {
+        type: 'way',
+        id: 2,
+        center: { lat: -31.96, lon: 115.86 },
+        tags: { amenity: 'toilets', building: 'yes' },
+      },
+      {
+        type: 'relation',
+        id: 1,
+        center: { lat: -31.97, lon: 115.87 },
+        tags: { leisure: 'dog_park', name: 'Dog Run' },
+      },
+      {
+        type: 'node',
+        id: 5,
+        lat: -31.95,
+        lon: 115.85,
+        tags: { amenity: 'drinking_water' },
+      },
+      {
+        type: 'node',
+        id: 6,
+        lat: -31.95,
+        lon: 115.85,
+        tags: {
+          amenity: 'cafe',
+          name: 'Kiosk',
+          opening_hours: 'Mo-Su 08:00-16:00',
+        },
+      },
+    ])
+    expect(facilities).toEqual([
+      { id: 'node/3', facility: 'bbq', lat: -31.95, lon: 115.85 },
+      { id: 'relation/1', facility: 'dog_park', lat: -31.97, lon: 115.87 },
+      { id: 'way/2', facility: 'toilets', lat: -31.96, lon: 115.86 },
+      { id: 'way/4', facility: 'playground', lat: -31.95123, lon: 115.85123 },
+    ])
+  })
+
+  it('leaves out a playground or toilets that are private', () => {
+    expect(
+      facilitiesIn([
+        {
+          type: 'way',
+          id: 7,
+          center: { lat: -31.95, lon: 115.85 },
+          tags: { leisure: 'playground', access: 'private' },
+        },
+        {
+          type: 'node',
+          id: 8,
+          lat: -31.95,
+          lon: 115.85,
+          tags: { amenity: 'toilets', access: 'no' },
+        },
+      ]),
+    ).toEqual([])
   })
 })
 
