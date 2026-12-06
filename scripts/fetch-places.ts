@@ -6,6 +6,7 @@ import {
   type OverpassElement,
   PERTH_BBOX,
   buildQuery,
+  facilitiesIn,
   seaIslandsIn,
   suburbsIn,
   toJsonLines,
@@ -30,23 +31,35 @@ async function main(outputPath: string) {
 
   // The suburbs go in as Overpass gives them, and the trim tidies them for the picker (ADR-016)
   const suburbs = suburbsIn(elements)
+  const facilities = facilitiesIn(elements)
   await mkdir(dirname(outputPath), { recursive: true })
   await writeFile(
     outputPath,
-    toJsonLines(places, suburbs, new Date().toISOString()),
+    toJsonLines(places, suburbs, facilities, new Date().toISOString()),
   )
 
-  const counts = new Map<string, number>()
-  for (const place of places) {
-    counts.set(place.kind, (counts.get(place.kind) ?? 0) + 1)
-  }
-  const summary = [...counts]
-    .map(([kind, count]) => `${kind}: ${count}`)
-    .join(', ')
   console.log(
-    `Wrote ${places.length} places and ${suburbs.length} suburbs to ${outputPath} (${summary})`,
+    `Wrote ${places.length} places and ${suburbs.length} suburbs to ${outputPath} (${countBy(places, 'kind')})`,
   )
+  console.log(
+    `and ${facilities.length} playgrounds, dog parks, toilets and barbecues for the trim to match (${countBy(facilities, 'facility')})`,
+  )
+  // Nothing else needs them, so a mistake in their part of the query would only empty the cards'
+  // facilities lines (ADR-024)
+  if (facilities.length === 0) {
+    console.log(
+      '::warning::No playgrounds, dog parks, toilets or barbecues came back, so check that part of the query',
+    )
+  }
   logCoastChecks(elements, places)
+}
+
+function countBy<Item>(items: Item[], key: keyof Item): string {
+  const counts = new Map<unknown, number>()
+  for (const item of items) {
+    counts.set(item[key], (counts.get(item[key]) ?? 0) + 1)
+  }
+  return [...counts].map(([value, count]) => `${value}: ${count}`).join(', ')
 }
 
 // Both come from the query's coastline set, so a mistake there empties them quietly and the

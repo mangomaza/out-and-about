@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import type { Place, Suburb } from '../src/place.ts'
+import { FACILITIES, type Place, type Suburb } from '../src/place.ts'
 import { encodePhotos } from './encode-photos.ts'
 import {
   isAlwaysOpen,
@@ -9,7 +9,7 @@ import {
   weeklyHours,
 } from './opening-hours.ts'
 import { type PhotosFile, withPhotos } from './photos.ts'
-import { shippedPlaces, shippedSuburbs } from './places.ts'
+import { type FacilityPoint, shippedPlaces, shippedSuburbs } from './places.ts'
 import { SKIPPED_PHOTOS } from './skipped-photos.ts'
 
 // Well under the ~1,000 a trim ships, so a filter rule that matches far too much fails the deploy
@@ -22,6 +22,8 @@ interface PlacesFile {
   places: Place[]
   // Only in a pull from after the picker went in, and the app hides the picker without them
   suburbs?: Suburb[]
+  // Only in a pull from after the facilities went in, and the cards just go without them (ADR-024)
+  facilities?: FacilityPoint[]
 }
 
 // photos.json only turns up on the data branch after the first pull that fetches photos, and a
@@ -51,7 +53,7 @@ async function main(inputPath: string, outputPath: string) {
   logHours(raw.places, today)
   const photos = await readPhotos(join(dirname(inputPath), 'photos.json'))
   const trimmed = withPhotos(
-    shippedPlaces(placesWithHours(raw.places, today)),
+    shippedPlaces(placesWithHours(raw.places, today), raw.facilities),
     photos,
     SKIPPED_PHOTOS,
   )
@@ -69,12 +71,15 @@ async function main(inputPath: string, outputPath: string) {
   )
   const { places } = encoded
   const suburbs = shippedSuburbs(raw.suburbs ?? [])
-  const text = JSON.stringify({ ...raw, places, suburbs })
+  // The raw facilities stay behind, since the places carry what they got
+  const { generated, attribution } = raw
+  const text = JSON.stringify({ generated, attribution, places, suburbs })
   await writeFile(outputPath, text)
   console.log(
     `Shipped ${places.length} of ${raw.places.length} places to ${outputPath} (${Math.round(text.length / 1024)} KB, ${countByKind(places)})`,
   )
   console.log(`Shipped ${suburbs.length} suburbs for the picker`)
+  logFacilities(places, raw.facilities?.length ?? 0)
   console.log(
     `${places.filter(({ photo }) => photo).length} of them have a photo. ` +
       `${encoded.files} files went from ${megabytes(encoded.before)} MB of JPEG to ` +
@@ -88,6 +93,22 @@ function countByKind(places: Place[]): string {
     counts.set(place.kind, (counts.get(place.kind) ?? 0) + 1)
   }
   return [...counts].map(([kind, count]) => `${kind}: ${count}`).join(', ')
+}
+
+// A drop here after a pull means OpenStreetMap or the query changed, and it's how many parks and
+// beaches get a facilities line on their card (ADR-024)
+function logFacilities(places: Place[], pulled: number) {
+  const outdoors = places.filter(
+    ({ kind }) => kind === 'park' || kind === 'beach',
+  )
+  const withAny = outdoors.filter(({ facilities }) => facilities)
+  const counts = FACILITIES.map(
+    (code) =>
+      `${code}: ${withAny.filter(({ facilities }) => facilities?.includes(code)).length}`,
+  )
+  console.log(
+    `Facilities: ${withAny.length} of ${outdoors.length} parks and beaches got some of the ${pulled} pulled (${counts.join(', ')})`,
+  )
 }
 
 // The trim drops these, and a jump in either means a change in opening_hours.js or in how
