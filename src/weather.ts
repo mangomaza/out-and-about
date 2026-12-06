@@ -158,10 +158,21 @@ function describeNow(forecast: Forecast, now: Date): WeatherNote | undefined {
 
 const isKnown = <T>(value: T | undefined): value is T => value !== undefined
 
-// Every daytime hour of the day, or nothing when the forecast misses any of them
-function daytimeHours(forecast: Forecast, day: Date): Hour[] | undefined {
+// The day's daytime hours that are still to come, from 10 am or from the hour it is now, whichever's
+// later, or nothing when the forecast misses any of them. weather.json starts at the hour of the
+// deploy, so going from 10 am would leave a Saturday with no weather from the 11:17 am deploy on.
+function daytimeHours(
+  forecast: Forecast,
+  day: Date,
+  now: Date,
+): Hour[] | undefined {
+  const hourNow = Math.floor((now.getTime() - day.getTime()) / HOUR_MS)
   const hours: (Hour | undefined)[] = []
-  for (let hour = DAYTIME_FROM_HOUR; hour < DAYTIME_UNTIL_HOUR; hour++) {
+  for (
+    let hour = Math.max(DAYTIME_FROM_HOUR, hourNow);
+    hour < DAYTIME_UNTIL_HOUR;
+    hour++
+  ) {
     hours.push(hourAt(forecast, new Date(day.getTime() + hour * HOUR_MS)))
   }
   const known = hours.filter(isKnown)
@@ -170,8 +181,12 @@ function daytimeHours(forecast: Forecast, day: Date): Hour[] | undefined {
 
 // "Sat 33°" with the daytime high, or "Sun showers" when rain's likely at some point in the day,
 // since that's what matters more
-function describeDay(forecast: Forecast, day: Date): WeatherNote | undefined {
-  const hours = daytimeHours(forecast, day)
+function describeDay(
+  forecast: Forecast,
+  day: Date,
+  now: Date,
+): WeatherNote | undefined {
+  const hours = daytimeHours(forecast, day, now)
   if (!hours) return undefined
   const { weekday } = perthTime(day)
   const wetHours = hours.filter(isWetHour)
@@ -189,16 +204,18 @@ function describeDay(forecast: Forecast, day: Date): WeatherNote | undefined {
   }
 }
 
-// The weekend days that aren't over yet, so on a Sunday it's just Sunday. All or nothing, since half
-// a weekend's weather would read as if the other day had none.
+// The weekend days whose daytime isn't over yet, so on a Sunday, or a Saturday evening, it's just
+// Sunday. All or nothing, since half a weekend's weather would read as if the other day had none.
 function describeWeekend(
   forecast: Forecast,
   now: Date,
 ): WeatherNote | undefined {
   const { start } = thisWeekend(now)
-  const days = [start, addDays(start, 1)].filter((day) => addDays(day, 1) > now)
+  const days = [start, addDays(start, 1)].filter(
+    (day) => day.getTime() + DAYTIME_UNTIL_HOUR * HOUR_MS > now.getTime(),
+  )
   const described = days
-    .map((day) => describeDay(forecast, day))
+    .map((day) => describeDay(forecast, day, now))
     .filter(isKnown)
   if (described.length < days.length) return undefined
   return {
