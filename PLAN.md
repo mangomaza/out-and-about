@@ -38,6 +38,8 @@ Later that night the app got a sense of the time of day. For the hour and a half
 
 A second fresh review that night went over everything since the first, and the time, sun, weekend and deploy changes all held up. It found three events bugs. Two gigs at Milk Bar the same night had been merging into one, and free drop-in things like the City's carollers dropped off Now 15 minutes in. A run of nights ending at midnight would have shown as one week-long block. All three are fixed, along with focus going missing after Use my location. From 6 pm on a Sunday the weekend switch says Next weekend, since the rest of Sunday is what Now already shows. Then I swept the live picks across Fremantle, Scarborough, Subiaco, Joondalup and Armadale at 8 am, 6:30 pm and 9 pm. The beaches and lookouts came up at sunset and the bars and ice cream at night as they should. A Waterford gallery tagged `24/7` kept turning up as the culture pick from 15 km away, so places tagged as never shutting get dropped now.
 
+The outdoor cards got somewhere to go after them that night too, so one pick turns into a plan, like a sunset at the beach and then gelato (ADR-020). A park, walk, beach or lookout card ends with the nearest café, ice cream shop or bar within a 10 minute walk that's open for the hour after now, or from 7 pm on the Saturday or Sunday for This weekend, like "After: An Sibin, bar · 250 m · till 1 am". It needed no new data, since the hours were already there. It's off with Free only, and it skips anything already on screen. Cottesloe gets nothing yet, because none of the cafés and pubs by the beach have their hours in OpenStreetMap. Keeping it to one line took a few goes, and at Fremantle, where two cards get one, the third card's name now sits under Shuffle, which I took for the feature.
+
 On the last 6 Dec pull the deploy ships 1,310 of 3,226 places (684 parks, 160 walks, 51 beaches, 34 lookouts, 257 cafés, 87 bars, 17 ice cream shops, 12 museums and 8 galleries) and 337 suburbs for the picker, about 55 KB gzipped, with 161 photos that only load as their cards show up, and 173 events (115 from Visit Perth, 51 from Eventfinda and 7 permits). The first pull after the hours went in crashed, because the pull job never installs npm packages and `places.ts` had started importing the hours parser, so there's a test now that fails if anything the pull runs reaches an npm package.
 
 ## Checks on my iPhone
@@ -56,6 +58,7 @@ These can only be done on the phone, and they're what's left before I'd call it 
 10. Tap Share on a card. The share sheet should come up with the place's name, and sending it to myself in Messages should give a link that opens the place in maps.
 11. On a Sunday night, the weekend switch should say Next weekend and show next Saturday's things.
 12. Open it near the coast in the hour before sunset. A beach or lookout should be the top card with the sunset time on it, and it should match the real sunset within a couple of minutes.
+13. Open it in Northbridge or Fremantle in the evening. A park or beach card should end with an After line, like "After: An Sibin, bar · 250 m · till 1 am", on one line. Tapping the name should open that place in Google Maps, and VoiceOver should read it as one sentence starting "After this". Check the first screen still shows most of three cards above Shuffle.
 
 ## Later
 
