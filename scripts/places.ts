@@ -36,7 +36,8 @@ export function buildQuery(bbox: typeof PERTH_BBOX): string {
   // islands in the sea for the rule that drops what's on them. Unnamed beaches only count on the
   // coast, so river sand at Applecross and Como stays out, and they come with their outline for
   // the beach size filter. The suburbs and towns name the unnamed beaches and go on every place for
-  // its maps links. Cafés, bars and the rest only count with opening hours (ADR-012). Everything
+  // its maps links, along with Perth itself, which OpenStreetMap maps as a city. Cafés, bars and
+  // the rest only count with opening hours (ADR-012). Everything
   // else just needs a point.
   return `[out:json][timeout:180][bbox:${box}];
 (way[leisure=park][name];relation[leisure=park][name];
@@ -49,7 +50,7 @@ relation[place~"^(island|islet)$"](around.coast:10);
 way[natural=beach][!name](around.coast:50);
 relation[natural=beach][!name](around.coast:50););
 out geom;
-node[place~"^(suburb|town)$"][name];
+node[place~"^(city|suburb|town)$"][name];
 out;
 (node[tourism=viewpoint][name];
 node[natural=beach][name];way[natural=beach][name];relation[natural=beach][name];
@@ -143,10 +144,12 @@ interface Suburb extends LatLon {
   name: string
 }
 
-// WA maps its suburbs as place=suburb points, and Yanchep, Two Rocks and Rockingham as towns
+// WA maps its suburbs as place=suburb points, Yanchep, Two Rocks and Rockingham as towns, and
+// Perth's CBD as the one city. Without it the CBD's cafés searched as Northbridge, which for a
+// chain like Dôme opens a different one.
 const suburbsIn = (elements: OverpassElement[]): Suburb[] =>
   elements.flatMap(({ tags = {}, lat, lon }) =>
-    /^(suburb|town)$/.test(tags.place ?? '') &&
+    /^(city|suburb|town)$/.test(tags.place ?? '') &&
     tags.name &&
     lat !== undefined &&
     lon !== undefined
