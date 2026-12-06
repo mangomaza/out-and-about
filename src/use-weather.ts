@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { keepingLastGood } from './fetch-again.ts'
 import type { WeatherFile } from './weather.ts'
 
 // weather.json is fetched in every deploy like the events (ADR-019), and a deploy where Open-Meteo
@@ -20,19 +21,21 @@ async function fetchWeather(): Promise<WeatherFile> {
 
 // Undefined while it loads, so the picks wait for it rather than reshuffle when it lands, and null
 // when there's none. The weather's extra, so then the screen goes on exactly as it did without it.
-export function useWeather(): WeatherFile | null | undefined {
+// It's fetched again each time now catches up, keeping the forecast it has if that fails.
+export function useWeather(now: Date): WeatherFile | null | undefined {
   const [weather, setWeather] = useState<WeatherFile | null>()
+  const [load] = useState(() => keepingLastGood(fetchWeather))
 
   useEffect(() => {
     let isCurrent = true
-    fetchWeather().then(
+    load().then(
       (loaded) => isCurrent && setWeather(loaded),
       () => isCurrent && setWeather(null),
     )
     return () => {
       isCurrent = false
     }
-  }, [])
+  }, [load, now])
 
   return weather
 }

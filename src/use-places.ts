@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { keepingLastGood } from './fetch-again.ts'
 import type { Place, Suburb } from './place.ts'
 
 interface PlacesFile {
@@ -28,20 +29,23 @@ async function fetchPlaces(): Promise<PlacesFile> {
   }
 }
 
-export function usePlaces(): PlacesState {
+// Fetched again each time now catches up, so the weekly pull reaches a home screen app that's been
+// open for days, and a refetch that fails keeps the places on screen
+export function usePlaces(now: Date): PlacesState {
   const [attempt, setAttempt] = useState(0)
   const [file, setFile] = useState<PlacesFile | 'loading' | 'failed'>('loading')
+  const [load] = useState(() => keepingLastGood(fetchPlaces))
 
   useEffect(() => {
     let isCurrent = true
-    fetchPlaces().then(
+    load().then(
       (loaded) => isCurrent && setFile(loaded),
       () => isCurrent && setFile('failed'),
     )
     return () => {
       isCurrent = false
     }
-  }, [attempt])
+  }, [load, attempt, now])
 
   if (file === 'loading') return { status: 'loading' }
   if (file === 'failed') {

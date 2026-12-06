@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Event } from './event.ts'
+import type { LatLon } from './distance.ts'
+import { keyOf } from './pick-key.ts'
 import type { Place, Suburb } from './place.ts'
+import { roundsOf } from './ranking.ts'
 import { loadMode, saveMode } from './remembered.ts'
 import {
   afterSwitch,
@@ -56,19 +59,35 @@ const comedy: Event = {
   lat: -32.0551,
   lon: 115.7458,
   price: 'paid',
+  url: 'https://www.eventfinda.com.au/2026/the-speakeasy-comedy-club/perth',
   source: 'eventfinda',
   credit: 'Powered by Eventfinda',
+}
+// The same show the next night
+const comedyTuesday: Event = {
+  ...comedy,
+  id: 'eventfinda:405297:2026-12-08T19:00',
+  start: '2026-12-08T19:00:00+08:00',
+  end: '2026-12-08T21:00:00+08:00',
 }
 
 const sixPm = new Date('2026-12-07T18:00:00+08:00')
 
+// Rounds that come out the same wherever they're measured from
+const always = (ids: string[]) => () => [ids.map((id) => ({ ...bathers, id }))]
+
 const linkFor = (ids: string[], mode = 'walk', when = 'now') =>
-  roundToShare(SITE, suburbs, {
-    ids,
-    here: phone,
-    mode: mode as Choices['mode'],
-    when: when as Choices['when'],
-  })
+  roundToShare(
+    SITE,
+    suburbs,
+    {
+      here: phone,
+      round: 0,
+      mode: mode as Choices['mode'],
+      when: when as Choices['when'],
+    },
+    always(ids),
+  )
 
 const searchOf = (url: string | undefined) => new URL(url ?? SITE).search
 
@@ -111,24 +130,24 @@ describe('roundToShare', () => {
         lat: -32.1 + step * 0.004321,
         lon: 115.7 + step * 0.003579,
       }
-      const url = roundToShare(SITE, suburbs, {
-        ids: [bathers.id],
-        here,
-        mode: 'walk',
-        when: 'now',
-      })?.url
+      const url = roundToShare(
+        SITE,
+        suburbs,
+        { here, round: 0, mode: 'walk', when: 'now' },
+        always([bathers.id]),
+      )?.url
       expect(points).toContainEqual(readSharedRound(searchOf(url))?.at)
     }
   })
 
   it('rounds the point to 5 decimal places, the way the suburb list stores it', () => {
     const rough: Suburb = { name: 'Rough', lat: -32.0534149, lon: 115.758621 }
-    const url = roundToShare(SITE, [rough], {
-      ids: [bathers.id],
-      here: phone,
-      mode: 'walk',
-      when: 'now',
-    })?.url
+    const url = roundToShare(
+      SITE,
+      [rough],
+      { here: phone, round: 0, mode: 'walk', when: 'now' },
+      always([bathers.id]),
+    )?.url
     expect(url).toContain('&at=-32.05341,115.75862&')
   })
 
@@ -147,12 +166,91 @@ describe('roundToShare', () => {
 
   it('has no link without any suburbs to send instead of the phone', () => {
     expect(
-      roundToShare(SITE, [], {
-        ids: [bathers.id],
-        here: phone,
-        mode: 'walk',
-        when: 'now',
-      }),
+      roundToShare(
+        SITE,
+        [],
+        { here: phone, round: 0, mode: 'walk', when: 'now' },
+        always([bathers.id]),
+      ),
+    ).toBeUndefined()
+  })
+})
+
+describe('roundToShare from the suburb rather than the phone', () => {
+  // Fremantle's point is closest for both, but they're about 300 m apart
+  const byBathers = { lat: -32.0563, lon: 115.7441 }
+  const byGino = { lat: -32.0541, lon: 115.7478 }
+  const roundsFrom = (from: LatLon) => roundsOf([bathers, gino], from, 'walk')
+  const shareFrom = (here: LatLon, round = 0) =>
+    roundToShare(
+      SITE,
+      suburbs,
+      { here, round, mode: 'walk', when: 'now' },
+      roundsFrom,
+    )
+
+  it("ranks the round again from the suburb's point", () => {
+    const measuredFrom: LatLon[] = []
+    roundToShare(
+      SITE,
+      suburbs,
+      { here: phone, round: 0, mode: 'walk', when: 'now' },
+      (from) => {
+        measuredFrom.push(from)
+        return [[bathers]]
+      },
+    )
+    expect(measuredFrom).toEqual([{ lat: fremantle.lat, lon: fremantle.lon }])
+  })
+
+  it('gives the same link from two spots near one suburb, though their own picks differ', () => {
+    expect(roundsFrom(byBathers)[0]).toEqual([bathers, gino])
+    expect(roundsFrom(byGino)[0]).toEqual([gino, bathers])
+    expect(shareFrom(byBathers)?.url).toBe(shareFrom(byGino)?.url)
+    expect(readSharedRound(searchOf(shareFrom(byBathers)?.url))?.ids).toEqual([
+      gino.id,
+      bathers.id,
+    ])
+  })
+
+  it("sends the round that's on screen, going round like Shuffle does", () => {
+    const rounds = [[{ ...bathers, id: 'way/1' }], [{ ...gino, id: 'way/2' }]]
+    const idsAt = (round: number) =>
+      readSharedRound(
+        searchOf(
+          roundToShare(
+            SITE,
+            suburbs,
+            { here: phone, round, mode: 'walk', when: 'now' },
+            () => rounds,
+          )?.url,
+        ),
+      )?.ids
+    expect(idsAt(1)).toEqual(['way/2'])
+    expect(idsAt(2)).toEqual(['way/1'])
+  })
+
+  it('sends an event as its listing, so it still finds the show another day', () => {
+    const link = roundToShare(
+      SITE,
+      suburbs,
+      { here: phone, round: 0, mode: 'walk', when: 'now' },
+      () => [[comedy, bathers]],
+    )
+    expect(readSharedRound(searchOf(link?.url))?.ids).toEqual([
+      comedy.url,
+      bathers.id,
+    ])
+  })
+
+  it("has no link when nothing's in range of the suburb's point", () => {
+    expect(
+      roundToShare(
+        SITE,
+        suburbs,
+        { here: phone, round: 0, mode: 'walk', when: 'now' },
+        () => [],
+      ),
     ).toBeUndefined()
   })
 })
@@ -257,62 +355,103 @@ describe('withoutSharedParams', () => {
 })
 
 describe('stillOn', () => {
+  const show = keyOf(comedy)
+
   it('keeps the picks in the order they were sent', () => {
     expect(
       stillOn(
-        [gino.id, comedy.id, bathers.id],
+        [gino.id, show, bathers.id],
         [bathers, gino],
         [comedy],
+        'now',
         sixPm,
       ),
-    ).toEqual({ picks: [gino, comedy, bathers], finished: 0 })
+    ).toEqual({ picks: [gino, comedy, bathers], finished: 0, missing: 0 })
   })
 
-  it("counts a place that's gone from places.json as finished", () => {
-    expect(stillOn([bathers.id, 'way/9'], [bathers], [], sixPm)).toEqual({
-      picks: [bathers],
-      finished: 1,
-    })
-  })
-
-  it("counts an event that's ended or gone as finished", () => {
+  it('counts a show whose sessions have all ended as finished', () => {
     const later = new Date('2026-12-07T21:00:00+08:00')
     expect(
-      stillOn([comedy.id, bathers.id], [bathers], [comedy], later),
-    ).toEqual({ picks: [bathers], finished: 1 })
-    expect(stillOn([comedy.id, gino.id], [bathers], [], sixPm)).toEqual({
+      stillOn([show, bathers.id], [bathers], [comedy], 'now', later),
+    ).toEqual({ picks: [bathers], finished: 1, missing: 0 })
+  })
+
+  it("counts a pick that's missing from today's data as missing, not finished", () => {
+    // Like a source that failed at this deploy, or events.json not loading
+    expect(stillOn([show, gino.id], [bathers], [], 'now', sixPm)).toEqual({
       picks: [],
-      finished: 2,
+      finished: 0,
+      missing: 2,
     })
+    expect(stillOn([bathers.id, 'way/9'], [bathers], [], 'now', sixPm)).toEqual(
+      { picks: [bathers], finished: 0, missing: 1 },
+    )
   })
 
   it("keeps an event that's on right now", () => {
     const halfway = new Date('2026-12-07T20:00:00+08:00')
-    expect(stillOn([comedy.id], [], [comedy], halfway).picks).toEqual([comedy])
+    expect(stillOn([show], [], [comedy], 'now', halfway).picks).toEqual([
+      comedy,
+    ])
+  })
+
+  it("shows a shared show's next session once the one that was sent is over", () => {
+    const tuesday = new Date('2026-12-08T12:00:00+08:00')
+    expect(
+      stillOn([show], [], [comedy, comedyTuesday], 'now', tuesday),
+    ).toEqual({ picks: [comedyTuesday], finished: 0, missing: 0 })
+  })
+
+  it("still opens an old link with a session's id, as the show's next session", () => {
+    const tuesday = new Date('2026-12-08T12:00:00+08:00')
+    expect(
+      stillOn([comedy.id], [], [comedyTuesday], 'now', tuesday).picks,
+    ).toEqual([comedyTuesday])
   })
 })
 
 describe('describeShared', () => {
   it('says how many were shared', () => {
-    expect(describeShared(3, 0)).toEqual({
+    expect(describeShared(3, 0, 0)).toEqual({
       spoken: '3 picks shared with you.',
     })
-    expect(describeShared(1, 0)).toEqual({ spoken: '1 pick shared with you.' })
+    expect(describeShared(1, 0, 0)).toEqual({
+      spoken: '1 pick shared with you.',
+    })
   })
 
   it('notes how many have finished', () => {
-    expect(describeShared(3, 1)).toEqual({
+    expect(describeShared(3, 1, 0)).toEqual({
       note: '1 of these has finished.',
       spoken: '3 picks shared with you. 1 of these has finished.',
     })
-    expect(describeShared(2, 2).note).toBe('2 of these have finished.')
+    expect(describeShared(2, 2, 0).note).toBe('2 of these have finished.')
+  })
+
+  it("notes how many aren't in today's listings, without calling them finished", () => {
+    expect(describeShared(3, 0, 1)).toEqual({
+      note: "1 of these isn't in today's listings.",
+      spoken: "3 picks shared with you. 1 of these isn't in today's listings.",
+    })
+    expect(describeShared(1, 1, 2).note).toBe(
+      "1 of these has finished and 2 aren't in today's listings.",
+    )
   })
 
   it("says when they've all finished", () => {
-    expect(describeShared(0, 4)).toEqual({
+    expect(describeShared(0, 4, 0)).toEqual({
       note: 'These picks have all finished.',
       spoken: 'These picks have all finished.',
     })
+  })
+
+  it("says when none of them are in today's listings", () => {
+    expect(describeShared(0, 0, 4).note).toBe(
+      "These picks aren't in today's listings.",
+    )
+    expect(describeShared(0, 1, 3).note).toBe(
+      "These picks aren't in today's listings.",
+    )
   })
 })
 

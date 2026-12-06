@@ -370,3 +370,54 @@ describe('describeWeather for This weekend', () => {
     ).toBeUndefined()
   })
 })
+
+describe('describeWeather for This weekend once the weekend has started', () => {
+  // weather.json starts at the hour of the deploy, like the 11:17 am one
+  const fromDeploy = (start: string): Forecast => ({
+    ...forecast(),
+    startsAt: Date.parse(`${start}:00+08:00`),
+  })
+
+  it('still gives Saturday on Saturday afternoon, from a file that starts after 10 am', () => {
+    expect(
+      describeWeather(
+        fromDeploy('2026-12-12T11:00'),
+        'weekend',
+        perth('2026-12-12T14:00'),
+      ),
+    ).toEqual({
+      text: 'Sat 24° · Sun 24°',
+      spoken: '24 degrees on Saturday and 24 degrees on Sunday',
+    })
+  })
+
+  it('still gives Sunday on Sunday afternoon', () => {
+    expect(
+      describeWeather(
+        fromDeploy('2026-12-13T11:00'),
+        'weekend',
+        perth('2026-12-13T13:00'),
+      )?.text,
+    ).toBe('Sun 24°')
+  })
+
+  it("goes by the rest of the day, so the morning's showers don't count by the afternoon", () => {
+    const showersAtEleven = forecast((index) =>
+      index === hourOf('sat', 11) ? { rainChance: 80, code: 80 } : {},
+    )
+    expect(
+      describeWeather(showersAtEleven, 'weekend', perth('2026-12-12T09:00'))
+        ?.text,
+    ).toBe('Sat showers · Sun 24°')
+    expect(
+      describeWeather(showersAtEleven, 'weekend', perth('2026-12-12T14:30'))
+        ?.text,
+    ).toBe('Sat 24° · Sun 24°')
+  })
+
+  it("leaves Saturday out once its daytime's over", () => {
+    expect(
+      describeWeather(forecast(), 'weekend', perth('2026-12-12T19:00')),
+    ).toEqual({ text: 'Sun 24°', spoken: '24 degrees on Sunday' })
+  })
+})

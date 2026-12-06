@@ -8,9 +8,12 @@ import {
   storeSaved,
   timedBy,
   toggleSaved,
+  withListings,
   withoutEnded,
   type Saved,
 } from './saved.ts'
+
+const perth = (dateAndTime: string) => new Date(`${dateAndTime}:00+08:00`)
 
 const kingsPark: Place = {
   id: 'way/4242',
@@ -31,9 +34,33 @@ const comedy: Event = {
   lat: -31.948,
   lon: 115.858,
   price: 'paid',
+  url: 'https://www.eventfinda.com.au/2026/the-speakeasy-comedy-club/perth',
   source: 'eventfinda',
   credit: 'Powered by Eventfinda',
 }
+
+// A show with a session every night that week, each with the same listing link
+const SHOW = 'https://www.visitperth.com/events/the-show'
+const show = (day: string): Event => ({
+  id: `visit-perth:the-show:${day}T19:30`,
+  kind: 'event',
+  name: 'The Show',
+  start: `${day}T19:30:00+08:00`,
+  end: `${day}T21:30:00+08:00`,
+  allDay: false,
+  venue: 'His Majesty’s Theatre',
+  lat: -31.9535,
+  lon: 115.8555,
+  price: 'paid',
+  url: SHOW,
+  source: 'visit-perth',
+  credit: 'Events from Visit Perth',
+})
+const [monday, tuesday, saturday] = [
+  '2026-12-07',
+  '2026-12-08',
+  '2026-12-12',
+].map(show)
 
 const storing = (value: string | null) => () => ({ getItem: () => value })
 
@@ -90,17 +117,62 @@ describe('toggleSaved', () => {
     expect(toggleSaved([], kingsPark)).toEqual([{ id: 'way/4242' }])
   })
 
-  it('saves an event with when it ends', () => {
+  it('saves an event by its listing, with when it ends', () => {
     expect(toggleSaved([], comedy)).toEqual([
-      { id: comedy.id, ends: '2026-12-11T21:00:00+08:00' },
+      { id: comedy.url, ends: '2026-12-11T21:00:00+08:00' },
     ])
   })
 
   it('takes a saved pick back off and leaves the rest', () => {
     const saved = toggleSaved(toggleSaved([], kingsPark), comedy)
     expect(toggleSaved(saved, kingsPark)).toEqual([
-      { id: comedy.id, ends: comedy.end },
+      { id: comedy.url, ends: comedy.end },
     ])
+  })
+
+  it("takes a show off from another of its sessions' cards", () => {
+    expect(toggleSaved(toggleSaved([], monday), saturday)).toEqual([])
+  })
+})
+
+describe('withListings', () => {
+  it("keeps a saved show until its listing's last session ends", () => {
+    const saved = withListings(toggleSaved([], monday), [
+      monday,
+      tuesday,
+      saturday,
+    ])
+    expect(saved).toEqual([{ id: SHOW, ends: saturday.end }])
+    expect(withoutEnded(saved, perth('2026-12-08T10:00'))).toEqual(saved)
+  })
+
+  it('moves an event saved by its session onto its listing', () => {
+    const old: Saved[] = [{ id: monday.id, ends: monday.end }]
+    expect(withListings(old, [tuesday, saturday])).toEqual([
+      { id: SHOW, ends: saturday.end },
+    ])
+  })
+
+  it('merges two sessions of one show that were saved before', () => {
+    const old: Saved[] = [
+      { id: kingsPark.id },
+      { id: monday.id, ends: monday.end },
+      { id: tuesday.id, ends: tuesday.end },
+    ]
+    expect(withListings(old, [monday, tuesday])).toEqual([
+      { id: kingsPark.id },
+      { id: SHOW, ends: tuesday.end },
+    ])
+  })
+
+  it('leaves a saved event as it is when its listing is missing from the data', () => {
+    const saved: Saved[] = [{ id: SHOW, ends: saturday.end }]
+    expect(withListings(saved, [])).toEqual(saved)
+  })
+
+  it('never brings the end forward', () => {
+    const saved: Saved[] = [{ id: SHOW, ends: saturday.end }]
+    expect(withListings(saved, [monday])).toEqual(saved)
   })
 })
 
@@ -142,22 +214,48 @@ describe('savedPicks', () => {
   const farBeach = place('way/2', 30)
   const unsaved = place('way/3', 0.1)
   const nearEvent = { ...comedy, lat: here.lat + 0.009, lon: here.lon }
+  const friday = perth('2026-12-11T12:00')
 
   it('lists the saved places and events closest first', () => {
-    const ids = new Set([farBeach.id, nearEvent.id, nearCafe.id])
+    const keys = new Set([farBeach.id, comedy.url ?? '', nearCafe.id])
     expect(
-      savedPicks(ids, [farBeach, unsaved, nearCafe], [nearEvent], here),
+      savedPicks(
+        keys,
+        [farBeach, unsaved, nearCafe],
+        [nearEvent],
+        here,
+        'now',
+        friday,
+      ),
     ).toEqual([nearCafe, nearEvent, farBeach])
   })
 
   it('keeps one that is out of range, since it is your list', () => {
-    expect(savedPicks(new Set([farBeach.id]), [farBeach], [], here)).toEqual([
-      farBeach,
-    ])
+    expect(
+      savedPicks(new Set([farBeach.id]), [farBeach], [], here, 'now', friday),
+    ).toEqual([farBeach])
   })
 
   it("leaves out a saved pick that's no longer in the data", () => {
-    expect(savedPicks(new Set(['way/gone']), [nearCafe], [], here)).toEqual([])
+    expect(
+      savedPicks(new Set(['way/gone']), [nearCafe], [], here, 'now', friday),
+    ).toEqual([])
+  })
+
+  it('shows a saved show as its next session, the day after the one that was saved', () => {
+    const keys = new Set(
+      withListings(toggleSaved([], monday), []).map(({ id }) => id),
+    )
+    expect(
+      savedPicks(
+        keys,
+        [],
+        [monday, tuesday, saturday],
+        here,
+        'now',
+        perth('2026-12-08T10:00'),
+      ),
+    ).toEqual([tuesday])
   })
 })
 
@@ -174,10 +272,31 @@ describe('timedBy', () => {
 
 describe('describeSaved', () => {
   it('says how many are saved', () => {
-    expect(describeSaved(3)).toBe('3 saved.')
+    expect(describeSaved(3, 3)).toEqual({ spoken: '3 saved.' })
   })
 
   it('says when nothing is', () => {
-    expect(describeSaved(0)).toBe('Nothing saved yet.')
+    expect(describeSaved(0, 0)).toEqual({
+      note: 'Nothing saved yet. Tap the heart on a card to keep it here.',
+      spoken: 'Nothing saved yet.',
+    })
+  })
+
+  it("says saved picks aren't in today's listings rather than that nothing's saved", () => {
+    // Like a source that failed at this deploy, or events.json not loading
+    expect(describeSaved(2, 0)).toEqual({
+      note: "2 saved picks aren't in today's listings.",
+      spoken: "2 saved picks aren't in today's listings.",
+    })
+    expect(describeSaved(1, 0).note).toBe(
+      "1 saved pick isn't in today's listings.",
+    )
+  })
+
+  it("notes the ones that aren't in today's listings under the rest", () => {
+    expect(describeSaved(3, 2)).toEqual({
+      note: "1 saved pick isn't in today's listings.",
+      spoken: "2 saved. 1 saved pick isn't in today's listings.",
+    })
   })
 })

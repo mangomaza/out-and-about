@@ -3,6 +3,7 @@ import { announce } from './announce.ts'
 import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import PickCard from './PickCard.tsx'
+import { keyOf } from './pick-key.ts'
 import type { Place } from './place.ts'
 import { describeSaved, savedPicks, timedBy } from './saved.ts'
 import { sunTimes } from './sun.ts'
@@ -37,8 +38,8 @@ function SavedPicks({
 }: SavedPicksProps) {
   const [shownIds] = useState(savedIds)
   const shown = useMemo(
-    () => savedPicks(shownIds, places, events, here),
-    [shownIds, places, events, here],
+    () => savedPicks(shownIds, places, events, here, choices.when, now),
+    [shownIds, places, events, here, choices.when, now],
   )
   // A saved beach gets the sunset time too, the same as in the rounds (ADR-017)
   const sun = useMemo(() => sunTimes(now, here), [now, here])
@@ -46,37 +47,39 @@ function SavedPicks({
     conditionsFor(choices.when, now, sun, forecast) === 'sunset'
       ? sun.sunset
       : undefined
-  const summary = describeSaved(shown.length)
-  useEffect(() => announce(summary), [summary])
+  const { note, spoken } = describeSaved(shownIds.size, shown.length)
+  useEffect(() => announce(spoken), [spoken])
+  const noted = note && (
+    <div className="nothing">
+      <p>{note}</p>
+    </div>
+  )
 
-  if (shown.length === 0) {
-    return (
-      <div className="nothing">
-        <p>Nothing saved yet. Tap the heart on a card to keep it here.</p>
-      </div>
-    )
-  }
+  if (shown.length === 0) return noted
 
   return (
-    // Safari drops the list role once list-style is none
-    <ul className="picks" role="list">
-      {shown.map((pick) => {
-        const km = distanceKm(here, pick)
-        return (
-          <PickCard
-            key={pick.id}
-            pick={pick}
-            km={km}
-            mode={timedBy(km, choices.mode)}
-            when={choices.when}
-            now={now}
-            sunset={sunset}
-            isSaved={savedIds.has(pick.id)}
-            toggleSaved={() => toggleSaved(pick)}
-          />
-        )
-      })}
-    </ul>
+    <>
+      {/* Safari drops the list role once list-style is none */}
+      <ul className="picks" role="list">
+        {shown.map((pick) => {
+          const km = distanceKm(here, pick)
+          return (
+            <PickCard
+              key={pick.id}
+              pick={pick}
+              km={km}
+              mode={timedBy(km, choices.mode)}
+              when={choices.when}
+              now={now}
+              sunset={sunset}
+              isSaved={savedIds.has(keyOf(pick))}
+              toggleSaved={() => toggleSaved(pick)}
+            />
+          )
+        })}
+      </ul>
+      {noted}
+    </>
   )
 }
 

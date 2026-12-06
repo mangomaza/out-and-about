@@ -106,9 +106,10 @@ export function isFree(event: Event): boolean {
   return event.price === 'free'
 }
 
-// A show with a session every night is one listing, so it gets one card. City of Perth permits
-// have no link, and the same name at the same venue is the same thing on another day.
-const listingOf = (event: Event) =>
+// A show with a session every night is one listing, so it gets one card, and it's saved and shared
+// as one too (src/pick-key.ts). City of Perth permits have no link, and the same name at the same
+// venue is the same thing on another day.
+export const listingOf = (event: Event) =>
   event.url ?? `${event.name} at ${event.venue}`
 
 // Keeps the soonest session of each listing, in the order they came

@@ -124,6 +124,13 @@ describe('daysOn', () => {
     ).toEqual(['2026-12-05', '2026-12-06', '2026-12-12'])
   })
 
+  it('keeps a short run to the weekdays its schedule names', () => {
+    // Fri 11 to Sun 13 Dec
+    expect(daysOn('2026-12-11', '2026-12-13', 'Fridays 5pm-9pm')).toEqual([
+      '2026-12-11',
+    ])
+  })
+
   it('takes listed days over the rest of a short run', () => {
     expect(daysOn('2027-02-17', '2027-02-18', '18/02/2027 5pm-11pm')).toEqual([
       '2027-02-18',

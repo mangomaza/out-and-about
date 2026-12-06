@@ -4,6 +4,7 @@ import { announce } from './announce.ts'
 import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import PickCard from './PickCard.tsx'
+import { keyOf } from './pick-key.ts'
 import type { Place } from './place.ts'
 import { describeShared } from './shared-round.ts'
 import { sunTimes } from './sun.ts'
@@ -14,13 +15,19 @@ import type { Choices } from './widen.ts'
 interface SharedBannerProps {
   showing: number
   finished: number
+  missing: number
   leave: () => void
 }
 
 // Under the line under the title, saying whose picks these are, with the way back to your own
 // (ADR-022). A region named by its heading, so VoiceOver's rotor finds it.
-export function SharedBanner({ showing, finished, leave }: SharedBannerProps) {
-  const { note } = describeShared(showing, finished)
+export function SharedBanner({
+  showing,
+  finished,
+  missing,
+  leave,
+}: SharedBannerProps) {
+  const { note } = describeShared(showing, finished, missing)
   return (
     <section className="shared" aria-labelledby="shared-heading">
       <h2 id="shared-heading">Picks shared with you</h2>
@@ -35,6 +42,7 @@ export function SharedBanner({ showing, finished, leave }: SharedBannerProps) {
 interface SharedPicksProps {
   picks: (Place | Event)[]
   finished: number
+  missing: number
   places: Place[]
   here: LatLon
   choices: Choices
@@ -50,6 +58,7 @@ interface SharedPicksProps {
 function SharedPicks({
   picks,
   finished,
+  missing,
   places,
   here,
   choices,
@@ -64,7 +73,7 @@ function SharedPicks({
       ? sun.sunset
       : undefined
   const onScreen = picks.map(({ id }) => id)
-  const { spoken } = describeShared(picks.length, finished)
+  const { spoken } = describeShared(picks.length, finished, missing)
   useEffect(() => announce(spoken), [spoken])
 
   if (picks.length === 0) return null
@@ -82,7 +91,7 @@ function SharedPicks({
           now={now}
           sunset={sunset}
           after={afterFor(pick, places, onScreen, choices, now)}
-          isSaved={savedIds.has(pick.id)}
+          isSaved={savedIds.has(keyOf(pick))}
           toggleSaved={() => toggleSaved(pick)}
         />
       ))}

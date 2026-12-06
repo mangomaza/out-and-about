@@ -27,7 +27,12 @@ import { useNow } from './use-now.ts'
 import { usePlaces, type PlacesState } from './use-places.ts'
 import { useSaved } from './use-saved.ts'
 import { useWeather } from './use-weather.ts'
-import { describeWeather, forecastNear, type Forecast } from './weather.ts'
+import {
+  describeWeather,
+  forecastNear,
+  type Forecast,
+  type WeatherFile,
+} from './weather.ts'
 import { describeWhereAndWhen, speakWhereAndWhen } from './where-and-when.ts'
 import type { Choices } from './widen.ts'
 
@@ -159,7 +164,8 @@ interface BodyProps {
   location: LocationState
   places: PlacesState
   events: Event[] | undefined
-  weatherLoading: boolean
+  // Undefined while it loads, and null when there's none (ADR-019)
+  weather: WeatherFile | null | undefined
   forecast: Forecast | undefined
   choices: Choices
   now: Date
@@ -168,14 +174,14 @@ interface BodyProps {
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
   // A friend's round, once the places and events are in to look its ids up in (ADR-022)
-  shared?: { picks: (Place | Event)[]; finished: number }
+  shared?: { picks: (Place | Event)[]; finished: number; missing: number }
 }
 
 function Body({
   location,
   places,
   events,
-  weatherLoading,
+  weather,
   forecast,
   choices,
   now,
@@ -211,7 +217,7 @@ function Body({
     location.status === 'locating' ||
     places.status === 'loading' ||
     !events ||
-    weatherLoading
+    weather === undefined
   ) {
     return <p className="status loading">Finding where you are...</p>
   }
@@ -223,6 +229,7 @@ function Body({
       <SharedPicks
         picks={shared.picks}
         finished={shared.finished}
+        missing={shared.missing}
         places={places.places}
         here={here}
         choices={choices}
@@ -258,7 +265,7 @@ function Body({
       here={here}
       choices={choices}
       now={now}
-      forecast={forecast}
+      weather={weather}
       choose={choose}
       savedIds={savedIds}
       toggleSaved={toggleSaved}
@@ -374,11 +381,11 @@ function App() {
   const [link] = useState(() => readLink(window.location.search))
   const [shared, setShared] = useState(link.shared)
   const location = useLocation(link.demo, !shared)
-  const places = usePlaces()
-  const events = useEvents()
-  const weather = useWeather()
   const now = useNow()
-  const { saved, toggle: toggleSaved } = useSaved(now)
+  const places = usePlaces(now)
+  const events = useEvents(now)
+  const weather = useWeather(now)
+  const { saved, toggle: toggleSaved } = useSaved(now, events)
   const savedIds = useMemo(() => new Set(saved.map(({ id }) => id)), [saved])
 
   // Only kept in React, so every open starts from the phone's location again (ADR-016)
@@ -482,7 +489,7 @@ function App() {
   const sharedPicks = useMemo(
     () =>
       shared && placeList && events
-        ? stillOn(shared.ids, placeList, events, now)
+        ? stillOn(shared.ids, placeList, events, shared.when, now)
         : undefined,
     [shared, placeList, events, now],
   )
@@ -518,6 +525,7 @@ function App() {
           <SharedBanner
             showing={sharedPicks.picks.length}
             finished={sharedPicks.finished}
+            missing={sharedPicks.missing}
             leave={showMine}
           />
         )}
@@ -556,7 +564,7 @@ function App() {
           location={start}
           places={places}
           events={events}
-          weatherLoading={weather === undefined}
+          weather={weather}
           forecast={forecast}
           choices={shown}
           now={now}

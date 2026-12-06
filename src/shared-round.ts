@@ -1,13 +1,14 @@
 import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import { positionFromQuery } from './location.ts'
+import { keyOf, pickFor, sessionsOf } from './pick-key.ts'
 import type { Place, Suburb } from './place.ts'
 import { ROUND_SIZE, type Mode } from './ranking.ts'
 import type { When } from './switches.ts'
 import type { Choices } from './widen.ts'
 
-// A round sent to a friend: the picks that were on screen in their order, the suburb point they
-// were near, and whether the cards read for Walk or Drive and Now, Tonight or This weekend
+// A round sent to a friend: the picks ranked from the suburb point they were near, in their order,
+// with an event as its listing rather than one session, that point, and whether the cards read for Walk or Drive and Now, Tonight or This weekend
 // (ADR-022, ADR-023)
 export interface SharedRound {
   ids: string[]
@@ -36,28 +37,39 @@ export function closestSuburb(
 const rounded = (value: number) => Math.round(value * 1e5) / 1e5
 
 interface OnScreen {
-  ids: string[]
   here: LatLon
+  // How many times Shuffle's been tapped
+  round: number
   mode: Mode
   when: When
 }
 
 // The title and link for the share sheet, like ".../?picks=way%2F4242,node%2F77&at=-32.05502,115.74629
-// &mode=walk&when=now". Each id is encoded on its own and the commas between them aren't, so an id
+// &mode=walk&when=now". The picks aren't the ids on screen. The ranking's the same on every phone,
+// so those would pin down where the phone is to about 100 m. Instead the round gets ranked again
+// from the suburb's point with the same switches, so the link only depends on the suburb
+// (ADR-022). Each id is encoded on its own and the commas between them aren't, so an id
 // with a comma in it can't split in two. Without any suburbs there's no point to send but the
-// phone's own, so there's no link.
+// phone's own, and with nothing in range of the suburb's point there's nothing to send, so then
+// there's no link.
 export function roundToShare(
   site: string,
   suburbs: Suburb[],
-  { ids, here, mode, when }: OnScreen,
+  { here, round, mode, when }: OnScreen,
+  roundsFrom: (from: LatLon) => (Place | Event)[][],
 ): { title: string; url: string } | undefined {
   const suburb = closestSuburb(suburbs, here)
   if (!suburb) return undefined
-  const picks = ids.slice(0, ROUND_SIZE).map(encodeURIComponent).join(',')
-  const at = `${rounded(suburb.lat)},${rounded(suburb.lon)}`
+  const from = { lat: rounded(suburb.lat), lon: rounded(suburb.lon) }
+  const rounds = roundsFrom(from)
+  if (rounds.length === 0) return undefined
+  const picks = rounds[round % rounds.length]
+    .slice(0, ROUND_SIZE)
+    .map((pick) => encodeURIComponent(keyOf(pick)))
+    .join(',')
   return {
     title: `Out and About picks near ${suburb.name}`,
-    url: `${site}?picks=${picks}&at=${at}&mode=${mode}&when=${when}`,
+    url: `${site}?picks=${picks}&at=${from.lat},${from.lon}&mode=${mode}&when=${when}`,
   }
 }
 
@@ -122,35 +134,56 @@ export function withoutSharedParams(href: string): string {
 }
 
 // The shared picks that are still about, in the order they were sent: a place that's still in
-// places.json, and an event that's still in events.json and hasn't ended. The rest just don't
-// show, and the banner says how many.
+// places.json, and a show that still has a session in events.json that hasn't ended, the one on for
+// the link's when if there is one. The rest just don't show, and the banner says how many. A show
+// has only finished when events.json has its sessions and they're all over. Anything else that's
+// not there could be from a source that failed at this deploy or an events.json that didn't load,
+// so it's only missing.
 export function stillOn(
   ids: string[],
   places: Place[],
   events: Event[],
+  when: When,
   now: Date,
-): { picks: (Place | Event)[]; finished: number } {
-  const current = events.filter(({ end }) => Date.parse(end) > now.getTime())
-  const byId = new Map<string, Place | Event>(
-    [...places, ...current].map((pick) => [pick.id, pick]),
-  )
-  const picks = ids.flatMap((id) => byId.get(id) ?? [])
-  return { picks, finished: ids.length - picks.length }
+): { picks: (Place | Event)[]; finished: number; missing: number } {
+  const picks: (Place | Event)[] = []
+  let finished = 0
+  for (const id of ids) {
+    const pick = pickFor(id, places, events, when, now)
+    if (pick) picks.push(pick)
+    else if (sessionsOf(id, events).length > 0) finished++
+  }
+  return { picks, finished, missing: ids.length - picks.length - finished }
+}
+
+// "1 of these has finished.", "2 of these aren't in today's listings." or both, with only the first
+// count saying "of these"
+function describeGone(finished: number, missing: number): string | undefined {
+  const [first, second] = [
+    finished > 0 && `${finished} ${finished === 1 ? 'has' : 'have'} finished`,
+    missing > 0 &&
+      `${missing} ${missing === 1 ? "isn't" : "aren't"} in today's listings`,
+  ].filter((part) => part !== false)
+  if (!first) return undefined
+  return `${first.replace(' ', ' of these ')}${second ? ` and ${second}` : ''}.`
 }
 
 // The banner's note under its heading, and what VoiceOver hears when the shared picks show
 export function describeShared(
   showing: number,
   finished: number,
+  missing: number,
 ): { note?: string; spoken: string } {
   if (showing === 0) {
-    const note = 'These picks have all finished.'
+    const note =
+      missing === 0
+        ? 'These picks have all finished.'
+        : "These picks aren't in today's listings."
     return { note, spoken: note }
   }
   const shared = `${showing} ${showing === 1 ? 'pick' : 'picks'} shared with you.`
-  if (finished === 0) return { spoken: shared }
-  const note = `${finished} of these ${finished === 1 ? 'has' : 'have'} finished.`
-  return { note, spoken: `${shared} ${note}` }
+  const note = describeGone(finished, missing)
+  return note ? { note, spoken: `${shared} ${note}` } : { spoken: shared }
 }
 
 // What the switches show on a shared round. Its mode and when set how the cards read, and it's

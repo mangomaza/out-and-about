@@ -6,13 +6,14 @@ import type { Event } from './event.ts'
 import { weekendName } from './event-filters.ts'
 import PickCard from './PickCard.tsx'
 import { describeShown } from './pick-details.ts'
+import { keyOf } from './pick-key.ts'
 import type { Place, Suburb } from './place.ts'
 import { roundsOf } from './ranking.ts'
 import { roundToShare, sendRound } from './shared-round.ts'
 import { inGroup } from './show.ts'
 import { sunTimes } from './sun.ts'
 import { conditionsFor, eventsFor, placesFor } from './switches.ts'
-import type { Forecast } from './weather.ts'
+import { forecastNear, type WeatherFile } from './weather.ts'
 import {
   describeNothing,
   wideningsFor,
@@ -68,8 +69,8 @@ interface PicksProps {
   here: LatLon
   choices: Choices
   now: Date
-  // The forecast nearest here, when weather.json has one (ADR-019)
-  forecast?: Forecast
+  // Null when weather.json didn't load (ADR-019)
+  weather: WeatherFile | null
   choose: (choices: Choices) => void
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
@@ -83,7 +84,7 @@ function Picks({
   here,
   choices,
   now,
-  forecast,
+  weather,
   choose,
   savedIds,
   toggleSaved,
@@ -91,26 +92,41 @@ function Picks({
   // Sunrise and sunset where the picks are measured from, on the same clock as the picks, so the
   // sunset and after dark rules move on when the app comes back after a while (ADR-017)
   const sun = useMemo(() => sunTimes(now, here), [now, here])
+  const forecast = useMemo(
+    () => (weather ? forecastNear(weather, here) : undefined),
+    [weather, here],
+  )
   // Places and events go round in the same rounds, since an event has a kind and a position too.
-  // With a group chosen in the select, only that group's go in.
-  const roundsFor = useCallback(
-    (wanted: Choices) => {
-      const conditions = conditionsFor(wanted.when, now, sun, forecast)
+  // With a group chosen in the select, only that group's go in. The sun and the weather are the
+  // ones where the rounds are measured from, which is a suburb's point for a share link (ADR-022).
+  const roundsFrom = useCallback(
+    (from: LatLon, wanted: Choices) => {
+      const sunThere = sunTimes(now, from)
+      const conditions = conditionsFor(
+        wanted.when,
+        now,
+        sunThere,
+        weather ? forecastNear(weather, from) : undefined,
+      )
       return roundsOf<Place | Event>(
         inGroup(
           [
-            ...placesFor(places, wanted, now, sun, conditions),
+            ...placesFor(places, wanted, now, sunThere, conditions),
             ...eventsFor(events, wanted, now),
           ],
           wanted.show,
         ),
-        here,
+        from,
         wanted.mode,
         conditions,
         wanted.show !== 'all',
       )
     },
-    [places, events, here, now, sun, forecast],
+    [places, events, now, weather],
+  )
+  const roundsFor = useCallback(
+    (wanted: Choices) => roundsFrom(here, wanted),
+    [roundsFrom, here],
   )
   // A wet sunset gets no sunset time on its cards, since it gets no boost either
   const sunset =
@@ -125,12 +141,16 @@ function Picks({
     shown.length === 0
       ? wideningsFor(choices, (wider) => roundsFor(wider).length > 0)
       : []
-  const toShare = roundToShare(SITE, suburbs, {
-    ids: onScreen,
-    here,
-    mode: choices.mode,
-    when: choices.when,
-  })
+  const toShare = useMemo(
+    () =>
+      roundToShare(
+        SITE,
+        suburbs,
+        { here, round, mode: choices.mode, when: choices.when },
+        (from) => roundsFrom(from, choices),
+      ),
+    [suburbs, here, round, choices, roundsFrom],
+  )
   const nothing = describeNothing(choices, widenings.length > 0, now)
   const summary =
     shown.length > 0 ? describeShown(shown.map(({ name }) => name)) : nothing
@@ -173,7 +193,7 @@ function Picks({
             now={now}
             sunset={sunset}
             after={afterFor(pick, places, onScreen, choices, now)}
-            isSaved={savedIds.has(pick.id)}
+            isSaved={savedIds.has(keyOf(pick))}
             toggleSaved={() => toggleSaved(pick)}
           />
         ))}
