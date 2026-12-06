@@ -213,10 +213,10 @@ describe('pickPlaces before sunset', () => {
   it('puts the beach first an hour before sunset', () => {
     const places = [cafe, museum, park, beach, market]
     expect(pickPlaces(places, here, 'walk', 0, sunsetSoon)).toEqual([
+      beach,
       cafe,
       museum,
       market,
-      beach,
     ])
   })
 
@@ -239,10 +239,10 @@ describe('pickPlaces before sunset', () => {
   it('leaves the park and the walk for the next round', () => {
     const places = [cafe, museum, park, walk, lookout, beach]
     expect(pickPlaces(places, here, 'walk', 0, sunsetSoon)).toEqual([
-      cafe,
-      museum,
       lookout,
       beach,
+      cafe,
+      museum,
     ])
     expect(pickPlaces(places, here, 'walk', 1, sunsetSoon)).toEqual([
       park,
@@ -253,7 +253,7 @@ describe('pickPlaces before sunset', () => {
   it('still lets the kinds take turns, so three beaches never push the park out', () => {
     const beaches = [0.5, 0.6, 0.7].map((km) => place('beach', km))
     expect(pickPlaces([park, ...beaches], here, 'walk', 0, sunsetSoon)).toEqual(
-      [park, beaches[0], beaches[1]],
+      [beaches[0], beaches[1], park],
     )
   })
 })

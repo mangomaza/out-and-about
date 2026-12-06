@@ -26,13 +26,16 @@ function nearbyPlaces<T extends Rankable>(
     .sort((a, b) => a.km - b.km)
 }
 
-const closestFirst = (a: Nearby<Rankable>, b: Nearby<Rankable>) => a.km - b.km
+type Order = (a: Nearby<Rankable>, b: Nearby<Rankable>) => number
+
+const closestFirst: Order = (a, b) => a.km - b.km
 
 const isSunsetSpot = ({ place }: Nearby<Rankable>) =>
   SUNSET_KINDS.includes(place.kind)
 
-// Beaches and lookouts before parks and walks, each lot closest first
-const sunsetSpotsFirst = (a: Nearby<Rankable>, b: Nearby<Rankable>) =>
+// Beaches and lookouts before everything else, each lot closest first, for the hour and a half
+// before sunset (ADR-017)
+const sunsetSpotsFirst: Order = (a, b) =>
   Number(isSunsetSpot(b)) - Number(isSunsetSpot(a)) || closestFirst(a, b)
 
 // The group's kinds take turns, closest first within each turn, so the outdoors line goes park,
@@ -41,7 +44,7 @@ const sunsetSpotsFirst = (a: Nearby<Rankable>, b: Nearby<Rankable>) =>
 // still gets its turn.
 function groupLine<T extends Rankable>(
   nearby: Nearby<T>[],
-  sunsetSoon: boolean,
+  order: Order,
 ): Nearby<T>[] {
   const byKind = new Map<Kind, Nearby<T>[]>()
   for (const candidate of nearby) {
@@ -54,7 +57,7 @@ function groupLine<T extends Rankable>(
   const line: Nearby<T>[] = []
   for (let turn = 0; line.length < nearby.length; turn++) {
     const next = kindLines.flatMap((kindLine) => kindLine.slice(turn, turn + 1))
-    line.push(...next.sort(sunsetSoon ? sunsetSpotsFirst : closestFirst))
+    line.push(...next.sort(order))
   }
   return line
 }
@@ -62,12 +65,12 @@ function groupLine<T extends Rankable>(
 // One line per group, in the order rounds go round them (ADR-013)
 function linesByGroup<T extends Rankable>(
   nearby: Nearby<T>[],
-  sunsetSoon: boolean,
+  order: Order,
 ): Nearby<T>[][] {
   return GROUPS.map((group) =>
     groupLine(
       nearby.filter(({ place }) => GROUP_OF[place.kind] === group),
-      sunsetSoon,
+      order,
     ),
   )
 }
@@ -75,7 +78,11 @@ function linesByGroup<T extends Rankable>(
 // Goes round the groups taking the front of each line until it has 4, so every group in range gets
 // a slot before any gets a second. A line whose front would be a third of its kind sits the rest
 // of the round out. Everything it picks comes off its line, so a later round can't show it again.
-function nextRound<T extends Rankable>(lines: Nearby<T>[][]): Nearby<T>[] {
+// The round shows in the same order as the lines, so before sunset the beach is the top card.
+function nextRound<T extends Rankable>(
+  lines: Nearby<T>[][],
+  order: Order,
+): Nearby<T>[] {
   const picks: Nearby<T>[] = []
   const canTake = (line: Nearby<T>[]) =>
     line.length > 0 &&
@@ -89,7 +96,7 @@ function nextRound<T extends Rankable>(lines: Nearby<T>[][]): Nearby<T>[] {
       }
     }
   }
-  return picks.sort((a, b) => a.km - b.km)
+  return picks.sort(order)
 }
 
 export function roundsOf<T extends Rankable>(
@@ -98,10 +105,11 @@ export function roundsOf<T extends Rankable>(
   mode: Mode,
   sunsetSoon = false,
 ): T[][] {
-  const lines = linesByGroup(nearbyPlaces(places, here, mode), sunsetSoon)
+  const order = sunsetSoon ? sunsetSpotsFirst : closestFirst
+  const lines = linesByGroup(nearbyPlaces(places, here, mode), order)
   const rounds: T[][] = []
   while (lines.some((line) => line.length > 0)) {
-    rounds.push(nextRound(lines).map(({ place }) => place))
+    rounds.push(nextRound(lines, order).map(({ place }) => place))
   }
   return rounds
 }
