@@ -1,5 +1,12 @@
 import { distanceKm, type LatLon } from '../src/distance.ts'
-import type { Kind, Place, Point, Suburb } from '../src/place.ts'
+import {
+  FACILITIES,
+  type Facility,
+  type Kind,
+  type Place,
+  type Point,
+  type Suburb,
+} from '../src/place.ts'
 import { isGoodPark, parkHectares } from './park-filter.ts'
 
 // The metro area, Two Rocks in the north to Singleton in the south, and out to the hills. The
@@ -37,8 +44,9 @@ export function buildQuery(bbox: typeof PERTH_BBOX): string {
   // coast, so river sand at Applecross and Como stays out, and they come with their outline for
   // the beach size filter. The suburbs and towns name the unnamed beaches and go on every place for
   // its maps links, along with Perth itself, which OpenStreetMap maps as a city. Cafés, bars and
-  // the rest only count with opening hours (ADR-012). Everything
-  // else just needs a point.
+  // the rest only count with opening hours (ADR-012). Playgrounds, dog parks, toilets and
+  // barbecues are for the trim to give to the park they're in or the beach they're by (ADR-024).
+  // Everything else just needs a point.
   return `[out:json][timeout:180][bbox:${box}];
 (way[leisure=park][name];relation[leisure=park][name];
 way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];
@@ -57,7 +65,9 @@ node[natural=beach][name];way[natural=beach][name];relation[natural=beach][name]
 relation[route~"^(hiking|foot|walking)$"][name];
 nwr[amenity~"^(cafe|ice_cream|bar|pub)$"][name][opening_hours];
 nwr[shop=ice_cream][name][opening_hours];
-nwr[tourism~"^(museum|gallery)$"][name][opening_hours];);
+nwr[tourism~"^(museum|gallery)$"][name][opening_hours];
+nwr[leisure~"^(playground|dog_park)$"];
+nwr[amenity~"^(toilets|bbq)$"];);
 out center;`
 }
 
@@ -271,6 +281,36 @@ export function toPlaces(elements: OverpassElement[]): Place[] {
     .sort((a, b) => a.id.localeCompare(b.id))
 }
 
+// A playground, dog park, toilet or barbecue from the pull, which the trim gives to the park it's in
+// or the beach it's by (ADR-024)
+export interface FacilityPoint {
+  id: string
+  facility: Facility
+  lat: number
+  lon: number
+}
+
+function facilityOf(tags: Record<string, string>): Facility | undefined {
+  if (tags.leisure === 'playground') return 'playground'
+  if (tags.leisure === 'dog_park') return 'dog_park'
+  if (tags.amenity === 'toilets') return 'toilets'
+  if (tags.amenity === 'bbq') return 'bbq'
+  return undefined
+}
+
+// One tagged private or no, like a school's playground, doesn't count, the same as a place
+export const facilitiesIn = (elements: OverpassElement[]): FacilityPoint[] =>
+  elements
+    .flatMap((element) => {
+      const tags = element.tags ?? {}
+      const facility = facilityOf(tags)
+      const position = positionOf(element)
+      if (!facility || !position || isClosed(tags)) return []
+      const [lat, lon] = toPoint(position)
+      return [{ id: keyOf(element), facility, lat, lon }]
+    })
+    .sort((a, b) => a.id.localeCompare(b.id))
+
 const isInPerth = ({ lat, lon }: Place) =>
   lat >= PERTH_BBOX.south &&
   lat <= PERTH_BBOX.north &&
@@ -432,13 +472,69 @@ const isSpareBeach = (place: Place, namedBeaches: Place[]) =>
   (hectaresOf(place) < MIN_BEACH_HECTARES ||
     namedBeaches.some((named) => distanceKm(named, place) <= NAMED_BEACH_KM))
 
+// ADR-024
+const BEACH_REACH_KM = 0.2
+
+const smallest = (places: Place[], measure: (place: Place) => number) =>
+  places.reduce<Place | undefined>(
+    (best, place) => (!best || measure(place) < measure(best) ? place : best),
+    undefined,
+  )
+
+// The park a facility's inside, and the smaller one when it's inside two, since a playground in
+// Neil Hawkins Park isn't really Yellagonga Regional Park's
+function parkFor(point: FacilityPoint, parks: Place[]): Place | undefined {
+  const around = parks.filter((park) =>
+    (park.outline ?? []).some((ring) =>
+      isInsideRing([point.lat, point.lon], ring),
+    ),
+  )
+  return smallest(around, hectaresOf)
+}
+
+// Most beaches are only a pin in the raw pull, so it's the closest beach whose pin is within 200 m,
+// which is about the walk from the sand to the car park
+function beachFor(point: FacilityPoint, beaches: Place[]): Place | undefined {
+  const near = beaches.filter(
+    (beach) => distanceKm(point, beach) <= BEACH_REACH_KM,
+  )
+  return smallest(near, (beach) => distanceKm(point, beach))
+}
+
+// A facility goes to one park at most, so a playground on the line between two parks doesn't show
+// on both, and to one beach at most. A park and a beach can share one, since the toilets in Bell
+// Park, about 60 m from Rockingham Beach's pin, are the beach's toilets too.
+function withFacilities(places: Place[], points: FacilityPoint[]): Place[] {
+  const parks = places.filter((place) => place.kind === 'park')
+  const beaches = places.filter((place) => place.kind === 'beach')
+  const found = new Map<Place, Set<Facility>>()
+  for (const point of points) {
+    for (const owner of [parkFor(point, parks), beachFor(point, beaches)]) {
+      if (owner) {
+        found.set(owner, (found.get(owner) ?? new Set()).add(point.facility))
+      }
+    }
+  }
+  return places.map((place) => {
+    const has = found.get(place)
+    return has
+      ? { ...place, facilities: FACILITIES.filter((code) => has.has(code)) }
+      : place
+  })
+}
+
 // What the app gets from the raw pull. Overpass puts a route at the centre of the whole thing,
 // so a long trail that only starts in Perth (the Bibbulmun lands near Albany) is no use as a walk.
 // The size filter and the pins need the outlines, so they run before they're dropped. Names get
 // tidied before doubles get merged, and the merge comes after the size filter so a small double
-// can't knock out a big one. The hours get worked out before this, by placesWithHours in
-// opening-hours.ts, which keeps opening_hours.js out of anything the pull job runs.
-export function shippedPlaces(places: Place[]): Place[] {
+// can't knock out a big one. The facilities get matched after the merge, so they only go to parks
+// and beaches that ship, and before the outlines go, since a park needs its outline for that. The
+// hours get worked out before this, by placesWithHours in opening-hours.ts, which keeps
+// opening_hours.js out of anything the pull job runs.
+export function shippedPlaces(
+  places: Place[],
+  facilities: FacilityPoint[] = [],
+): Place[] {
   const namedBeaches = places.filter(
     (place) => place.kind === 'beach' && !place.unnamed,
   )
@@ -456,7 +552,7 @@ export function shippedPlaces(places: Place[]): Place[] {
     .map(tidyName)
     .map(pinInside)
   // The unnamed mark stays, so the maps links go by position for a made-up name
-  return mergeDoubles(kept).map((place) => {
+  return withFacilities(mergeDoubles(kept), facilities).map((place) => {
     const shipped = { ...place }
     delete shipped.outline
     delete shipped.openingHours
@@ -479,11 +575,13 @@ export function shippedSuburbs(suburbs: Suburb[]): Suburb[] {
 const jsonLines = (items: object[]) =>
   items.map((item) => JSON.stringify(item)).join(',\n')
 
-// One place or suburb per line, so each week's commit on the data branch shows what changed
+// One place, suburb or facility per line, so each week's commit on the data branch shows what
+// changed
 export function toJsonLines(
   places: Place[],
   suburbs: Suburb[],
+  facilities: FacilityPoint[],
   generated: string,
 ): string {
-  return `{"generated":"${generated}","attribution":"© OpenStreetMap contributors, ODbL","places":[\n${jsonLines(places)}\n],"suburbs":[\n${jsonLines(suburbs)}\n]}\n`
+  return `{"generated":"${generated}","attribution":"© OpenStreetMap contributors, ODbL","places":[\n${jsonLines(places)}\n],"suburbs":[\n${jsonLines(suburbs)}\n],"facilities":[\n${jsonLines(facilities)}\n]}\n`
 }

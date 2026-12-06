@@ -43,6 +43,10 @@ export const SUNSET_KINDS: readonly Kind[] = ['beach', 'lookout']
 // [lat, lon], rounded to 5 decimal places (about a metre)
 export type Point = [number, number]
 
+// What a park or beach has, as OpenStreetMap tags it, in the order its card lists them (ADR-024)
+export const FACILITIES = ['playground', 'dog_park', 'toilets', 'bbq'] as const
+export type Facility = (typeof FACILITIES)[number]
+
 // A place=suburb, town or city point from OpenStreetMap. Every place carries the nearest one's name,
 // and places.json ships the list so the picker can measure from one (ADR-016).
 export interface Suburb {
@@ -92,4 +96,6 @@ export interface Place {
   free?: boolean
   // Added by the trim, for places whose Wikidata item has a photo that passes the rules
   photo?: Photo
+  // Added by the trim to parks and beaches that have any, in FACILITIES order (ADR-024)
+  facilities?: Facility[]
 }
