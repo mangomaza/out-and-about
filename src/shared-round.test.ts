@@ -1,0 +1,384 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { Event } from './event.ts'
+import type { Place, Suburb } from './place.ts'
+import { loadMode, saveMode } from './remembered.ts'
+import {
+  afterSwitch,
+  closestSuburb,
+  describeShared,
+  readLink,
+  readSharedRound,
+  roundToShare,
+  sendRound,
+  sharedChoices,
+  stillOn,
+  withoutSharedParams,
+} from './shared-round.ts'
+import type { Choices } from './widen.ts'
+
+const SITE = 'https://mangomaza.github.io/out-and-about/'
+
+const fremantle: Suburb = { name: 'Fremantle', lat: -32.05341, lon: 115.75862 }
+const northbridge: Suburb = {
+  name: 'Northbridge',
+  lat: -31.94765,
+  lon: 115.85844,
+}
+const cottesloe: Suburb = { name: 'Cottesloe', lat: -31.99631, lon: 115.75852 }
+const suburbs = [cottesloe, fremantle, northbridge]
+
+// Where the phone is, about 1.3 km from Fremantle's point and closer to it than any other suburb's
+const phone = { lat: -32.0561234, lon: 115.7449876 }
+
+const bathers: Place = {
+  id: 'way/4242',
+  kind: 'beach',
+  name: 'Bathers Beach',
+  lat: -32.0566,
+  lon: 115.7444,
+}
+const gino: Place = {
+  id: 'node/77',
+  kind: 'cafe',
+  name: "Gino's",
+  lat: -32.0545,
+  lon: 115.7472,
+}
+
+const comedy: Event = {
+  id: 'eventfinda:405297:2026-12-07T19:00',
+  kind: 'event',
+  name: 'The Speakeasy Comedy Club',
+  start: '2026-12-07T19:00:00+08:00',
+  end: '2026-12-07T21:00:00+08:00',
+  allDay: false,
+  venue: 'Navy Club',
+  lat: -32.0551,
+  lon: 115.7458,
+  price: 'paid',
+  source: 'eventfinda',
+  credit: 'Powered by Eventfinda',
+}
+
+const sixPm = new Date('2026-12-07T18:00:00+08:00')
+
+const linkFor = (ids: string[], mode = 'walk', when = 'now') =>
+  roundToShare(SITE, suburbs, {
+    ids,
+    here: phone,
+    mode: mode as Choices['mode'],
+    when: when as Choices['when'],
+  })
+
+const searchOf = (url: string | undefined) => new URL(url ?? SITE).search
+
+describe('closestSuburb', () => {
+  it('finds the suburb whose point is closest', () => {
+    expect(closestSuburb(suburbs, phone)).toBe(fremantle)
+    expect(closestSuburb(suburbs, { lat: -31.95, lon: 115.86 })).toBe(
+      northbridge,
+    )
+  })
+
+  it('has nothing when there are no suburbs', () => {
+    expect(closestSuburb([], phone)).toBeUndefined()
+  })
+})
+
+describe('roundToShare', () => {
+  it('links to the picks on screen in their order, with the mode and when', () => {
+    const link = linkFor([bathers.id, comedy.id, gino.id], 'drive', 'weekend')
+    expect(link?.url).toBe(
+      `${SITE}?picks=way%2F4242,eventfinda%3A405297%3A2026-12-07T19%3A00,node%2F77` +
+        '&at=-32.05341,115.75862&mode=drive&when=weekend',
+    )
+  })
+
+  it("sends the closest suburb's point and never the phone's own position", () => {
+    const url = linkFor([bathers.id])?.url ?? ''
+    expect(url).not.toContain('-32.0561')
+    expect(url).not.toContain('115.7449')
+    expect(readSharedRound(searchOf(url))?.at).toEqual({
+      lat: fremantle.lat,
+      lon: fremantle.lon,
+    })
+  })
+
+  it("only ever sends one of the suburbs' points, wherever the phone is", () => {
+    const points = suburbs.map(({ lat, lon }) => ({ lat, lon }))
+    for (let step = 0; step < 50; step++) {
+      const here = {
+        lat: -32.1 + step * 0.004321,
+        lon: 115.7 + step * 0.003579,
+      }
+      const url = roundToShare(SITE, suburbs, {
+        ids: [bathers.id],
+        here,
+        mode: 'walk',
+        when: 'now',
+      })?.url
+      expect(points).toContainEqual(readSharedRound(searchOf(url))?.at)
+    }
+  })
+
+  it('rounds the point to 5 decimal places, the way the suburb list stores it', () => {
+    const rough: Suburb = { name: 'Rough', lat: -32.0534149, lon: 115.758621 }
+    const url = roundToShare(SITE, [rough], {
+      ids: [bathers.id],
+      here: phone,
+      mode: 'walk',
+      when: 'now',
+    })?.url
+    expect(url).toContain('&at=-32.05341,115.75862&')
+  })
+
+  it('keeps to a round of 4', () => {
+    const ids = ['way/1', 'way/2', 'way/3', 'way/4', 'way/5']
+    expect(readSharedRound(searchOf(linkFor(ids)?.url))?.ids).toEqual(
+      ids.slice(0, 4),
+    )
+  })
+
+  it('names the suburb in the title', () => {
+    expect(linkFor([bathers.id])?.title).toBe(
+      'Out and About picks near Fremantle',
+    )
+  })
+
+  it('has no link without any suburbs to send instead of the phone', () => {
+    expect(
+      roundToShare(SITE, [], {
+        ids: [bathers.id],
+        here: phone,
+        mode: 'walk',
+        when: 'now',
+      }),
+    ).toBeUndefined()
+  })
+})
+
+describe('readSharedRound', () => {
+  it('reads back the link it built, with every kind of id intact', () => {
+    const ids = [
+      'node/10048389907',
+      'eventfinda:405297:2026-12-07T09:30',
+      'city-of-perth:EV-2026/327:2026-12-05',
+      // A Visit Perth path can have its own escapes, and a comma or an ampersand would be legal too
+      'visit-perth:whats-on/carols,%20lights&more:2026-12-07T19:00',
+    ]
+    const link = linkFor(ids, 'drive', 'weekend')
+    expect(readSharedRound(searchOf(link?.url))).toEqual({
+      ids,
+      at: { lat: fremantle.lat, lon: fremantle.lon },
+      mode: 'drive',
+      when: 'weekend',
+    })
+  })
+
+  it('falls back to the normal screen when a param is missing or junk', () => {
+    const at = 'at=-32.05341,115.75862'
+    for (const search of [
+      '',
+      `?${at}`,
+      `?picks=way%2F1&${at}&mode=walk`,
+      `?picks=way%2F1&${at}&when=now`,
+      `?picks=way%2F1&mode=walk&when=now`,
+      `?${at}&mode=walk&when=now`,
+      `?picks=&${at}&mode=walk&when=now`,
+      `?picks=,,&${at}&mode=walk&when=now`,
+      `?picks=way%2F1&${at}&mode=bike&when=now`,
+      `?picks=way%2F1&${at}&mode=walk&when=tomorrow`,
+      `?picks=way%2F1&at=-32.05&mode=walk&when=now`,
+      `?picks=way%2F1&at=abc,115.7&mode=walk&when=now`,
+      `?picks=way%2F1%E0%A4&${at}&mode=walk&when=now`,
+    ]) {
+      expect(readSharedRound(search)).toBeUndefined()
+    }
+  })
+
+  it('skips empty ids and repeats, and keeps at most 4', () => {
+    const search =
+      '?picks=way%2F1,,way%2F1,way%2F2,way%2F3,way%2F4,way%2F5' +
+      '&at=-32.05341,115.75862&mode=walk&when=now'
+    expect(readSharedRound(search)?.ids).toEqual([
+      'way/1',
+      'way/2',
+      'way/3',
+      'way/4',
+    ])
+  })
+})
+
+describe('readLink', () => {
+  it("opens a shared round, whose at isn't a demo spot", () => {
+    const { shared, demo } = readLink(searchOf(linkFor([bathers.id])?.url))
+    expect(shared?.ids).toEqual([bathers.id])
+    expect(demo).toBeUndefined()
+  })
+
+  it('still takes ?at= on its own as the demo spot', () => {
+    expect(readLink('?at=-31.95,115.86')).toEqual({
+      demo: { lat: -31.95, lon: 115.86 },
+    })
+  })
+
+  it("gives a broken shared link the normal screen from the phone's location", () => {
+    expect(readLink('?picks=way%2F1&at=-32.05341,115.75862')).toEqual({})
+  })
+
+  it('has nothing for the plain address', () => {
+    expect(readLink('')).toEqual({ demo: undefined })
+  })
+})
+
+describe('withoutSharedParams', () => {
+  it('drops the shared round and keeps anything else on the address', () => {
+    expect(
+      withoutSharedParams(
+        `${SITE}?picks=way%2F1&at=-32.05341,115.75862&mode=walk&when=now&debug=1#top`,
+      ),
+    ).toBe(`${SITE}?debug=1#top`)
+  })
+
+  it('goes back to the plain address', () => {
+    expect(withoutSharedParams(linkFor([bathers.id])?.url ?? '')).toBe(SITE)
+  })
+})
+
+describe('stillOn', () => {
+  it('keeps the picks in the order they were sent', () => {
+    expect(
+      stillOn(
+        [gino.id, comedy.id, bathers.id],
+        [bathers, gino],
+        [comedy],
+        sixPm,
+      ),
+    ).toEqual({ picks: [gino, comedy, bathers], finished: 0 })
+  })
+
+  it("counts a place that's gone from places.json as finished", () => {
+    expect(stillOn([bathers.id, 'way/9'], [bathers], [], sixPm)).toEqual({
+      picks: [bathers],
+      finished: 1,
+    })
+  })
+
+  it("counts an event that's ended or gone as finished", () => {
+    const later = new Date('2026-12-07T21:00:00+08:00')
+    expect(
+      stillOn([comedy.id, bathers.id], [bathers], [comedy], later),
+    ).toEqual({ picks: [bathers], finished: 1 })
+    expect(stillOn([comedy.id, gino.id], [bathers], [], sixPm)).toEqual({
+      picks: [],
+      finished: 2,
+    })
+  })
+
+  it("keeps an event that's on right now", () => {
+    const halfway = new Date('2026-12-07T20:00:00+08:00')
+    expect(stillOn([comedy.id], [], [comedy], halfway).picks).toEqual([comedy])
+  })
+})
+
+describe('describeShared', () => {
+  it('says how many were shared', () => {
+    expect(describeShared(3, 0)).toEqual({
+      spoken: '3 picks shared with you.',
+    })
+    expect(describeShared(1, 0)).toEqual({ spoken: '1 pick shared with you.' })
+  })
+
+  it('notes how many have finished', () => {
+    expect(describeShared(3, 1)).toEqual({
+      note: '1 of these has finished.',
+      spoken: '3 picks shared with you. 1 of these has finished.',
+    })
+    expect(describeShared(2, 2).note).toBe('2 of these have finished.')
+  })
+
+  it("says when they've all finished", () => {
+    expect(describeShared(0, 4)).toEqual({
+      note: 'These picks have all finished.',
+      spoken: 'These picks have all finished.',
+    })
+  })
+})
+
+describe("a shared round's switches", () => {
+  const own: Choices = {
+    mode: 'walk',
+    when: 'now',
+    freeOnly: true,
+    show: 'food and drink',
+  }
+  const driveRound = readSharedRound(
+    '?picks=way%2F1&at=-32.05341,115.75862&mode=drive&when=weekend',
+  )
+
+  it("show the round's mode and when, with every kind and paid ones too", () => {
+    expect(driveRound && sharedChoices(driveRound)).toEqual({
+      mode: 'drive',
+      when: 'weekend',
+      freeOnly: false,
+      show: 'all',
+    })
+  })
+
+  it("put a change on your own choices rather than the round's", () => {
+    expect(afterSwitch(own, { when: 'weekend' })).toEqual({
+      ...own,
+      when: 'weekend',
+    })
+    expect(afterSwitch(own, { mode: 'drive' }).mode).toBe('drive')
+  })
+
+  it("never remember a shared round's mode", () => {
+    const stored = new Map([['out-and-about:mode', 'walk']])
+    const storage = () => ({
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    })
+    const opened = { ...own, mode: loadMode(storage) }
+    // Changing Now/This weekend on a Drive round is what App remembers afterwards
+    saveMode(storage, afterSwitch(opened, { when: 'now' }).mode)
+    expect(loadMode(storage)).toBe('walk')
+  })
+})
+
+describe('sendRound', () => {
+  const round = {
+    title: 'Out and About picks near Fremantle',
+    url: `${SITE}?picks=way%2F4242&at=-32.05341,115.75862&mode=walk&when=now`,
+  }
+
+  it('shares the title and link through the share sheet', async () => {
+    const share = vi.fn(async () => undefined)
+    const copy = vi.fn(async () => undefined)
+    expect(await sendRound(round, share, copy)).toBeUndefined()
+    expect(share).toHaveBeenCalledWith(round)
+    expect(copy).not.toHaveBeenCalled()
+  })
+
+  it('does nothing when the share sheet is closed without sending', async () => {
+    const share = vi.fn(() =>
+      Promise.reject(new DOMException('Share canceled', 'AbortError')),
+    )
+    const copy = vi.fn(async () => undefined)
+    expect(await sendRound(round, share, copy)).toBeUndefined()
+    expect(copy).not.toHaveBeenCalled()
+  })
+
+  it("copies the link where there's no share sheet, and says so", async () => {
+    const copy = vi.fn(async () => undefined)
+    expect(await sendRound(round, undefined, copy)).toBe('Link copied.')
+    expect(copy).toHaveBeenCalledWith(round.url)
+  })
+
+  it("says when the link couldn't be copied", async () => {
+    const copy = () => Promise.reject(new DOMException('', 'NotAllowedError'))
+    expect(await sendRound(round, undefined, copy)).toBe(
+      "Couldn't copy the link.",
+    )
+  })
+})

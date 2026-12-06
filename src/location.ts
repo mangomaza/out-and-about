@@ -2,7 +2,8 @@ import { distanceKm, type LatLon } from './distance.ts'
 
 const STALE_AFTER_MS = 10 * 60_000
 
-// ?at=lat,lon stands in for the phone's location, for checking the screen and demos away from Perth
+// ?at=lat,lon stands in for the phone's location, for checking the screen and demos away from Perth.
+// A shared round's link carries one too, its suburb's point (shared-round.ts).
 export function positionFromQuery(search: string): LatLon | undefined {
   const parts = new URLSearchParams(search).get('at')?.split(',') ?? []
   if (parts.length !== 2 || parts.some((part) => part.trim() === '')) {

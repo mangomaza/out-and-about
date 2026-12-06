@@ -4,7 +4,6 @@ import {
   afterLocateError,
   afterLocateSuccess,
   isStale,
-  positionFromQuery,
   requestFix,
   type Located,
 } from './location.ts'
@@ -22,8 +21,13 @@ function startingState(demo: LatLon | undefined): Located {
     : { status: 'failed' }
 }
 
-export function useLocation(): LocationState {
-  const [demo] = useState(() => positionFromQuery(window.location.search))
+// demo is ?at= on its own, which stands in for the phone for good. While a shared round shows it
+// doesn't ask at all, so a friend opening the link gets no location prompt until they tap Show
+// picks near me (ADR-022).
+export function useLocation(
+  demo: LatLon | undefined,
+  ask: boolean,
+): LocationState {
   const [located, setLocated] = useState<Located>(() => startingState(demo))
   const fixedAt = useRef(0)
 
@@ -40,7 +44,7 @@ export function useLocation(): LocationState {
   }, [])
 
   useEffect(() => {
-    if (demo) return
+    if (demo || !ask) return
     locate()
     // A failed or denied fix never gets a time, so coming back after fixing Settings asks again
     const onReturn = () => {
@@ -53,7 +57,7 @@ export function useLocation(): LocationState {
     }
     document.addEventListener('visibilitychange', onReturn)
     return () => document.removeEventListener('visibilitychange', onReturn)
-  }, [demo, locate])
+  }, [demo, ask, locate])
 
   if (located.status === 'denied' || located.status === 'failed') {
     const retry = () => {

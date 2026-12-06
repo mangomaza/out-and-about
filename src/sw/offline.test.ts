@@ -75,6 +75,11 @@ describe('cacheKeyFor', () => {
     expect(cacheKeyFor({ mode: 'navigate', url: SCOPE })).toBe(SCOPE)
   })
 
+  it("finds the same page for a shared round's link", () => {
+    const url = `${SCOPE}?picks=way%2F4242,eventfinda%3A405297%3A2026-12-07T19%3A00&at=-32.05341,115.75862&mode=walk&when=now`
+    expect(cacheKeyFor({ mode: 'navigate', url })).toBe(SCOPE)
+  })
+
   it("keeps the query on everything that isn't a page", () => {
     const url = `${PLACES}?v=2`
     expect(cacheKeyFor({ mode: 'cors', url })).toBe(url)
@@ -219,6 +224,17 @@ describe('networkFirst', () => {
     expect(await (await result.response).text()).toBe('old')
     await result.saved
     expect(await saved.get(PLACES)?.text()).toBe('old')
+  })
+
+  it("opens a shared round's link from the cached page when there's no signal", async () => {
+    const url = `${SCOPE}?picks=way%2F4242&at=-32.05341,115.75862&mode=walk&when=now`
+    const result = networkFirst(
+      cacheKeyFor({ mode: 'navigate', url }),
+      () => Promise.reject(new TypeError('Failed to fetch')),
+      fakeStore({ [SCOPE]: 'the page' }).store,
+      never,
+    )
+    expect(await (await result.response).text()).toBe('the page')
   })
 
   it('passes a redirect on for the browser to follow, over the cached page', async () => {

@@ -1,0 +1,194 @@
+import { distanceKm, type LatLon } from './distance.ts'
+import type { Event } from './event.ts'
+import { positionFromQuery } from './location.ts'
+import type { Place, Suburb } from './place.ts'
+import { ROUND_SIZE, type Mode } from './ranking.ts'
+import type { When } from './switches.ts'
+import type { Choices } from './widen.ts'
+
+// A round sent to a friend: the picks that were on screen in their order, the suburb point they
+// were near, and whether the cards read for Walk or Drive and Now or This weekend (ADR-022)
+export interface SharedRound {
+  ids: string[]
+  at: LatLon
+  mode: Mode
+  when: When
+}
+
+const SHARED_PARAMS = ['picks', 'at', 'mode', 'when']
+
+// The suburb whose point is closest. The link carries that point, never the phone's own position,
+// so all it gives away is the suburb.
+export function closestSuburb(
+  suburbs: Suburb[],
+  here: LatLon,
+): Suburb | undefined {
+  let closest: { suburb: Suburb; km: number } | undefined
+  for (const suburb of suburbs) {
+    const km = distanceKm(here, suburb)
+    if (!closest || km < closest.km) closest = { suburb, km }
+  }
+  return closest?.suburb
+}
+
+// 5 decimal places, the way places.json stores the suburbs (ADR-016)
+const rounded = (value: number) => Math.round(value * 1e5) / 1e5
+
+interface OnScreen {
+  ids: string[]
+  here: LatLon
+  mode: Mode
+  when: When
+}
+
+// The title and link for the share sheet, like ".../?picks=way%2F4242,node%2F77&at=-32.05502,115.74629
+// &mode=walk&when=now". Each id is encoded on its own and the commas between them aren't, so an id
+// with a comma in it can't split in two. Without any suburbs there's no point to send but the
+// phone's own, so there's no link.
+export function roundToShare(
+  site: string,
+  suburbs: Suburb[],
+  { ids, here, mode, when }: OnScreen,
+): { title: string; url: string } | undefined {
+  const suburb = closestSuburb(suburbs, here)
+  if (!suburb) return undefined
+  const picks = ids.slice(0, ROUND_SIZE).map(encodeURIComponent).join(',')
+  const at = `${rounded(suburb.lat)},${rounded(suburb.lon)}`
+  return {
+    title: `Out and About picks near ${suburb.name}`,
+    url: `${site}?picks=${picks}&at=${at}&mode=${mode}&when=${when}`,
+  }
+}
+
+// The value as it is in the address. URLSearchParams would decode an id's own %2C into a comma
+// before the ids get split.
+function rawParam(search: string, name: string): string | undefined {
+  const prefix = `${name}=`
+  return search
+    .replace(/^\?/, '')
+    .split('&')
+    .find((part) => part.startsWith(prefix))
+    ?.slice(prefix.length)
+}
+
+function idsFrom(raw: string): string[] {
+  try {
+    const ids = raw.split(',').map(decodeURIComponent)
+    return [...new Set(ids.filter((id) => id !== ''))].slice(0, ROUND_SIZE)
+  } catch {
+    // A broken % escape
+    return []
+  }
+}
+
+const isMode = (value: string | null): value is Mode =>
+  value === 'walk' || value === 'drive'
+const isWhen = (value: string | null): value is When =>
+  value === 'now' || value === 'weekend'
+
+// All four have to be there and make sense, or it's the normal screen
+export function readSharedRound(search: string): SharedRound | undefined {
+  const params = new URLSearchParams(search)
+  const ids = idsFrom(rawParam(search, 'picks') ?? '')
+  const at = positionFromQuery(search)
+  const mode = params.get('mode')
+  const when = params.get('when')
+  if (ids.length === 0 || !at || !isMode(mode) || !isWhen(when)) {
+    return undefined
+  }
+  return { ids, at, mode, when }
+}
+
+// What the address opens. A shared round's at is where its picks were measured from. A link with
+// picks that don't read right gets the normal screen from the phone's location, since a friend
+// would be stuck at someone else's suburb otherwise, and ?at= on its own is still the demo spot.
+export function readLink(search: string): {
+  shared?: SharedRound
+  demo?: LatLon
+} {
+  const shared = readSharedRound(search)
+  if (shared) return { shared }
+  return new URLSearchParams(search).has('picks')
+    ? {}
+    : { demo: positionFromQuery(search) }
+}
+
+// The address once Show picks near me has been tapped, keeping anything else that was on it
+export function withoutSharedParams(href: string): string {
+  const url = new URL(href)
+  for (const name of SHARED_PARAMS) url.searchParams.delete(name)
+  return url.href
+}
+
+// The shared picks that are still about, in the order they were sent: a place that's still in
+// places.json, and an event that's still in events.json and hasn't ended. The rest just don't
+// show, and the banner says how many.
+export function stillOn(
+  ids: string[],
+  places: Place[],
+  events: Event[],
+  now: Date,
+): { picks: (Place | Event)[]; finished: number } {
+  const current = events.filter(({ end }) => Date.parse(end) > now.getTime())
+  const byId = new Map<string, Place | Event>(
+    [...places, ...current].map((pick) => [pick.id, pick]),
+  )
+  const picks = ids.flatMap((id) => byId.get(id) ?? [])
+  return { picks, finished: ids.length - picks.length }
+}
+
+// The banner's note under its heading, and what VoiceOver hears when the shared picks show
+export function describeShared(
+  showing: number,
+  finished: number,
+): { note?: string; spoken: string } {
+  if (showing === 0) {
+    const note = 'These picks have all finished.'
+    return { note, spoken: note }
+  }
+  const shared = `${showing} ${showing === 1 ? 'pick' : 'picks'} shared with you.`
+  if (finished === 0) return { spoken: shared }
+  const note = `${finished} of these ${finished === 1 ? 'has' : 'have'} finished.`
+  return { note, spoken: `${shared} ${note}` }
+}
+
+// What the switches show on a shared round. Its mode and when set how the cards read, and it's
+// every kind, free or not, since it's exactly the picks that were sent.
+export const sharedChoices = ({ mode, when }: SharedRound): Choices => ({
+  mode,
+  when,
+  freeOnly: false,
+  show: 'all',
+})
+
+// A switch changed. On a shared round that leaves it, and the change lands on your own choices
+// rather than the round's, so the link's mode never gets remembered and a friend tapping Drive
+// gets their own picks.
+export const afterSwitch = (
+  own: Choices,
+  change: Partial<Choices>,
+): Choices => ({ ...own, ...change })
+
+// The share sheet where there is one, and the clipboard where there isn't, like desktop Chrome.
+// Gives back what VoiceOver should hear, which is nothing for the share sheet, since the sheet
+// speaks for itself.
+export async function sendRound(
+  data: { title: string; url: string },
+  share: ((data: ShareData) => Promise<void>) | undefined,
+  copy: (text: string) => Promise<void>,
+): Promise<string | undefined> {
+  if (share) {
+    try {
+      await share(data)
+    } catch {
+      // Closing the sheet without sending is an AbortError, and there's nothing to say about that
+    }
+    return undefined
+  }
+  try {
+    await copy(data.url)
+    return 'Link copied.'
+  } catch {
+    return "Couldn't copy the link."
+  }
+}

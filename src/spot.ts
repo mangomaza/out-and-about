@@ -36,8 +36,9 @@ export function matchSuburbs(suburbs: Suburb[], typed: string): Suburb[] {
 
 // A picked suburb stands in for the phone's location, whatever that's doing, until Use my
 // location. So a denied location isn't a dead end. It only lasts while the app's open (ADR-016).
+// A shared round's suburb point stands in the same way until Show picks near me (ADR-022).
 export function measuredFrom<Location>(
-  picked: Suburb | undefined,
+  picked: LatLon | undefined,
   location: Location,
 ): Location | { status: 'found'; here: LatLon } {
   return picked ? { status: 'found', here: picked } : location
