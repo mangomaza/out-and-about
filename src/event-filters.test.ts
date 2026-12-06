@@ -91,6 +91,29 @@ describe('isOnNowOrLaterToday', () => {
     ).toBe(true)
   })
 
+  it('leaves out a show once it has been going a quarter of an hour', () => {
+    const comedy = event({
+      start: '2026-12-07T20:00:00+08:00',
+      end: '2026-12-07T21:00:00+08:00',
+    })
+    expect(
+      isOnNowOrLaterToday(comedy, new Date('2026-12-07T20:10:00+08:00')),
+    ).toBe(true)
+    expect(
+      isOnNowOrLaterToday(comedy, new Date('2026-12-07T20:20:00+08:00')),
+    ).toBe(false)
+  })
+
+  it('keeps a market or exhibition you can drop in on after it starts', () => {
+    const market = event({
+      start: '2026-12-09T16:00:00+08:00',
+      end: '2026-12-09T21:00:00+08:00',
+    })
+    expect(isOnNowOrLaterToday(market, wednesday6pm)).toBe(true)
+    const allDayPermit = allDay('2026-12-09', '2026-12-10')
+    expect(isOnNowOrLaterToday(allDayPermit, wednesday6pm)).toBe(true)
+  })
+
   it("goes by Perth's day when UTC is still on yesterday", () => {
     // 7 am Wednesday in Perth is 11 pm Tuesday in UTC
     const earlyMorning = new Date('2026-12-08T23:00:00Z')
@@ -159,6 +182,16 @@ describe('isOnThisWeekend', () => {
       end: '2026-12-12T15:00:00+08:00',
     })
     expect(isOnThisWeekend(matinee, saturdayAt258)).toBe(false)
+  })
+
+  it('leaves out a Saturday show that started half an hour ago', () => {
+    const circus = event({
+      start: '2026-12-12T16:00:00+08:00',
+      end: '2026-12-12T18:00:00+08:00',
+    })
+    expect(isOnThisWeekend(circus, new Date('2026-12-12T16:30:00+08:00'))).toBe(
+      false,
+    )
   })
 
   it("leaves out next weekend when it's Saturday", () => {

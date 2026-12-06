@@ -148,6 +148,61 @@ describe('withoutDuplicates', () => {
     expect(withoutDuplicates([permit, listing])).toEqual([listing])
   })
 
+  it('only drops the days Eventfinda lists, and keeps the rest of the permit', () => {
+    // The permit's for Saturday and Sunday, and Eventfinda only lists the Saturday
+    const weekend: Event = {
+      ...permit,
+      name: 'Perth Latin Market',
+      start: '2026-12-12T00:00:00+08:00',
+      end: '2026-12-14T00:00:00+08:00',
+      id: 'city-of-perth:EV-2026/412:2026-12-12',
+      onUntil: '2026-12-13',
+    }
+    const saturday: Event = {
+      ...listing,
+      name: 'Latin Market',
+      start: '2026-12-12T11:00:00+08:00',
+      end: '2026-12-12T17:00:00+08:00',
+    }
+    expect(withoutDuplicates([weekend, saturday])).toEqual([
+      {
+        ...weekend,
+        id: 'city-of-perth:EV-2026/412:2026-12-12:2026-12-13',
+        start: '2026-12-13T00:00:00+08:00',
+        end: '2026-12-14T00:00:00+08:00',
+      },
+      saturday,
+    ])
+  })
+
+  it('splits a permit around a listed day in the middle', () => {
+    const threeDays: Event = {
+      ...permit,
+      start: '2026-12-12T00:00:00+08:00',
+      end: '2026-12-15T00:00:00+08:00',
+    }
+    const sunday: Event = {
+      ...listing,
+      start: '2026-12-13T10:00:00+08:00',
+      end: '2026-12-13T16:00:00+08:00',
+    }
+    expect(
+      withoutDuplicates([threeDays, sunday]).map(({ id, start, end }) => [
+        id,
+        start,
+        end,
+      ]),
+    ).toEqual([
+      [threeDays.id, '2026-12-12T00:00:00+08:00', '2026-12-13T00:00:00+08:00'],
+      [
+        `${threeDays.id}:2026-12-14`,
+        '2026-12-14T00:00:00+08:00',
+        '2026-12-15T00:00:00+08:00',
+      ],
+      [sunday.id, sunday.start, sunday.end],
+    ])
+  })
+
   it('keeps both on different days', () => {
     const nextWeek = {
       ...listing,

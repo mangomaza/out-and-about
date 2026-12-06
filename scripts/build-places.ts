@@ -1,14 +1,9 @@
-import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import sharp from 'sharp'
 import type { Place, Suburb } from '../src/place.ts'
+import { encodePhotos } from './encode-photos.ts'
 import { isNeverOpen, placesWithHours, weeklyHours } from './opening-hours.ts'
-import {
-  type PhotosFile,
-  WEBP_QUALITY,
-  shippedFile,
-  withPhotos,
-} from './photos.ts'
+import { type PhotosFile, withPhotos } from './photos.ts'
 import { shippedPlaces, shippedSuburbs } from './places.ts'
 import { SKIPPED_PHOTOS } from './skipped-photos.ts'
 
@@ -38,37 +33,6 @@ async function readPhotos(path: string): Promise<PhotosFile['photos']> {
   }
 }
 
-// Only the shipped places' photos go in the site, re-encoded from the data branch's JPEGs to WebP
-// at the same size (ADR-011). sharp is only needed here, since the pull job never runs npm ci.
-async function encodePhotos(
-  places: Place[],
-  photos: PhotosFile['photos'],
-  from: string,
-  to: string,
-) {
-  const started = performance.now()
-  await rm(join(to, 'photos'), { recursive: true, force: true })
-  await mkdir(join(to, 'photos'), { recursive: true })
-  const shipped = new Set(places.flatMap(({ photo }) => photo?.src ?? []))
-  const files = new Set(
-    Object.values(photos)
-      .map(({ file }) => file)
-      .filter((file) => shipped.has(`photos/${shippedFile(file)}`)),
-  )
-  let before = 0
-  let after = 0
-  for (const file of files) {
-    const source = join(from, 'photos', file)
-    const { size } = await sharp(source)
-      .webp({ quality: WEBP_QUALITY })
-      .toFile(join(to, 'photos', shippedFile(file)))
-    before += (await stat(source)).size
-    after += size
-  }
-  const seconds = (performance.now() - started) / 1000
-  return { files: files.size, before, after, seconds }
-}
-
 const megabytes = (bytes: number) => (bytes / 1024 / 1024).toFixed(1)
 
 async function main(inputPath: string, outputPath: string) {
@@ -81,25 +45,27 @@ async function main(inputPath: string, outputPath: string) {
   const today = new Date()
   logHours(raw.places, today)
   const photos = await readPhotos(join(dirname(inputPath), 'photos.json'))
-  const places = withPhotos(
+  const trimmed = withPhotos(
     shippedPlaces(placesWithHours(raw.places, today)),
     photos,
     SKIPPED_PHOTOS,
   )
-  if (places.length < MIN_SHIPPED) {
+  if (trimmed.length < MIN_SHIPPED) {
     throw new Error(
-      `Only ${places.length} of ${raw.places.length} places passed the trim, so nothing was written`,
+      `Only ${trimmed.length} of ${raw.places.length} places passed the trim, so nothing was written`,
     )
   }
-  const suburbs = shippedSuburbs(raw.suburbs ?? [])
-  const text = JSON.stringify({ ...raw, places, suburbs })
-  await writeFile(outputPath, text)
+  // Encoded first, so a photo that fails comes off its places before they're written
   const encoded = await encodePhotos(
-    places,
+    trimmed,
     photos,
     dirname(inputPath),
     dirname(outputPath),
   )
+  const { places } = encoded
+  const suburbs = shippedSuburbs(raw.suburbs ?? [])
+  const text = JSON.stringify({ ...raw, places, suburbs })
+  await writeFile(outputPath, text)
   console.log(
     `Shipped ${places.length} of ${raw.places.length} places to ${outputPath} (${Math.round(text.length / 1024)} KB, ${countByKind(places)})`,
   )
