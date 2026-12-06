@@ -42,6 +42,8 @@ The last thing that night was the weather (ADR-019). The deploy asks Open-Meteo 
 
 On the last 6 Dec pull the deploy ships 1,310 of 3,226 places (684 parks, 160 walks, 51 beaches, 34 lookouts, 257 cafés, 87 bars, 17 ice cream shops, 12 museums and 8 galleries) and 337 suburbs for the picker, about 55 KB gzipped, with 161 photos that only load as their cards show up, and 173 events (115 from Visit Perth, 51 from Eventfinda and 7 permits). The first pull after the hours went in crashed, because the pull job never installs npm packages and `places.ts` had started importing the hours parser, so there's a test now that fails if anything the pull runs reaches an npm package.
 
+Then two things for when I already know what I'm after (ADR-021). A select styled as a chip sits on the Walk/Drive row and narrows the picks to Outdoors, Food & drink, Culture or Events, with the same round rules, and it starts on All kinds every open. When a group leaves nothing, the empty screen offers Show all kinds. Every card got a heart at the top right of its picture that saves it to a list on the phone, ids only, with each event's end time so it drops off once it's over. Saved is the last option in the same select, and it lists everything saved closest first, however far and whether it's free, with no Shuffle, and a shut café says "shut now, opens 7 am" instead of pretending it's open. There's no server, so the list doesn't follow me to another phone.
+
 ## Checks on my iPhone
 
 These can only be done on the phone, and they're what's left before I'd call it finished.
@@ -59,6 +61,8 @@ These can only be done on the phone, and they're what's left before I'd call it 
 11. On a Sunday night, the weekend switch should say Next weekend and show next Saturday's things.
 12. Open it near the coast in the hour before sunset. A beach or lookout should be the top card with the sunset time on it, and it should match the real sunset within a couple of minutes.
 13. Does the weather on the line under the title match the sky? Check it on a hot afternoon too, when the beach should be on top and there should be no walking trails, and with VoiceOver, which should read the line as degrees and words.
+14. Tap the All kinds chip next to Walk/Drive. The iPhone's own picker should come up from the bottom with All kinds, Outdoors, Food & drink, Culture, Events and Saved, and Food & drink should only show cafés, ice cream and bars. With VoiceOver on, it should say Show before the option. Then swipe the app away and open it again, and it should be back on All kinds.
+15. Tap the heart on two or three cards, including an event. Each tap should fill the heart and not open Maps. Swipe the app away, open it from the home screen and choose Saved. They should all be there, closest first, with a shut café saying when it opens. Something saved in Safari won't be in the home screen app, since iOS keeps their storage apart.
 
 ## Later
 
