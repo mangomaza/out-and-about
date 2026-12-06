@@ -1,14 +1,17 @@
 import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
+import { keyOf, pickFor, sessionsOf } from './pick-key.ts'
 import type { Place } from './place.ts'
 import { RANGE_KM, type Mode } from './ranking.ts'
+import type { When } from './switches.ts'
 
 const SAVED_KEY = 'out-and-about:saved'
 
 // A saved place is just its id, since a place's id comes from OpenStreetMap and stays put. A saved
-// event keeps when it ends as well, because an event drops out of events.json at the first deploy
-// after it's over, and then the phone would have nothing left to tell an ended one from a source
-// that failed to load (ADR-021).
+// event is its listing, so every session of a show counts (src/pick-key.ts), and it keeps when the
+// listing's last session ends as well, because an event drops out of events.json at the first
+// deploy after it's over, and then the phone would have nothing left to tell an ended one from a
+// source that failed to load (ADR-021).
 export interface Saved {
   id: string
   ends?: string
@@ -41,15 +44,39 @@ export function storeSaved(
   }
 }
 
-// The heart on a card saves it, or takes it off the list when it's already on it
+// The heart on a card saves it, or takes it off the list when it's already on it, from any of a
+// show's sessions
 export function toggleSaved(saved: Saved[], pick: Place | Event): Saved[] {
-  if (saved.some(({ id }) => id === pick.id)) {
-    return saved.filter(({ id }) => id !== pick.id)
+  const key = keyOf(pick)
+  if (saved.some(({ id }) => id === key)) {
+    return saved.filter(({ id }) => id !== key)
   }
-  return [
-    ...saved,
-    'end' in pick ? { id: pick.id, ends: pick.end } : { id: pick.id },
-  ]
+  return [...saved, 'end' in pick ? { id: key, ends: pick.end } : { id: key }]
+}
+
+const later = (a: string, b: string | undefined) =>
+  b !== undefined && Date.parse(b) > Date.parse(a) ? b : a
+
+// Each saved event goes by its listing and lasts until the last of its sessions in events.json
+// ends, which only ever moves later, so a source that failed this deploy changes nothing. An event
+// saved by one session's id before 7 Dec moves onto its listing here too, and two sessions of the
+// same show saved back then become one.
+export function withListings(saved: Saved[], events: Event[]): Saved[] {
+  const byId = new Map<string, Saved>()
+  for (const entry of saved) {
+    if (entry.ends === undefined) {
+      byId.set(entry.id, entry)
+      continue
+    }
+    const sessions = sessionsOf(entry.id, events)
+    const id = sessions.length > 0 ? keyOf(sessions[0]) : entry.id
+    const ends = [byId.get(id)?.ends, ...sessions.map(({ end }) => end)].reduce(
+      later,
+      entry.ends,
+    )
+    byId.set(id, { id, ends })
+  }
+  return [...byId.values()]
 }
 
 // An event comes off the list once it's over. Places stay, and one that's gone from places.json
@@ -61,15 +88,18 @@ export function withoutEnded(saved: Saved[], now: Date): Saved[] {
 }
 
 // The Saved view is every saved pick that's still in the data, closest first, however far away it
-// is and whether or not it's free, since it's your list
+// is and whether or not it's free, since it's your list. A show is its next session, or the one on
+// for the switch.
 export function savedPicks(
-  ids: ReadonlySet<string>,
+  keys: ReadonlySet<string>,
   places: Place[],
   events: Event[],
   here: LatLon,
+  when: When,
+  now: Date,
 ): (Place | Event)[] {
-  return [...places, ...events]
-    .filter(({ id }) => ids.has(id))
+  return [...keys]
+    .flatMap((key) => pickFor(key, places, events, when, now) ?? [])
     .map((pick) => ({ pick, km: distanceKm(here, pick) }))
     .sort((a, b) => a.km - b.km)
     .map(({ pick }) => pick)

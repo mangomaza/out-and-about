@@ -4,6 +4,7 @@ import { announce } from './announce.ts'
 import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import PickCard from './PickCard.tsx'
+import { keyOf } from './pick-key.ts'
 import type { Place } from './place.ts'
 import { describeShared } from './shared-round.ts'
 import { sunTimes } from './sun.ts'
@@ -82,7 +83,7 @@ function SharedPicks({
           now={now}
           sunset={sunset}
           after={afterFor(pick, places, onScreen, choices, now)}
-          isSaved={savedIds.has(pick.id)}
+          isSaved={savedIds.has(keyOf(pick))}
           toggleSaved={() => toggleSaved(pick)}
         />
       ))}

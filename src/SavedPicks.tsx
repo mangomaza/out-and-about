@@ -3,6 +3,7 @@ import { announce } from './announce.ts'
 import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import PickCard from './PickCard.tsx'
+import { keyOf } from './pick-key.ts'
 import type { Place } from './place.ts'
 import { describeSaved, savedPicks, timedBy } from './saved.ts'
 import { sunTimes } from './sun.ts'
@@ -37,8 +38,8 @@ function SavedPicks({
 }: SavedPicksProps) {
   const [shownIds] = useState(savedIds)
   const shown = useMemo(
-    () => savedPicks(shownIds, places, events, here),
-    [shownIds, places, events, here],
+    () => savedPicks(shownIds, places, events, here, choices.when, now),
+    [shownIds, places, events, here, choices.when, now],
   )
   // A saved beach gets the sunset time too, the same as in the rounds (ADR-017)
   const sun = useMemo(() => sunTimes(now, here), [now, here])
@@ -71,7 +72,7 @@ function SavedPicks({
             when={choices.when}
             now={now}
             sunset={sunset}
-            isSaved={savedIds.has(pick.id)}
+            isSaved={savedIds.has(keyOf(pick))}
             toggleSaved={() => toggleSaved(pick)}
           />
         )

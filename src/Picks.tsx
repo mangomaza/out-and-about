@@ -6,6 +6,7 @@ import type { Event } from './event.ts'
 import { weekendName } from './event-filters.ts'
 import PickCard from './PickCard.tsx'
 import { describeShown } from './pick-details.ts'
+import { keyOf } from './pick-key.ts'
 import type { Place, Suburb } from './place.ts'
 import { roundsOf } from './ranking.ts'
 import { roundToShare, sendRound } from './shared-round.ts'
@@ -146,8 +147,7 @@ function Picks({
         SITE,
         suburbs,
         { here, round, mode: choices.mode, when: choices.when },
-        (from) =>
-          roundsFrom(from, choices).map((picks) => picks.map(({ id }) => id)),
+        (from) => roundsFrom(from, choices),
       ),
     [suburbs, here, round, choices, roundsFrom],
   )
@@ -193,7 +193,7 @@ function Picks({
             now={now}
             sunset={sunset}
             after={afterFor(pick, places, onScreen, choices, now)}
-            isSaved={savedIds.has(pick.id)}
+            isSaved={savedIds.has(keyOf(pick))}
             toggleSaved={() => toggleSaved(pick)}
           />
         ))}

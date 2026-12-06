@@ -384,7 +384,7 @@ function App() {
   const events = useEvents()
   const weather = useWeather()
   const now = useNow()
-  const { saved, toggle: toggleSaved } = useSaved(now)
+  const { saved, toggle: toggleSaved } = useSaved(now, events)
   const savedIds = useMemo(() => new Set(saved.map(({ id }) => id)), [saved])
 
   // Only kept in React, so every open starts from the phone's location again (ADR-016)
@@ -488,7 +488,7 @@ function App() {
   const sharedPicks = useMemo(
     () =>
       shared && placeList && events
-        ? stillOn(shared.ids, placeList, events, now)
+        ? stillOn(shared.ids, placeList, events, shared.when, now)
         : undefined,
     [shared, placeList, events, now],
   )

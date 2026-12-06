@@ -1,13 +1,14 @@
 import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import { positionFromQuery } from './location.ts'
+import { keyOf, pickFor } from './pick-key.ts'
 import type { Place, Suburb } from './place.ts'
 import { ROUND_SIZE, type Mode } from './ranking.ts'
 import type { When } from './switches.ts'
 import type { Choices } from './widen.ts'
 
-// A round sent to a friend: the picks that were on screen in their order, the suburb point they
-// were near, and whether the cards read for Walk or Drive and Now, Tonight or This weekend
+// A round sent to a friend: the picks ranked from the suburb point they were near, in their order,
+// with an event as its listing rather than one session, that point, and whether the cards read for Walk or Drive and Now, Tonight or This weekend
 // (ADR-022, ADR-023)
 export interface SharedRound {
   ids: string[]
@@ -55,7 +56,7 @@ export function roundToShare(
   site: string,
   suburbs: Suburb[],
   { here, round, mode, when }: OnScreen,
-  roundsFrom: (from: LatLon) => string[][],
+  roundsFrom: (from: LatLon) => (Place | Event)[][],
 ): { title: string; url: string } | undefined {
   const suburb = closestSuburb(suburbs, here)
   if (!suburb) return undefined
@@ -64,7 +65,7 @@ export function roundToShare(
   if (rounds.length === 0) return undefined
   const picks = rounds[round % rounds.length]
     .slice(0, ROUND_SIZE)
-    .map(encodeURIComponent)
+    .map((pick) => encodeURIComponent(keyOf(pick)))
     .join(',')
   return {
     title: `Out and About picks near ${suburb.name}`,
@@ -133,19 +134,18 @@ export function withoutSharedParams(href: string): string {
 }
 
 // The shared picks that are still about, in the order they were sent: a place that's still in
-// places.json, and an event that's still in events.json and hasn't ended. The rest just don't
-// show, and the banner says how many.
+// places.json, and a show that still has a session in events.json that hasn't ended, the one on for
+// the link's when if there is one. The rest just don't show, and the banner says how many.
 export function stillOn(
   ids: string[],
   places: Place[],
   events: Event[],
+  when: When,
   now: Date,
 ): { picks: (Place | Event)[]; finished: number } {
-  const current = events.filter(({ end }) => Date.parse(end) > now.getTime())
-  const byId = new Map<string, Place | Event>(
-    [...places, ...current].map((pick) => [pick.id, pick]),
+  const picks = ids.flatMap(
+    (id) => pickFor(id, places, events, when, now) ?? [],
   )
-  const picks = ids.flatMap((id) => byId.get(id) ?? [])
   return { picks, finished: ids.length - picks.length }
 }
 
