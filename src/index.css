@@ -348,7 +348,9 @@ header > .switches {
   color: var(--kind);
 }
 
+/* An h2, so VoiceOver's rotor can jump from card to card */
 .pick-name {
+  margin: 0;
   padding-top: var(--space-1);
   font: var(--text-pick);
 }
@@ -356,6 +358,12 @@ header > .switches {
 .pick-detail {
   padding-bottom: var(--space-3);
   color: var(--muted);
+}
+
+/* With a photo credit under it, the link ends closer to the detail and the credit starts below
+   that, so the focus ring runs between them and not through the credit */
+.pick:has(.pick-credit) .pick-detail {
+  padding-bottom: var(--space-1);
 }
 
 /* Share and Apple Maps, packed close so "Event · from $125" still fits beside them on a 375 px
@@ -399,7 +407,7 @@ header > .switches {
 .pick-credit {
   grid-column: 1 / -1;
   grid-row: 5;
-  margin: calc(var(--space-1) - var(--space-3)) 0 0;
+  margin: var(--space-1) 0 0;
   padding: 0 var(--space-4) var(--space-3);
   font: var(--text-foot);
   color: var(--muted);
