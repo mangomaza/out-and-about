@@ -14,7 +14,9 @@ import {
   soonestOfEach,
 } from './event-filters.ts'
 import { GROUP_OF, type Place } from './place.ts'
+import type { Conditions } from './ranking.ts'
 import type { SunTimes } from './sun.ts'
+import { isHot, isWet, type Forecast } from './weather.ts'
 
 export type When = 'now' | 'weekend'
 
@@ -41,6 +43,23 @@ export function isSunsetSoon(
 ): boolean {
   const minutesToGo = (sunset.getTime() - now.getTime()) / MINUTE_MS
   return when === 'now' && minutesToGo > 0 && minutesToGo <= SUNSET_SOON
+}
+
+// One rule at a time, and only for Now. Rain comes first, since a wet sunset isn't worth a trip to
+// the beach, then the sunset, which outranks the heat at the end of a hot afternoon.
+// With no forecast for the hour it's the sunset or nothing, the same as before the weather came in
+// (ADR-017, ADR-019).
+export function conditionsFor(
+  when: When,
+  now: Date,
+  sun: SunTimes,
+  forecast?: Forecast,
+): Conditions {
+  if (when !== 'now') return 'usual'
+  if (forecast && isWet(forecast, now)) return 'wet'
+  if (isSunsetSoon(when, now, sun)) return 'sunset'
+  if (forecast && isHot(forecast, now)) return 'hot'
+  return 'usual'
 }
 
 // About when it's too dark to see a bush trail without a torch (ADR-017)
@@ -74,15 +93,18 @@ function isOn(place: Place, when: When, at: number): boolean {
 }
 
 // After dark a walking trail goes for Now the way a shut café does, and parks, beaches and lookouts
-// stay (ADR-017)
+// stay (ADR-017). It goes on a hot afternoon too, since an exposed bush track at 35° is no outing
+// (ADR-019).
 export function placesFor(
   places: Place[],
   { when, freeOnly }: Switches,
   now: Date,
   sun: SunTimes,
+  conditions: Conditions = 'usual',
 ): Place[] {
   const at = lookingFrom(when, now)
-  const trailsOut = when === 'now' && isAfterDark(now, sun)
+  const trailsOut =
+    when === 'now' && (isAfterDark(now, sun) || conditions === 'hot')
   return places.filter(
     (place) =>
       isOn(place, when, at) &&
