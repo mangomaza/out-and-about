@@ -60,7 +60,7 @@ Each token is a whole `font` shorthand, so a rule just says `font: var(--text-pi
 
 Spacing steps by 4: `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24, `--space-6` 32, `--space-7` 48. The page is `--page` (32rem) wide at most with `--gutter` (20 px) sides, plus the notch and home bar insets. Buttons and the Apple Maps link are at least `--tap` (44 px) tall.
 
-Radius is `--radius-s` 8 px for small things like the Apple Maps link's focus ring, `--radius-m` 14 px for cards and buttons, and `--radius-pill` 999 px for the Walk/Drive switch. Cards sit flat on a 1 px `--line` border. The only shadow is `--shadow-float`, `0 6px 20px rgb(0 0 0 / 0.2)`, on Shuffle and the suburb picker, because they float over the list.
+Radius is `--radius-s` 8 px for small things like the Apple Maps link's focus ring, `--radius-m` 14 px for cards and buttons, and `--radius-pill` 999 px for the Walk/Drive switch. Cards sit flat on a 1 px `--line` border. The only shadow is `--shadow-float`, `0 6px 20px rgb(0 0 0 / 0.2)`, on Shuffle, the share button beside it and the suburb picker, because they float over the list.
 
 ## Components
 
@@ -74,7 +74,11 @@ Radius is `--radius-s` 8 px for small things like the Apple Maps link's focus ri
 
 **Save.** A heart at the top right of the card's picture, over the photo or scene. It's a 20 px drawn heart in `--primary` on a round `--paper` backing 34 px across, so it reads on any photo in light and dark, and the whole 44 px square around it takes the tap. It's an outline when it's off and filled with `--primary` when it's on, and the backing shows `--card-pressed` while it's pressed. It sits beside the card's link in the grid, never inside it, so a tap saves without opening Maps.
 
-**Shuffle.** Filled `--primary` with `--paper` text, 48 px tall, fixed to the bottom of the screen with `--shadow-float`.
+**Shuffle.** Filled `--primary` with `--paper` text, 48 px tall, fixed to the bottom of the screen with `--shadow-float`. It shares a bar with the round's share button, `--space-2` apart, and takes whatever width the button leaves, so it's 294 px at 390 px wide.
+
+**Share the round.** A square button to the right of Shuffle in the same bar, 48 by 48, on `--card` with a 1.5 px `--primary` border, `--radius-m` and `--shadow-float`, so it floats like Shuffle but reads as the quieter of the two. Inside is the iOS share glyph drawn in `--primary`, a 22 px open box with an arrow coming up out of it, with a 2 px round-capped stroke. Its label is "Share these picks". It shows `--card-pressed` while it's pressed. It stays on its own at the right of the bar when there's only one round and Shuffle goes, and it hides with Shuffle in the Saved view and on a shared round (ADR-022).
+
+**Shared banner.** On a shared round's link, a `--card` box with a `--line` border and `--radius-m` sits under the where and when line, `--space-3` below it. "Picks shared with you" is its heading in `--text-pick`, with a `--muted` sentence under it when some have gone ("1 of these has finished.", "These picks have all finished.") and a Show picks near me button outlined like Try again. It's a region named by its heading, so VoiceOver's rotor finds it. With nothing left to show it's just the banner and the switches above the footer.
 
 **Status.** "Finding where you are..." sits in the middle in `--muted` under a small spinner, a `--line` ring with a `--primary` arc. With reduced motion turned on, the spinner stays still.
 
