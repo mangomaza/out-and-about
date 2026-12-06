@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { announce } from './announce.ts'
 import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
+import { weekendName } from './event-filters.ts'
 import PickCard from './PickCard.tsx'
 import { describeShown } from './pick-details.ts'
 import type { Place } from './place.ts'
@@ -15,10 +16,10 @@ import {
   type Widening,
 } from './widen.ts'
 
-const WIDEN_LABELS: Record<Widening, string> = {
-  drive: 'Try Drive',
-  weekend: 'Try this weekend',
-  'paid too': 'Show paid ones too',
+const WIDEN_LABELS: Record<Widening, (now: Date) => string> = {
+  drive: () => 'Try Drive',
+  weekend: (now) => `Try ${weekendName(now).toLowerCase()}`,
+  'paid too': () => 'Show paid ones too',
 }
 
 interface PicksProps {
@@ -57,7 +58,7 @@ function Picks({ places, events, here, choices, now, choose }: PicksProps) {
     shown.length === 0
       ? wideningsFor(choices, (wider) => roundsFor(wider).length > 0)
       : []
-  const nothing = describeNothing(choices, widenings.length > 0)
+  const nothing = describeNothing(choices, widenings.length > 0, now)
   const summary =
     shown.length > 0 ? describeShown(shown.map(({ name }) => name)) : nothing
   // Once they load, after each Shuffle and when a switch changes them
@@ -76,7 +77,7 @@ function Picks({ places, events, here, choices, now, choose }: PicksProps) {
                 className="retry"
                 onClick={() => choose(wider)}
               >
-                {WIDEN_LABELS[widening]}
+                {WIDEN_LABELS[widening](now)}
               </button>
             ))}
           </div>

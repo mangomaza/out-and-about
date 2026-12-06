@@ -10,6 +10,7 @@ import {
   isFree as isFreeEvent,
   isOnNowOrLaterToday,
   isOnThisWeekend,
+  isWeekendOver,
   soonestOfEach,
 } from './event-filters.ts'
 import { GROUP_OF, type Place } from './place.ts'
@@ -59,6 +60,11 @@ function isAfterDark(now: Date, { sunrise, sunset }: SunTimes): boolean {
 export const isFree = (place: Place) =>
   GROUP_OF[place.kind] === 'outdoors' || place.free === true
 
+// Where in the week a switch looks from. From Sunday evening the weekend switch means next weekend,
+// so every one of its openings counts, the same as looking from Monday morning.
+const lookingFrom = (when: When, now: Date) =>
+  when === 'weekend' && isWeekendOver(now) ? 0 : perthWeekMinute(now)
+
 // A place with no hours is an outdoor one, which is always there
 function isOn(place: Place, when: When, at: number): boolean {
   if (!place.hours) return true
@@ -75,7 +81,7 @@ export function placesFor(
   now: Date,
   sun: SunTimes,
 ): Place[] {
-  const at = perthWeekMinute(now)
+  const at = lookingFrom(when, now)
   const trailsOut = when === 'now' && isAfterDark(now, sun)
   return places.filter(
     (place) =>
@@ -108,7 +114,7 @@ export function describeOpening(
   now: Date,
 ): string | undefined {
   if (!place.hours) return undefined
-  const at = perthWeekMinute(now)
+  const at = lookingFrom(when, now)
   return when === 'now'
     ? describeClosing(place.hours, at)
     : describeWeekend(place.hours, at, OPEN_FOR_AT_LEAST)

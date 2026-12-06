@@ -101,6 +101,12 @@ describe('placesFor, this weekend', () => {
       placesFor([paidGallery], weekend, perth('2026-12-13T12:00'), sun),
     ).toEqual([])
   })
+
+  it('keeps places open next weekend from Sunday evening', () => {
+    expect(
+      placesFor([paidGallery], weekend, perth('2026-12-13T19:00'), sun),
+    ).toEqual([paidGallery])
+  })
 })
 
 describe('free only', () => {
@@ -126,6 +132,12 @@ describe('describeOpening', () => {
     expect(describeOpening(paidGallery, 'weekend', mondayMorning)).toBe(
       'Sat 10 am to 4 pm',
     )
+  })
+
+  it("says next weekend's hours on a Sunday night", () => {
+    expect(
+      describeOpening(paidGallery, 'weekend', perth('2026-12-13T19:00')),
+    ).toBe('Sat 10 am to 4 pm')
   })
 
   it('says nothing for an outdoor place', () => {

@@ -6,6 +6,7 @@ import {
   isOnNowOrLaterToday,
   isOnThisWeekend,
   thisWeekend,
+  weekendName,
 } from './event-filters.ts'
 
 const kingsPark = { lat: -31.96, lon: 115.83 }
@@ -136,9 +137,50 @@ describe('thisWeekend', () => {
     const { start } = thisWeekend(new Date('2026-12-13T15:00:00+08:00'))
     expect(start.toISOString()).toBe('2026-12-11T16:00:00.000Z')
   })
+
+  it('is the next Saturday and Sunday from 6 pm on a Sunday', () => {
+    const { start, end } = thisWeekend(new Date('2026-12-13T18:00:00+08:00'))
+    expect(start.toISOString()).toBe('2026-12-18T16:00:00.000Z')
+    expect(end.toISOString()).toBe('2026-12-20T16:00:00.000Z')
+  })
+})
+
+describe('weekendName', () => {
+  it('is this weekend through to Sunday afternoon', () => {
+    expect(weekendName(wednesday6pm)).toBe('This weekend')
+    expect(weekendName(new Date('2026-12-12T21:00:00+08:00'))).toBe(
+      'This weekend',
+    )
+    expect(weekendName(new Date('2026-12-13T17:59:00+08:00'))).toBe(
+      'This weekend',
+    )
+  })
+
+  it('is next weekend from 6 pm on a Sunday', () => {
+    expect(weekendName(new Date('2026-12-13T18:00:00+08:00'))).toBe(
+      'Next weekend',
+    )
+    expect(weekendName(new Date('2026-12-13T23:30:00+08:00'))).toBe(
+      'Next weekend',
+    )
+  })
 })
 
 describe('isOnThisWeekend', () => {
+  it("looks at next weekend on a Sunday night, and leaves tonight's to Now", () => {
+    const sundayNight = new Date('2026-12-13T19:00:00+08:00')
+    const nextSaturday = event({
+      start: '2026-12-19T19:30:00+08:00',
+      end: '2026-12-19T21:00:00+08:00',
+    })
+    const tonight = event({
+      start: '2026-12-13T20:00:00+08:00',
+      end: '2026-12-13T22:00:00+08:00',
+    })
+    expect(isOnThisWeekend(nextSaturday, sundayNight)).toBe(true)
+    expect(isOnThisWeekend(tonight, sundayNight)).toBe(false)
+  })
+
   it('counts Saturday and Sunday from a Wednesday', () => {
     expect(
       isOnThisWeekend(allDay('2026-12-12', '2026-12-13'), wednesday6pm),
