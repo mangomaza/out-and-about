@@ -90,17 +90,24 @@ export function weeklyHours(
 export const isNeverOpen = (hours: WeeklyHours) =>
   hours.every((openings) => openings.length === 0)
 
+// Nothing the app lists is really open around the clock in Perth, so 24/7 on a café or a gallery is
+// a tagging slip, and it was putting a Waterford gallery on screen at 9 pm from Fremantle
+export const isAlwaysOpen = (hours: WeeklyHours) =>
+  hours.every((openings) =>
+    openings.some(([open, close]) => open === 0 && close >= DAY),
+  )
+
 // Free only counts a museum or gallery tagged fee=no, and never a café, ice cream shop or bar
 const CAN_BE_FREE: Kind[] = ['museum', 'gallery']
 
 // Turns the opening_hours tag into the week the app checks against, from today, and drops a place
-// whose hours can't be read or that's shut all week (ADR-012)
+// whose hours can't be read, that's shut all week or that says it never shuts (ADR-012)
 function withHours(place: Place, today: Date): Place | undefined {
   if (!NEEDS_HOURS.includes(place.kind)) return place
   const hours = place.openingHours
     ? weeklyHours(place.openingHours, today)
     : undefined
-  if (!hours || isNeverOpen(hours)) return undefined
+  if (!hours || isNeverOpen(hours) || isAlwaysOpen(hours)) return undefined
   const free = CAN_BE_FREE.includes(place.kind) && place.fee === 'no'
   return free ? { ...place, hours, free } : { ...place, hours }
 }

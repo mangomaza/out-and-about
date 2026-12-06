@@ -2,7 +2,12 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { Place, Suburb } from '../src/place.ts'
 import { encodePhotos } from './encode-photos.ts'
-import { isNeverOpen, placesWithHours, weeklyHours } from './opening-hours.ts'
+import {
+  isAlwaysOpen,
+  isNeverOpen,
+  placesWithHours,
+  weeklyHours,
+} from './opening-hours.ts'
 import { type PhotosFile, withPhotos } from './photos.ts'
 import { shippedPlaces, shippedSuburbs } from './places.ts'
 import { SKIPPED_PHOTOS } from './skipped-photos.ts'
@@ -94,8 +99,9 @@ function logHours(places: Place[], today: Date) {
   const weeks = tags.map((tag) => weeklyHours(tag, today))
   const unreadable = weeks.filter((week) => week === undefined).length
   const shut = weeks.filter((week) => week && isNeverOpen(week)).length
+  const allHours = weeks.filter((week) => week && isAlwaysOpen(week)).length
   console.log(
-    `Opening hours: dropped ${unreadable} of ${tags.length} it couldn't read and ${shut} shut all week`,
+    `Opening hours: dropped ${unreadable} of ${tags.length} it couldn't read, ${shut} shut all week and ${allHours} open around the clock`,
   )
 }
 

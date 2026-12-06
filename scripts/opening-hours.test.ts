@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isNeverOpen, weeklyHours } from './opening-hours.ts'
+import type { Place } from '../src/place.ts'
+import { isNeverOpen, placesWithHours, weeklyHours } from './opening-hours.ts'
 
 // Local dates, the same as the build, which runs on Perth time
 const monday = new Date(2026, 11, 7)
@@ -103,5 +104,29 @@ describe('isNeverOpen', () => {
   it('spots hours that are shut all week', () => {
     expect(isNeverOpen(weeklyHours('off', monday) ?? [])).toBe(true)
     expect(isNeverOpen(weeklyHours('Sa 08:00-12:00', monday) ?? [])).toBe(false)
+  })
+})
+
+describe('placesWithHours', () => {
+  const place = (kind: Place['kind'], openingHours: string): Place => ({
+    id: `${kind}/1`,
+    kind,
+    name: '208A QuARTer Gallery',
+    lat: -32.02,
+    lon: 115.88,
+    openingHours,
+  })
+
+  it("leaves out a café or gallery tagged open around the clock, since in Perth it's a tagging slip", () => {
+    expect(placesWithHours([place('gallery', '24/7')], monday)).toEqual([])
+    expect(
+      placesWithHours([place('cafe', 'Mo-Su 00:00-24:00')], monday),
+    ).toEqual([])
+  })
+
+  it('keeps one open late every night', () => {
+    expect(
+      placesWithHours([place('bar', 'Mo-Su 12:00-02:00')], monday),
+    ).toHaveLength(1)
   })
 })

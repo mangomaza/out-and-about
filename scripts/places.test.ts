@@ -997,9 +997,9 @@ describe('shippedPlaces with opening hours', () => {
     const shipped = shippedPlaces(
       placesWithHours(
         [
-          venue('node/6', 'museum', '24/7', { fee: 'no' }),
-          venue('node/7', 'gallery', '24/7', { fee: 'yes' }),
-          venue('node/8', 'cafe', '24/7', { fee: 'no' }),
+          venue('node/6', 'museum', 'Mo-Su 07:00-22:00', { fee: 'no' }),
+          venue('node/7', 'gallery', 'Mo-Su 07:00-22:00', { fee: 'yes' }),
+          venue('node/8', 'cafe', 'Mo-Su 07:00-22:00', { fee: 'no' }),
         ],
         monday,
       ),
@@ -1015,8 +1015,10 @@ describe('shippedPlaces with opening hours', () => {
     const shipped = shippedPlaces(
       placesWithHours(
         [
-          venue('node/9', 'cafe', '24/7', { name: 'Jamaica Blue' }),
-          venue('node/10', 'cafe', '24/7', {
+          venue('node/9', 'cafe', 'Mo-Su 07:00-22:00', {
+            name: 'Jamaica Blue',
+          }),
+          venue('node/10', 'cafe', 'Mo-Su 07:00-22:00', {
             name: 'Jamaica Blue',
             lat: -31.959,
           }),
@@ -1031,8 +1033,11 @@ describe('shippedPlaces with opening hours', () => {
     const shipped = shippedPlaces(
       placesWithHours(
         [
-          venue('node/11', 'cafe', '24/7', { name: 'Dôme' }),
-          venue('way/12', 'cafe', '24/7', { name: 'Dôme', lat: -31.9503 }),
+          venue('node/11', 'cafe', 'Mo-Su 07:00-22:00', { name: 'Dôme' }),
+          venue('way/12', 'cafe', 'Mo-Su 07:00-22:00', {
+            name: 'Dôme',
+            lat: -31.9503,
+          }),
         ],
         monday,
       ),
