@@ -1,5 +1,6 @@
 dist
 public/places.json
 public/events.json
+public/weather.json
 package-lock.json
 data

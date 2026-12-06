@@ -14,7 +14,9 @@ import { useEvents } from './use-events.ts'
 import { useLocation, type LocationState } from './use-location.ts'
 import { useNow } from './use-now.ts'
 import { usePlaces, type PlacesState } from './use-places.ts'
-import { describeWhereAndWhen } from './where-and-when.ts'
+import { useWeather } from './use-weather.ts'
+import { describeWeather, forecastNear, type Forecast } from './weather.ts'
+import { describeWhereAndWhen, speakWhereAndWhen } from './where-and-when.ts'
 import type { Choices } from './widen.ts'
 
 const MODES: { value: Mode; label: string }[] = [
@@ -99,6 +101,8 @@ interface BodyProps {
   location: LocationState
   places: PlacesState
   events: Event[] | undefined
+  weatherLoading: boolean
+  forecast: Forecast | undefined
   choices: Choices
   now: Date
   choose: (choices: Choices) => void
@@ -109,6 +113,8 @@ function Body({
   location,
   places,
   events,
+  weatherLoading,
+  forecast,
   choices,
   now,
   choose,
@@ -139,7 +145,8 @@ function Body({
   if (
     location.status === 'locating' ||
     places.status === 'loading' ||
-    !events
+    !events ||
+    weatherLoading
   ) {
     return <p className="status loading">Finding where you are...</p>
   }
@@ -154,12 +161,19 @@ function Body({
       here={here}
       choices={choices}
       now={now}
+      forecast={forecast}
       choose={choose}
     />
   )
 }
 
-function Credits({ events }: { events: Event[] | undefined }) {
+interface CreditsProps {
+  events: Event[] | undefined
+  hasWeather: boolean
+}
+
+// Open-Meteo's CC BY 4.0 licence wants its credit wherever its forecast shows (ADR-019)
+function Credits({ events, hasWeather }: CreditsProps) {
   const hasEventfinda = events?.some(({ source }) => source === EVENTFINDA)
   const hasVisitPerth = events?.some(({ source }) => source === VISIT_PERTH)
   return (
@@ -182,6 +196,16 @@ function Credits({ events }: { events: Event[] | undefined }) {
           Wikimedia Commons
         </a>
         .
+        {hasWeather && (
+          <>
+            {' '}
+            Weather from{' '}
+            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+              Open-Meteo
+            </a>{' '}
+            (CC BY 4.0).
+          </>
+        )}
       </p>
       <p>
         Events from the{' '}
@@ -235,6 +259,7 @@ function App() {
   const location = useLocation()
   const places = usePlaces()
   const events = useEvents()
+  const weather = useWeather()
   const now = useNow()
 
   // Only kept in React, so every open starts from the phone's location again (ADR-016)
@@ -288,13 +313,24 @@ function App() {
   const here = start.status === 'found' ? start.here : undefined
   const placeList = places.status === 'ready' ? places.places : undefined
   const pickedName = picked?.name
-  const whereAndWhen = useMemo(
-    () =>
-      here &&
-      placeList &&
-      describeWhereAndWhen(placeList, here, choices.when, now, pickedName),
-    [here, placeList, choices.when, now, pickedName],
+  // The nearest of the five forecast points to wherever the picks are measured from (ADR-019)
+  const forecast = useMemo(
+    () => (weather && here ? forecastNear(weather, here) : undefined),
+    [weather, here],
   )
+  const when = choices.when
+  const whereAndWhen = useMemo(() => {
+    // Waits for the weather too, so the line doesn't grow a moment after it shows
+    if (!here || !placeList || weather === undefined) return undefined
+    const note = forecast && describeWeather(forecast, when, now)
+    return {
+      text: describeWhereAndWhen(placeList, here, when, now, pickedName, note),
+      // Only with the weather on it, so without any the button reads the way it always has
+      label:
+        note &&
+        `${speakWhereAndWhen(placeList, here, when, now, pickedName, note)}, Change`,
+    }
+  }, [here, placeList, weather, when, now, pickedName, forecast])
 
   return (
     <main>
@@ -309,9 +345,10 @@ function App() {
               type="button"
               className="where-when"
               aria-haspopup="dialog"
+              aria-label={whereAndWhen.label}
               onClick={(event) => startPicking(event.currentTarget)}
             >
-              {whereAndWhen}
+              {whereAndWhen.text}
               <span className="where-when-change">
                 Change
                 <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -320,7 +357,7 @@ function App() {
               </span>
             </button>
           ) : (
-            <p className="where-when">{whereAndWhen}</p>
+            <p className="where-when">{whereAndWhen.text}</p>
           ))}
         <div className="switches">
           <Pill
@@ -360,13 +397,15 @@ function App() {
           location={start}
           places={places}
           events={events}
+          weatherLoading={weather === undefined}
+          forecast={forecast}
           choices={choices}
           now={now}
           choose={choose}
           pickSuburb={canPick ? startPicking : undefined}
         />
       </div>
-      <Credits events={events} />
+      <Credits events={events} hasWeather={Boolean(weather)} />
       {canPick && (
         <SpotPicker
           open={isPicking}

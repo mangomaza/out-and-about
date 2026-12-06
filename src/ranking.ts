@@ -1,7 +1,17 @@
 import { distanceKm, type LatLon } from './distance.ts'
-import { GROUPS, GROUP_OF, SUNSET_KINDS, type Kind } from './place.ts'
+import {
+  GROUPS,
+  GROUP_OF,
+  SUNSET_KINDS,
+  type Group,
+  type Kind,
+} from './place.ts'
 
 export type Mode = 'walk' | 'drive'
+
+// What the time of day and the weather do to the order, for Now only. One at a time, and
+// conditionsFor in switches.ts picks which (ADR-017, ADR-019).
+export type Conditions = 'usual' | 'sunset' | 'wet' | 'hot'
 
 export const RANGE_KM: Record<Mode, number> = { walk: 2, drive: 15 }
 const ROUND_SIZE = 4
@@ -38,10 +48,42 @@ const isSunsetSpot = ({ place }: Nearby<Rankable>) =>
 const sunsetSpotsFirst: Order = (a, b) =>
   Number(isSunsetSpot(b)) - Number(isSunsetSpot(a)) || closestFirst(a, b)
 
+const isOutdoors = ({ place }: Nearby<Rankable>) =>
+  GROUP_OF[place.kind] === 'outdoors'
+
+// When rain's likely the outdoor places go under everything with a roof. Events stay where they'd
+// be, since there's no knowing if they're inside (ADR-019).
+const outdoorsLast: Order = (a, b) =>
+  Number(isOutdoors(a)) - Number(isOutdoors(b)) || closestFirst(a, b)
+
+// On a 35° day the beach goes first, then the air conditioned museums and galleries (ADR-019)
+const heatRank = ({ place }: Nearby<Rankable>) => {
+  if (place.kind === 'beach') return 0
+  return GROUP_OF[place.kind] === 'culture' ? 1 : 2
+}
+const coolestFirst: Order = (a, b) =>
+  heatRank(a) - heatRank(b) || closestFirst(a, b)
+
+const ORDERS: Record<Conditions, Order> = {
+  usual: closestFirst,
+  sunset: sunsetSpotsFirst,
+  wet: outdoorsLast,
+  hot: coolestFirst,
+}
+
+// In the rain the outdoors line goes after food and drink and culture, so a spare slot goes to a
+// café before a second park. Events stay last.
+const WET_GROUPS: readonly Group[] = [
+  'food and drink',
+  'culture',
+  'outdoors',
+  'events',
+]
+
 // The group's kinds take turns, closest first within each turn, so the outdoors line goes park,
 // beach, lookout, walk and round again rather than ten parks before the first beach. In the hour
-// and a half before sunset the beaches and lookouts go first within each turn (ADR-017), so a park
-// still gets its turn.
+// and a half before sunset the beaches and lookouts go first within each turn (ADR-017), and so do
+// the beaches on a hot day (ADR-019), so a park still gets its turn.
 function groupLine<T extends Rankable>(
   nearby: Nearby<T>[],
   order: Order,
@@ -66,8 +108,9 @@ function groupLine<T extends Rankable>(
 function linesByGroup<T extends Rankable>(
   nearby: Nearby<T>[],
   order: Order,
+  groups: readonly Group[],
 ): Nearby<T>[][] {
-  return GROUPS.map((group) =>
+  return groups.map((group) =>
     groupLine(
       nearby.filter(({ place }) => GROUP_OF[place.kind] === group),
       order,
@@ -78,7 +121,8 @@ function linesByGroup<T extends Rankable>(
 // Goes round the groups taking the front of each line until it has 4, so every group in range gets
 // a slot before any gets a second. A line whose front would be a third of its kind sits the rest
 // of the round out. Everything it picks comes off its line, so a later round can't show it again.
-// The round shows in the same order as the lines, so before sunset the beach is the top card.
+// The round shows in the same order as the lines, so before sunset or on a hot day the beach is the
+// top card.
 function nextRound<T extends Rankable>(
   lines: Nearby<T>[][],
   order: Order,
@@ -103,10 +147,11 @@ export function roundsOf<T extends Rankable>(
   places: T[],
   here: LatLon,
   mode: Mode,
-  sunsetSoon = false,
+  conditions: Conditions = 'usual',
 ): T[][] {
-  const order = sunsetSoon ? sunsetSpotsFirst : closestFirst
-  const lines = linesByGroup(nearbyPlaces(places, here, mode), order)
+  const order = ORDERS[conditions]
+  const groups = conditions === 'wet' ? WET_GROUPS : GROUPS
+  const lines = linesByGroup(nearbyPlaces(places, here, mode), order, groups)
   const rounds: T[][] = []
   while (lines.some((line) => line.length > 0)) {
     rounds.push(nextRound(lines, order).map(({ place }) => place))
@@ -120,8 +165,8 @@ export function pickPlaces<T extends Rankable>(
   here: LatLon,
   mode: Mode,
   round: number,
-  sunsetSoon = false,
+  conditions: Conditions = 'usual',
 ): T[] {
-  const rounds = roundsOf(places, here, mode, sunsetSoon)
+  const rounds = roundsOf(places, here, mode, conditions)
   return rounds.length === 0 ? [] : rounds[round % rounds.length]
 }

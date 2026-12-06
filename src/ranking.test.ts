@@ -187,7 +187,7 @@ describe('pickPlaces across groups', () => {
 })
 
 describe('pickPlaces before sunset', () => {
-  const sunsetSoon = true
+  const sunsetSoon = 'sunset'
   const cafe = place('cafe', 0.1)
   const museum = place('museum', 0.2)
   const park = place('park', 0.3)
@@ -254,6 +254,113 @@ describe('pickPlaces before sunset', () => {
     const beaches = [0.5, 0.6, 0.7].map((km) => place('beach', km))
     expect(pickPlaces([park, ...beaches], here, 'walk', 0, sunsetSoon)).toEqual(
       [beaches[0], beaches[1], park],
+    )
+  })
+})
+
+describe('pickPlaces in the rain', () => {
+  const wet = 'wet'
+  const park = place('park', 0.1)
+  const beach = place('beach', 0.2)
+  const cafe = place('cafe', 0.4)
+  const bar = place('bar', 0.6)
+  const museum = place('museum', 0.8)
+  const market: Event = {
+    id: 'event-0.3',
+    kind: 'event',
+    name: 'Twilight market',
+    start: '2026-12-11T17:00:00+08:00',
+    end: '2026-12-11T21:00:00+08:00',
+    allDay: false,
+    venue: 'Forrest Place',
+    lat: here.lat + 0.3 * 0.009,
+    lon: here.lon,
+    price: 'free',
+    source: 'test',
+    credit: '',
+  }
+
+  it('puts the park under the café and the museum, even though it is closer', () => {
+    expect(pickPlaces([park, cafe, museum], here, 'walk', 0, wet)).toEqual([
+      cafe,
+      museum,
+      park,
+    ])
+  })
+
+  it('leaves an event where its distance puts it, since it might be inside', () => {
+    expect(
+      pickPlaces([park, cafe, museum, market], here, 'walk', 0, wet),
+    ).toEqual([market, cafe, museum, park])
+  })
+
+  it('gives a spare slot to a bar before a second outdoor place', () => {
+    const places = [park, beach, cafe, bar, museum]
+    expect(pickPlaces(places, here, 'walk', 0, wet)).toEqual([
+      cafe,
+      bar,
+      museum,
+      park,
+    ])
+    expect(pickPlaces(places, here, 'walk', 0)).toEqual([
+      park,
+      beach,
+      cafe,
+      museum,
+    ])
+  })
+})
+
+describe('pickPlaces on a hot afternoon', () => {
+  const hot = 'hot'
+  const cafe = place('cafe', 0.1)
+  const park = place('park', 0.2)
+  const gallery = place('gallery', 0.9)
+  const beach = place('beach', 1.4)
+  const market: Event = {
+    id: 'event-0.5',
+    kind: 'event',
+    name: 'Twilight market',
+    start: '2026-12-11T17:00:00+08:00',
+    end: '2026-12-11T21:00:00+08:00',
+    allDay: false,
+    venue: 'Forrest Place',
+    lat: here.lat + 0.5 * 0.009,
+    lon: here.lon,
+    price: 'free',
+    source: 'test',
+    credit: '',
+  }
+  // One slot a group, so outdoors only gets one
+  const places = [cafe, park, gallery, beach, market]
+
+  it('gives the outdoors slot to the beach over a closer park', () => {
+    expect(pickPlaces(places, here, 'walk', 0)).toContain(park)
+    expect(pickPlaces(places, here, 'walk', 0, hot)).toContain(beach)
+    expect(pickPlaces(places, here, 'walk', 0, hot)).not.toContain(park)
+  })
+
+  it('puts the beach on top, then the gallery, then the rest closest first', () => {
+    expect(pickPlaces(places, here, 'walk', 0, hot)).toEqual([
+      beach,
+      gallery,
+      cafe,
+      market,
+    ])
+  })
+})
+
+describe('pickPlaces in mild weather', () => {
+  it('gives the same rounds as before the weather came in', () => {
+    const places = [
+      ...[0.2, 0.5, 0.9].map((km) => place('park', km)),
+      place('beach', 1.1),
+      place('walk', 1.3),
+      ...[0.1, 0.4].map((km) => place('cafe', km)),
+      place('museum', 1.9),
+    ]
+    expect(roundsOf(places, here, 'walk', 'usual')).toEqual(
+      roundsOf(places, here, 'walk'),
     )
   })
 })

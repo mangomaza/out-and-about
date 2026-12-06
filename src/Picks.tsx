@@ -9,7 +9,8 @@ import { describeShown } from './pick-details.ts'
 import type { Place } from './place.ts'
 import { roundsOf } from './ranking.ts'
 import { sunTimes } from './sun.ts'
-import { eventsFor, isSunsetSoon, placesFor } from './switches.ts'
+import { conditionsFor, eventsFor, placesFor } from './switches.ts'
+import type { Forecast } from './weather.ts'
 import {
   describeNothing,
   wideningsFor,
@@ -29,29 +30,45 @@ interface PicksProps {
   here: LatLon
   choices: Choices
   now: Date
+  // The forecast nearest here, when weather.json has one (ADR-019)
+  forecast?: Forecast
   choose: (choices: Choices) => void
 }
 
 // App gives this a key per choice and location, so a new one starts back at round 0
-function Picks({ places, events, here, choices, now, choose }: PicksProps) {
+function Picks({
+  places,
+  events,
+  here,
+  choices,
+  now,
+  forecast,
+  choose,
+}: PicksProps) {
   // Sunrise and sunset where the picks are measured from, on the same clock as the picks, so the
   // sunset and after dark rules move on when the app comes back after a while (ADR-017)
   const sun = useMemo(() => sunTimes(now, here), [now, here])
   // Places and events go round in the same rounds, since an event has a kind and a position too
   const roundsFor = useCallback(
-    (wanted: Choices) =>
-      roundsOf<Place | Event>(
+    (wanted: Choices) => {
+      const conditions = conditionsFor(wanted.when, now, sun, forecast)
+      return roundsOf<Place | Event>(
         [
-          ...placesFor(places, wanted, now, sun),
+          ...placesFor(places, wanted, now, sun, conditions),
           ...eventsFor(events, wanted, now),
         ],
         here,
         wanted.mode,
-        isSunsetSoon(wanted.when, now, sun),
-      ),
-    [places, events, here, now, sun],
+        conditions,
+      )
+    },
+    [places, events, here, now, sun, forecast],
   )
-  const sunset = isSunsetSoon(choices.when, now, sun) ? sun.sunset : undefined
+  // A wet sunset gets no sunset time on its cards, since it gets no boost either
+  const sunset =
+    conditionsFor(choices.when, now, sun, forecast) === 'sunset'
+      ? sun.sunset
+      : undefined
   const rounds = useMemo(() => roundsFor(choices), [roundsFor, choices])
   const [round, setRound] = useState(0)
   const shown = rounds.length > 0 ? rounds[round % rounds.length] : []
