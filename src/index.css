@@ -395,6 +395,60 @@ header > .switches {
   object-position: 50% var(--scene-y);
 }
 
+/* The heart, over the top right of the picture and outside the card's link. Its tap area is a
+   44 px square, and the paper circle behind it is what keeps it readable on any photo or scene.
+   It's positioned so it stays above a pressed card's darkened picture, which gets a layer of its
+   own, and with no z-index so Shuffle still goes over it. */
+.pick-save {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  justify-self: end;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  margin: var(--space-1);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--primary);
+}
+
+.pick-save svg {
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--paper);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.pick-save[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+.pick-save:active svg {
+  background: var(--card-pressed);
+}
+
+/* The usual ring, but around the circle and with paper either side of it, so it shows up on a busy
+   photo as well as it does on the page */
+.pick-save:focus-visible {
+  outline: none;
+}
+
+.pick-save:focus-visible svg {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--paper);
+}
+
 .pick-kind {
   grid-column: 1;
   padding-top: var(--space-3);

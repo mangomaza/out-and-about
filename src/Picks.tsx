@@ -34,6 +34,8 @@ interface PicksProps {
   // The forecast nearest here, when weather.json has one (ADR-019)
   forecast?: Forecast
   choose: (choices: Choices) => void
+  savedIds: ReadonlySet<string>
+  toggleSaved: (pick: Place | Event) => void
 }
 
 // App gives this a key per choice and location, so a new one starts back at round 0
@@ -45,6 +47,8 @@ function Picks({
   now,
   forecast,
   choose,
+  savedIds,
+  toggleSaved,
 }: PicksProps) {
   // Sunrise and sunset where the picks are measured from, on the same clock as the picks, so the
   // sunset and after dark rules move on when the app comes back after a while (ADR-017)
@@ -122,6 +126,8 @@ function Picks({
             when={choices.when}
             now={now}
             sunset={sunset}
+            isSaved={savedIds.has(pick.id)}
+            toggleSaved={() => toggleSaved(pick)}
           />
         ))}
       </ul>

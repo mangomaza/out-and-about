@@ -92,6 +92,30 @@ function ShareButton({ name, url }: { name: string; url: string }) {
   )
 }
 
+interface SaveButtonProps {
+  name: string
+  isSaved: boolean
+  toggle: () => void
+}
+
+// A toggle with the same name either way, so VoiceOver reads "Save Kings Park" and then whether it's
+// on. It sits outside the card's link like Share, so a tap saves it rather than opening the maps.
+function SaveButton({ name, isSaved, toggle }: SaveButtonProps) {
+  return (
+    <button
+      type="button"
+      className="pick-save"
+      aria-pressed={isSaved}
+      aria-label={`Save ${name}`}
+      onClick={toggle}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 20.2c-3-1.9-8.4-5.8-8.4-10.9a4.2 4.2 0 0 1 8.4-1.7 4.2 4.2 0 0 1 8.4 1.7c0 5.1-5.4 9-8.4 10.9z" />
+      </svg>
+    </button>
+  )
+}
+
 interface PickCardProps {
   pick: Place | Event
   km: number
@@ -100,9 +124,20 @@ interface PickCardProps {
   now: Date
   // Only while the sunset's coming up for Now (ADR-017)
   sunset?: Date
+  isSaved: boolean
+  toggleSaved: () => void
 }
 
-function PickCard({ pick, km, mode, when, now, sunset }: PickCardProps) {
+function PickCard({
+  pick,
+  km,
+  mode,
+  when,
+  now,
+  sunset,
+  isSaved,
+  toggleSaved,
+}: PickCardProps) {
   // A photo the phone has never seen can't load offline, so it falls back to the kind's scene
   const [photoFailed, setPhotoFailed] = useState(false)
   const photo = 'photo' in pick && !photoFailed ? pick.photo : undefined
@@ -143,6 +178,7 @@ function PickCard({ pick, km, mode, when, now, sunset }: PickCardProps) {
         <h2 className="pick-name">{pick.name}</h2>
         <span className="pick-detail">{detail}</span>
       </a>
+      <SaveButton name={pick.name} isSaved={isSaved} toggle={toggleSaved} />
       <span className="pick-links">
         {canShare && <ShareButton name={pick.name} url={href} />}
         <a

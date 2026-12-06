@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import type { Event } from './event.ts'
 import { weekendName } from './event-filters.ts'
 import Picks from './Picks.tsx'
-import type { Suburb } from './place.ts'
+import type { Place, Suburb } from './place.ts'
 import type { Mode } from './ranking.ts'
 import { loadFreeOnly, loadMode, saveFreeOnly, saveMode } from './remembered.ts'
 import { announce } from './announce.ts'
@@ -15,6 +15,7 @@ import { useEvents } from './use-events.ts'
 import { useLocation, type LocationState } from './use-location.ts'
 import { useNow } from './use-now.ts'
 import { usePlaces, type PlacesState } from './use-places.ts'
+import { useSaved } from './use-saved.ts'
 import { useWeather } from './use-weather.ts'
 import { describeWeather, forecastNear, type Forecast } from './weather.ts'
 import { describeWhereAndWhen, speakWhereAndWhen } from './where-and-when.ts'
@@ -139,6 +140,8 @@ interface BodyProps {
   now: Date
   choose: (choices: Choices) => void
   pickSuburb?: StartPicking
+  savedIds: ReadonlySet<string>
+  toggleSaved: (pick: Place | Event) => void
 }
 
 function Body({
@@ -151,6 +154,8 @@ function Body({
   now,
   choose,
   pickSuburb,
+  savedIds,
+  toggleSaved,
 }: BodyProps) {
   // A location that's off or can't be found isn't a dead end, since a suburb can stand in for it
   if (location.status === 'denied') {
@@ -195,6 +200,8 @@ function Body({
       now={now}
       forecast={forecast}
       choose={choose}
+      savedIds={savedIds}
+      toggleSaved={toggleSaved}
     />
   )
 }
@@ -294,6 +301,8 @@ function App() {
   const events = useEvents()
   const weather = useWeather()
   const now = useNow()
+  const { saved, toggle: toggleSaved } = useSaved(now)
+  const savedIds = useMemo(() => new Set(saved.map(({ id }) => id)), [saved])
 
   // Only kept in React, so every open starts from the phone's location again (ADR-016)
   const [picked, setPicked] = useState<Suburb>()
@@ -440,6 +449,8 @@ function App() {
           now={now}
           choose={choose}
           pickSuburb={canPick ? startPicking : undefined}
+          savedIds={savedIds}
+          toggleSaved={toggleSaved}
         />
       </div>
       <Credits events={events} hasWeather={Boolean(weather)} />
