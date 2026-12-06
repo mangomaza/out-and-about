@@ -69,6 +69,7 @@ function Picks({
         here,
         wanted.mode,
         conditions,
+        wanted.show !== 'all',
       )
     },
     [places, events, here, now, sun, forecast],
