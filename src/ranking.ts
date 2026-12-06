@@ -14,7 +14,7 @@ export type Mode = 'walk' | 'drive'
 export type Conditions = 'usual' | 'sunset' | 'wet' | 'hot'
 
 export const RANGE_KM: Record<Mode, number> = { walk: 2, drive: 15 }
-const ROUND_SIZE = 4
+export const ROUND_SIZE = 4
 const MAX_OF_A_KIND = 2
 
 // A place or an event, since an event has a kind and a position too (ADR-013)
