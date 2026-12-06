@@ -2,7 +2,7 @@
 
 A web app for your phone that answers "what can we do near here right now?" It works out where you are and picks a few good parks, lookouts, walks and beaches nearby in Perth, plus cafés, ice cream shops, bars, museums and galleries that are open, with a shuffle button if none of them grab you.
 
-It's being built in slices. Slice 1 is the weekday evening version, so it's all free places with no dates or prices. Slice 1 is built, and what's left is trying it on a real outing (see [PLAN.md](PLAN.md)). Slice 2 adds what's on and the places that open and shut, with Now/This weekend and Free only switches, and it's built too. The site is at https://mangomaza.github.io/out-and-about/.
+It also shows what's on, from the City of Perth's event permits and Eventfinda, with Now/This weekend and Free only switches next to Walk/Drive. It's all built, and what's left is a few checks only my iPhone can do (see [PLAN.md](PLAN.md)). The site is at https://mangomaza.github.io/out-and-about/.
 
 ## How it works
 
