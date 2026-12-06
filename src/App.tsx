@@ -8,6 +8,15 @@ import type { Place, Suburb } from './place.ts'
 import type { Mode } from './ranking.ts'
 import { loadFreeOnly, loadMode, saveFreeOnly, saveMode } from './remembered.ts'
 import { announce } from './announce.ts'
+import {
+  afterSwitch,
+  closestSuburb,
+  readLink,
+  sharedChoices,
+  stillOn,
+  withoutSharedParams,
+} from './shared-round.ts'
+import SharedPicks, { SharedBanner } from './SharedPicks.tsx'
 import { SHOW_OPTIONS, type Show } from './show.ts'
 import { measuredFrom } from './spot.ts'
 import SpotPicker from './SpotPicker.tsx'
@@ -58,7 +67,10 @@ function Pill<T extends string>({
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
+          onClick={() => {
+            // Tapping the side that's already on isn't a change, so it doesn't leave a shared round
+            if (option.value !== value) onChange(option.value)
+          }}
         >
           {option.label}
         </button>
@@ -143,6 +155,8 @@ interface BodyProps {
   pickSuburb?: StartPicking
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
+  // A friend's round, once the places and events are in to look its ids up in (ADR-022)
+  shared?: { picks: (Place | Event)[]; finished: number }
 }
 
 function Body({
@@ -157,6 +171,7 @@ function Body({
   pickSuburb,
   savedIds,
   toggleSaved,
+  shared,
 }: BodyProps) {
   // A location that's off or can't be found isn't a dead end, since a suburb can stand in for it
   if (location.status === 'denied') {
@@ -191,6 +206,21 @@ function Body({
 
   const { here } = location
   const { mode, when, freeOnly, show } = choices
+  if (shared) {
+    return (
+      <SharedPicks
+        picks={shared.picks}
+        finished={shared.finished}
+        places={places.places}
+        here={here}
+        choices={choices}
+        now={now}
+        forecast={forecast}
+        savedIds={savedIds}
+        toggleSaved={toggleSaved}
+      />
+    )
+  }
   // The saved list starts over when the app catches up with the time, so an ended event goes
   if (show === 'saved') {
     return (
@@ -313,7 +343,11 @@ function App() {
     freeOnly: loadFreeOnly(() => localStorage),
     show: 'all',
   }))
-  const location = useLocation()
+  // A friend's round or ?at= on its own, read once as the app opens. A shared round's mode and when
+  // only last while it's showing, and never go into choices, so they're never remembered (ADR-022).
+  const [link] = useState(() => readLink(window.location.search))
+  const [shared, setShared] = useState(link.shared)
+  const location = useLocation(link.demo, !shared)
   const places = usePlaces()
   const events = useEvents()
   const weather = useWeather()
@@ -327,10 +361,28 @@ function App() {
   const title = useRef<HTMLHeadingElement>(null)
   const line = useRef<HTMLButtonElement>(null)
   const opener = useRef<HTMLElement>(null)
-  const start = measuredFrom(picked, location)
+  const start = measuredFrom(shared?.at ?? picked, location)
   // Until a weekly pull has saved the suburbs there's nothing to pick, so the line stays plain text
   const suburbs = places.status === 'ready' ? places.suburbs : []
   const canPick = suburbs.length > 0
+  const shown = shared ? sharedChoices(shared) : choices
+
+  // Back to your own picks from the phone's location, with the address back to plain so a reload
+  // doesn't open the round again
+  const leaveShared = () => {
+    if (!shared) return
+    history.replaceState(
+      history.state,
+      '',
+      withoutSharedParams(window.location.href),
+    )
+    setShared(undefined)
+  }
+  // The banner goes with it, so focus goes to the title rather than getting lost
+  const showMine = () => {
+    leaveShared()
+    title.current?.focus()
+  }
 
   // Straight away rather than after the tap, since iOS only brings the keyboard up for a field that
   // gets focus during one
@@ -339,10 +391,12 @@ function App() {
     flushSync(() => setIsPicking(true))
   }
   const pick = (suburb: Suburb) => {
+    leaveShared()
     setPicked(suburb)
     setIsPicking(false)
   }
   const backToLocation = () => {
+    leaveShared()
     setPicked(undefined)
     setIsPicking(false)
     if (location.status === 'denied' || location.status === 'failed') {
@@ -368,16 +422,24 @@ function App() {
     saveMode(() => localStorage, next.mode)
     saveFreeOnly(() => localStorage, next.freeOnly)
   }
+  // On a shared round any switch leaves it, then makes the change to your own choices
+  const change = (next: Partial<Choices>) => {
+    leaveShared()
+    choose(afterSwitch(choices, next))
+  }
 
   const here = start.status === 'found' ? start.here : undefined
   const placeList = places.status === 'ready' ? places.places : undefined
-  const pickedName = picked?.name
+  // A shared round's point is a suburb's, so the line goes by that suburb's name like a picked one
+  const pickedName = shared
+    ? closestSuburb(suburbs, shared.at)?.name
+    : picked?.name
   // The nearest of the five forecast points to wherever the picks are measured from (ADR-019)
   const forecast = useMemo(
     () => (weather && here ? forecastNear(weather, here) : undefined),
     [weather, here],
   )
-  const when = choices.when
+  const when = shown.when
   const whereAndWhen = useMemo(() => {
     // Waits for the weather too, so the line doesn't grow a moment after it shows
     if (!here || !placeList || weather === undefined) return undefined
@@ -390,6 +452,14 @@ function App() {
         `${speakWhereAndWhen(placeList, here, when, now, pickedName, note)}, Change`,
     }
   }, [here, placeList, weather, when, now, pickedName, forecast])
+  // Waits for the places and events, so an id that's gone can't be taken for one still loading
+  const sharedPicks = useMemo(
+    () =>
+      shared && placeList && events
+        ? stillOn(shared.ids, placeList, events, now)
+        : undefined,
+    [shared, placeList, events, now],
+  )
 
   return (
     <main>
@@ -418,34 +488,39 @@ function App() {
           ) : (
             <p className="where-when">{whereAndWhen.text}</p>
           ))}
+        {whereAndWhen && sharedPicks && (
+          <SharedBanner
+            showing={sharedPicks.picks.length}
+            finished={sharedPicks.finished}
+            leave={showMine}
+          />
+        )}
         <div className="switches">
           <Pill
             label="How far to go"
             options={MODES}
-            value={choices.mode}
-            onChange={(mode) => choose({ ...choices, mode })}
+            value={shown.mode}
+            onChange={(mode) => change({ mode })}
           />
           <ShowSelect
-            value={choices.show}
-            onChange={(show) => choose({ ...choices, show })}
+            value={shown.show}
+            onChange={(show) => change({ show })}
           />
           {/* Together, so they wrap as a pair under Walk/Drive and the select on a phone */}
           <div className="switches">
             <Pill
               label="When"
               options={whensAt(now)}
-              value={choices.when}
-              onChange={(when) => choose({ ...choices, when })}
+              value={shown.when}
+              onChange={(when) => change({ when })}
             />
             <button
               type="button"
               className="chip"
-              aria-pressed={choices.freeOnly}
-              onClick={() =>
-                choose({ ...choices, freeOnly: !choices.freeOnly })
-              }
+              aria-pressed={shown.freeOnly}
+              onClick={() => change({ freeOnly: !shown.freeOnly })}
             >
-              {choices.freeOnly && (
+              {shown.freeOnly && (
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M3 8.5l3.2 3L13 4.5" />
                 </svg>
@@ -462,12 +537,13 @@ function App() {
           events={events}
           weatherLoading={weather === undefined}
           forecast={forecast}
-          choices={choices}
+          choices={shown}
           now={now}
           choose={choose}
           pickSuburb={canPick ? startPicking : undefined}
           savedIds={savedIds}
           toggleSaved={toggleSaved}
+          shared={sharedPicks}
         />
       </div>
       <Credits events={events} hasWeather={Boolean(weather)} />

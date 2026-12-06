@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { Event } from './event.ts'
 import type { Place, Suburb } from './place.ts'
+import { loadMode, saveMode } from './remembered.ts'
 import {
+  afterSwitch,
   closestSuburb,
+  describeShared,
   readLink,
   readSharedRound,
   roundToShare,
+  sharedChoices,
+  stillOn,
   withoutSharedParams,
 } from './shared-round.ts'
 import type { Choices } from './widen.ts'
@@ -53,6 +58,8 @@ const comedy: Event = {
   source: 'eventfinda',
   credit: 'Powered by Eventfinda',
 }
+
+const sixPm = new Date('2026-12-07T18:00:00+08:00')
 
 const linkFor = (ids: string[], mode = 'walk', when = 'now') =>
   roundToShare(SITE, suburbs, {
@@ -234,5 +241,106 @@ describe('withoutSharedParams', () => {
 
   it('goes back to the plain address', () => {
     expect(withoutSharedParams(linkFor([bathers.id])?.url ?? '')).toBe(SITE)
+  })
+})
+
+describe('stillOn', () => {
+  it('keeps the picks in the order they were sent', () => {
+    expect(
+      stillOn(
+        [gino.id, comedy.id, bathers.id],
+        [bathers, gino],
+        [comedy],
+        sixPm,
+      ),
+    ).toEqual({ picks: [gino, comedy, bathers], finished: 0 })
+  })
+
+  it("counts a place that's gone from places.json as finished", () => {
+    expect(stillOn([bathers.id, 'way/9'], [bathers], [], sixPm)).toEqual({
+      picks: [bathers],
+      finished: 1,
+    })
+  })
+
+  it("counts an event that's ended or gone as finished", () => {
+    const later = new Date('2026-12-07T21:00:00+08:00')
+    expect(
+      stillOn([comedy.id, bathers.id], [bathers], [comedy], later),
+    ).toEqual({ picks: [bathers], finished: 1 })
+    expect(stillOn([comedy.id, gino.id], [bathers], [], sixPm)).toEqual({
+      picks: [],
+      finished: 2,
+    })
+  })
+
+  it("keeps an event that's on right now", () => {
+    const halfway = new Date('2026-12-07T20:00:00+08:00')
+    expect(stillOn([comedy.id], [], [comedy], halfway).picks).toEqual([comedy])
+  })
+})
+
+describe('describeShared', () => {
+  it('says how many were shared', () => {
+    expect(describeShared(3, 0)).toEqual({
+      spoken: '3 picks shared with you.',
+    })
+    expect(describeShared(1, 0)).toEqual({ spoken: '1 pick shared with you.' })
+  })
+
+  it('notes how many have finished', () => {
+    expect(describeShared(3, 1)).toEqual({
+      note: '1 of these has finished.',
+      spoken: '3 picks shared with you. 1 of these has finished.',
+    })
+    expect(describeShared(2, 2).note).toBe('2 of these have finished.')
+  })
+
+  it("says when they've all finished", () => {
+    expect(describeShared(0, 4)).toEqual({
+      note: 'These picks have all finished.',
+      spoken: 'These picks have all finished.',
+    })
+  })
+})
+
+describe("a shared round's switches", () => {
+  const own: Choices = {
+    mode: 'walk',
+    when: 'now',
+    freeOnly: true,
+    show: 'food and drink',
+  }
+  const driveRound = readSharedRound(
+    '?picks=way%2F1&at=-32.05341,115.75862&mode=drive&when=weekend',
+  )
+
+  it("show the round's mode and when, with every kind and paid ones too", () => {
+    expect(driveRound && sharedChoices(driveRound)).toEqual({
+      mode: 'drive',
+      when: 'weekend',
+      freeOnly: false,
+      show: 'all',
+    })
+  })
+
+  it("put a change on your own choices rather than the round's", () => {
+    expect(afterSwitch(own, { when: 'weekend' })).toEqual({
+      ...own,
+      when: 'weekend',
+    })
+    expect(afterSwitch(own, { mode: 'drive' }).mode).toBe('drive')
+  })
+
+  it("never remember a shared round's mode", () => {
+    const stored = new Map([['out-and-about:mode', 'walk']])
+    const storage = () => ({
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    })
+    const opened = { ...own, mode: loadMode(storage) }
+    // Changing Now/This weekend on a Drive round is what App remembers afterwards
+    saveMode(storage, afterSwitch(opened, { when: 'now' }).mode)
+    expect(loadMode(storage)).toBe('walk')
   })
 })

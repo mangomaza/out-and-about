@@ -1,8 +1,10 @@
 import { distanceKm, type LatLon } from './distance.ts'
+import type { Event } from './event.ts'
 import { positionFromQuery } from './location.ts'
-import type { Suburb } from './place.ts'
+import type { Place, Suburb } from './place.ts'
 import { ROUND_SIZE, type Mode } from './ranking.ts'
 import type { When } from './switches.ts'
+import type { Choices } from './widen.ts'
 
 // A round sent to a friend: the picks that were on screen in their order, the suburb point they
 // were near, and whether the cards read for Walk or Drive and Now or This weekend (ADR-022)
@@ -117,3 +119,52 @@ export function withoutSharedParams(href: string): string {
   for (const name of SHARED_PARAMS) url.searchParams.delete(name)
   return url.href
 }
+
+// The shared picks that are still about, in the order they were sent: a place that's still in
+// places.json, and an event that's still in events.json and hasn't ended. The rest just don't
+// show, and the banner says how many.
+export function stillOn(
+  ids: string[],
+  places: Place[],
+  events: Event[],
+  now: Date,
+): { picks: (Place | Event)[]; finished: number } {
+  const current = events.filter(({ end }) => Date.parse(end) > now.getTime())
+  const byId = new Map<string, Place | Event>(
+    [...places, ...current].map((pick) => [pick.id, pick]),
+  )
+  const picks = ids.flatMap((id) => byId.get(id) ?? [])
+  return { picks, finished: ids.length - picks.length }
+}
+
+// The banner's note under its heading, and what VoiceOver hears when the shared picks show
+export function describeShared(
+  showing: number,
+  finished: number,
+): { note?: string; spoken: string } {
+  if (showing === 0) {
+    const note = 'These picks have all finished.'
+    return { note, spoken: note }
+  }
+  const shared = `${showing} ${showing === 1 ? 'pick' : 'picks'} shared with you.`
+  if (finished === 0) return { spoken: shared }
+  const note = `${finished} of these ${finished === 1 ? 'has' : 'have'} finished.`
+  return { note, spoken: `${shared} ${note}` }
+}
+
+// What the switches show on a shared round. Its mode and when set how the cards read, and it's
+// every kind, free or not, since it's exactly the picks that were sent.
+export const sharedChoices = ({ mode, when }: SharedRound): Choices => ({
+  mode,
+  when,
+  freeOnly: false,
+  show: 'all',
+})
+
+// A switch changed. On a shared round that leaves it, and the change lands on your own choices
+// rather than the round's, so the link's mode never gets remembered and a friend tapping Drive
+// gets their own picks.
+export const afterSwitch = (
+  own: Choices,
+  change: Partial<Choices>,
+): Choices => ({ ...own, ...change })

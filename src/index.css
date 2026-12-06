@@ -647,6 +647,29 @@ header > .switches {
   gap: var(--space-2);
 }
 
+/* A friend's round, under the line under the title, with the way back to your own picks */
+.shared {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--card);
+}
+
+.shared h2 {
+  margin: 0;
+  font: var(--text-pick);
+}
+
+.shared p {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+}
+
+.shared .retry {
+  margin-top: var(--space-3);
+}
+
 /* Pick a spot. It sits at the top of the screen, where the phone's keyboard can't cover the field. */
 .picker {
   box-sizing: border-box;
