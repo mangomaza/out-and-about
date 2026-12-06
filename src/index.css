@@ -315,24 +315,39 @@ header > .switches {
   color: var(--muted);
 }
 
-/* Its 44 px tap area centres on the label, which is 13 px at 1.2 under 12 px of padding, and the
-   negative bottom margin stops it making the label's row any taller */
-.pick-apple {
+/* Share and Apple Maps, packed close so "Event · from $125" still fits beside them on a 375 px
+   phone. Their 44 px tap areas centre on the label, which is 13 px at 1.2 under
+   12 px of padding, and the negative bottom margin stops them making the label's row any taller */
+.pick-links {
   grid-column: 2;
   grid-row: 2;
   align-self: start;
   display: flex;
+  gap: var(--space-1);
+  margin: calc(var(--space-3) + 13px * 1.2 / 2 - var(--tap) / 2) var(--space-3)
+    calc(-1 * var(--tap)) 0;
+}
+
+.pick-share,
+.pick-apple {
+  display: flex;
   align-items: center;
   min-height: var(--tap);
-  margin: calc(var(--space-3) + 13px * 1.2 / 2 - var(--tap) / 2) var(--space-2)
-    calc(-1 * var(--tap)) 0;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
   border-radius: var(--radius-s);
   font: var(--text-small);
   color: var(--muted);
+  text-decoration: underline;
   text-underline-offset: 3px;
 }
 
+/* A button that reads like the link beside it */
+.pick-share {
+  border: 0;
+  background: none;
+}
+
+.pick-share:active,
 .pick-apple:active {
   color: var(--ink);
 }
