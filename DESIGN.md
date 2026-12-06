@@ -6,23 +6,24 @@ Out and About looks like a field guide: warm paper, forest green, place names se
 
 Every pair of text and background passes 4.5:1 in both modes, pressed cards included. The lowest is lookout orange on a pressed card in light mode, at 4.91:1, and on plain paper it's 5.27:1.
 
-| Token               | Light     | Dark      | Role                                                      |
-| ------------------- | --------- | --------- | --------------------------------------------------------- |
-| `--paper`           | `#f6f4ee` | `#131915` | Page background, text on primary, and the theme colour    |
-| `--card`            | `#fffdf8` | `#1b231e` | Pick cards and the problem card                           |
-| `--card-pressed`    | `#f0ece2` | `#26302a` | A card or outlined button while it's pressed              |
-| `--ink`             | `#1f2a24` | `#e7ebe4` | Text                                                      |
-| `--muted`           | `#5b665f` | `#a6b0a9` | Details, the Apple Maps link, status messages, the footer |
-| `--line`            | `#e2ddd0` | `#2c3730` | Card borders and the spinner's track                      |
-| `--primary`         | `#2f6b4f` | `#86c9a5` | Shuffle, the Walk/Drive switch, links and focus rings     |
-| `--primary-pressed` | `#25573f` | `#6fb38e` | Shuffle and the chosen side of a switch while pressed     |
-| `--kind-park`       | `#3b6a2c` | `#a3cf88` | Park label                                                |
-| `--kind-walk`       | `#875812` | `#dfb15c` | Walking trail label                                       |
-| `--kind-lookout`    | `#ad4420` | `#f0946c` | Lookout label                                             |
-| `--kind-beach`      | `#1d5d84` | `#80bfe4` | Beach label                                               |
-| `--kind-food`       | `#8a4b2a` | `#e3a27f` | Café, ice cream and bar labels                            |
-| `--kind-culture`    | `#6b4a8a` | `#c3a6e3` | Museum and gallery labels                                 |
-| `--kind-event`      | `#2f6b4f` | `#86c9a5` | Event labels (the same as `--primary`)                    |
+| Token               | Light       | Dark        | Role                                                      |
+| ------------------- | ----------- | ----------- | --------------------------------------------------------- |
+| `--paper`           | `#f6f4ee`   | `#131915`   | Page background, text on primary, and the theme colour    |
+| `--card`            | `#fffdf8`   | `#1b231e`   | Pick cards, the problem card and the suburb picker        |
+| `--card-pressed`    | `#f0ece2`   | `#26302a`   | A card or outlined button while it's pressed              |
+| `--ink`             | `#1f2a24`   | `#e7ebe4`   | Text                                                      |
+| `--muted`           | `#5b665f`   | `#a6b0a9`   | Details, the Apple Maps link, status messages, the footer |
+| `--line`            | `#e2ddd0`   | `#2c3730`   | Card borders and the spinner's track                      |
+| `--primary`         | `#2f6b4f`   | `#86c9a5`   | Shuffle, the Walk/Drive switch, links and focus rings     |
+| `--primary-pressed` | `#25573f`   | `#6fb38e`   | Shuffle and the chosen side of a switch while pressed     |
+| `--scrim`           | `#1f2a2466` | `#00000099` | The dimmed page behind the suburb picker                  |
+| `--kind-park`       | `#3b6a2c`   | `#a3cf88`   | Park label                                                |
+| `--kind-walk`       | `#875812`   | `#dfb15c`   | Walking trail label                                       |
+| `--kind-lookout`    | `#ad4420`   | `#f0946c`   | Lookout label                                             |
+| `--kind-beach`      | `#1d5d84`   | `#80bfe4`   | Beach label                                               |
+| `--kind-food`       | `#8a4b2a`   | `#e3a27f`   | Café, ice cream and bar labels                            |
+| `--kind-culture`    | `#6b4a8a`   | `#c3a6e3`   | Museum and gallery labels                                 |
+| `--kind-event`      | `#2f6b4f`   | `#86c9a5`   | Event labels (the same as `--primary`)                    |
 
 A card gets `data-kind` with its kind, and the CSS turns that into `--kind`, which the label uses. There's no separate success, warning or error colour. The only problems the app shows are a missing location or a failed download, and those read better as a plain sentence with a Try again button than as a red box.
 
@@ -59,11 +60,11 @@ Each token is a whole `font` shorthand, so a rule just says `font: var(--text-pi
 
 Spacing steps by 4: `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24, `--space-6` 32, `--space-7` 48. The page is `--page` (32rem) wide at most with `--gutter` (20 px) sides, plus the notch and home bar insets. Buttons and the Apple Maps link are at least `--tap` (44 px) tall.
 
-Radius is `--radius-s` 8 px for small things like the Apple Maps link's focus ring, `--radius-m` 14 px for cards and buttons, and `--radius-pill` 999 px for the Walk/Drive switch. Cards sit flat on a 1 px `--line` border. The only shadow is `--shadow-float`, `0 6px 20px rgb(0 0 0 / 0.2)`, on Shuffle, because it floats over the list.
+Radius is `--radius-s` 8 px for small things like the Apple Maps link's focus ring, `--radius-m` 14 px for cards and buttons, and `--radius-pill` 999 px for the Walk/Drive switch. Cards sit flat on a 1 px `--line` border. The only shadow is `--shadow-float`, `0 6px 20px rgb(0 0 0 / 0.2)`, on Shuffle and the suburb picker, because they float over the list.
 
 ## Components
 
-**Where and when.** Under the title in `--text-small` and `--muted`, like "Northbridge · Fri 6:30 pm", or "Northbridge · This weekend".
+**Where and when.** Under the title in `--text-small` and `--muted`, like "Northbridge · Fri 6:30 pm", or "Northbridge · This weekend". Once there are suburbs to pick from it's a button that opens Pick a spot, and a picked suburb shows its own name there.
 
 **Switches.** Walk/Drive is a pill with a 1.5 px `--primary` border and a 2 px gap inside it. The chosen side fills with `--primary` as a smaller pill and its text turns `--paper`. Each side is 44 px tall with `--space-3` either side of its text. Now/This weekend is the same, and Free only is a chip as tall as the pills, outlined when off and filled with a small drawn check when on. Now/This weekend and Free only are a pair, so on a phone they wrap together onto the row under Walk/Drive, and on one narrower than 375 px Free only goes on a third.
 
@@ -75,7 +76,9 @@ Radius is `--radius-s` 8 px for small things like the Apple Maps link's focus ri
 
 **Nothing to show.** One sentence in the middle in `--muted`, like "Nothing free within 2 km right now.", and a button for each switch that would find something ("Try Drive", "Try this weekend", "Show paid ones too"), outlined like Try again and wrapping in a centred row. When no switch would help it says the app only covers Perth for now instead.
 
-**Problem.** A `--card` box with the sentence and a Try again button, outlined in `--primary` and transparent inside.
+**Problem.** A `--card` box with the sentence and a Try again button, outlined in `--primary` and transparent inside. When location's off or can't be found, a Pick a suburb button sits beside Try again, outlined the same, and the two wrap onto two rows if they don't fit.
+
+**Pick a spot.** The where and when line as a button: the line as before, then "Change" and a small drawn chevron in `--primary`. Its tap area is `--tap` tall, with negative margins so the text and everything under it stay where they were, and it shows `--card-pressed` while it's pressed. Without suburbs in `places.json` it's plain text with no Change. It opens a native modal `<dialog>` near the top of the screen, so the phone's keyboard never covers the field. The dialog is a `--card` box with a `--line` border, `--radius-m` corners and `--shadow-float`, over a `--scrim` backdrop. The field's label, "Search a suburb", is its title in `--text-pick`, with a Close text button in `--primary` on the same row. The field is `--text-body`, since iOS zooms into any field under 16 px, on `--paper` with a 1.5 px `--line` border and a `--muted` placeholder. Under it is a list of 44 px rows split by `--line` rules, "Use my location" first in `--primary` and `--text-ui` with a small drawn arrow, then up to 8 suburbs in `--ink`. When nothing matches, one `--muted` sentence says so. Escape, Close or a tap on the dimmed page shuts it, and focus goes back to the line.
 
 **Footer.** The credits, centred in `--text-foot` and `--muted`: OpenStreetMap contributors, the City of Perth's events under CC BY 4.0 and Wikimedia Commons for the photos, plus "Powered by Eventfinda" on a line of its own whenever `events.json` has one of its events.
 
