@@ -49,7 +49,7 @@ export function minutesLeftOpen(hours: WeeklyHours, at: number): number {
 }
 
 // "10 pm", "7:30 am", "midnight"
-function clockTime(minutes: number): string {
+export function clockTime(minutes: number): string {
   const inDay = minutes % DAY
   if (inDay === 0) return 'midnight'
   const hour = Math.floor(inDay / 60)
