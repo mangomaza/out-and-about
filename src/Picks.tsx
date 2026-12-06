@@ -1,7 +1,9 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { announce } from './announce.ts'
 import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import PickCard from './PickCard.tsx'
+import { describeShown } from './pick-details.ts'
 import type { Place } from './place.ts'
 import { roundsOf } from './ranking.ts'
 import { sunTimes } from './sun.ts'
@@ -50,15 +52,21 @@ function Picks({ places, events, here, choices, now, choose }: PicksProps) {
   const sunset = isSunsetSoon(choices.when, now, sun) ? sun.sunset : undefined
   const rounds = useMemo(() => roundsFor(choices), [roundsFor, choices])
   const [round, setRound] = useState(0)
+  const shown = rounds.length > 0 ? rounds[round % rounds.length] : []
+  const widenings =
+    shown.length === 0
+      ? wideningsFor(choices, (wider) => roundsFor(wider).length > 0)
+      : []
+  const nothing = describeNothing(choices, widenings.length > 0)
+  const summary =
+    shown.length > 0 ? describeShown(shown.map(({ name }) => name)) : nothing
+  // Once they load, after each Shuffle and when a switch changes them
+  useEffect(() => announce(summary), [summary])
 
-  if (rounds.length === 0) {
-    const widenings = wideningsFor(
-      choices,
-      (wider) => roundsFor(wider).length > 0,
-    )
+  if (shown.length === 0) {
     return (
       <div className="nothing">
-        <p>{describeNothing(choices, widenings.length > 0)}</p>
+        <p>{nothing}</p>
         {widenings.length > 0 && (
           <div className="widen">
             {widenings.map(({ widening, choices: wider }) => (
@@ -81,7 +89,7 @@ function Picks({ places, events, here, choices, now, choose }: PicksProps) {
     <>
       {/* Safari drops the list role once list-style is none */}
       <ul className="picks" role="list">
-        {rounds[round % rounds.length].map((pick) => (
+        {shown.map((pick) => (
           <PickCard
             key={pick.id}
             pick={pick}

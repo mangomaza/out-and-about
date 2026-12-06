@@ -109,3 +109,12 @@ export function photoCredit({
     ? ['Photo: ', { text: author, href: source }, ', ', licenceLink]
     : ['Photo: ', licenceLink]
 }
+
+// What VoiceOver reads when the picks change, kept short so it isn't every word on every card
+export function describeShown(names: string[]): string {
+  const list =
+    names.length > 1
+      ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+      : names[0]
+  return `Showing ${list}.`
+}

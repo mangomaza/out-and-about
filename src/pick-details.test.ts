@@ -4,6 +4,7 @@ import type { Photo, Place } from './place.ts'
 import {
   appleMapsUrl,
   describePick,
+  describeShown,
   describeSunset,
   googleMapsUrl,
   kindLabel,
@@ -208,5 +209,17 @@ describe('shareData', () => {
       text: 'Kings Park',
       url: 'https://www.google.com/maps/search/?api=1&query=Kings%20Park%2C%20West%20Perth%2C%20Western%20Australia',
     })
+  })
+})
+
+describe('describeShown', () => {
+  it('reads out the names on the screen in a short line', () => {
+    expect(
+      describeShown(['Cottesloe Beach', 'Civic Gardens', 'Freshwaters']),
+    ).toBe('Showing Cottesloe Beach, Civic Gardens and Freshwaters.')
+  })
+
+  it('reads out a single pick on its own', () => {
+    expect(describeShown(['Kings Park'])).toBe('Showing Kings Park.')
   })
 })
