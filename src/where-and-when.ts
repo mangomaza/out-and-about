@@ -21,16 +21,20 @@ function nearestSuburb(places: Place[], here: LatLon): string | undefined {
 // "Sat 6:40 pm", or "6:40 pm · 24° clear" once there's weather, since Now is always today and the
 // weekday was what pushed the line past the width beside Change on a 375 px phone. For the weekend
 // the days' weather stands in for "This weekend" for the same reason, and the weekend switch says
-// which weekend it is anyway (ADR-019).
+// which weekend it is anyway (ADR-019). Tonight is "Tonight · 24° clear", with the weather for when
+// the evening starts (ADR-023).
 function timeAndWeather(when: When, now: Date, weather?: WeatherNote): string {
   if (when === 'weekend') return weather?.text ?? weekendName(now)
+  if (when === 'tonight')
+    return weather ? `Tonight · ${weather.text}` : 'Tonight'
   if (weather) return `${clockLabel(now)} · ${weather.text}`
   return `${WEEKDAYS[perthTime(now).weekday]} ${clockLabel(now)}`
 }
 
-// "Northbridge · Sat 6:40 pm" under the title, or "Northbridge · This weekend" (Next weekend on a
-// Sunday night), in Perth time, with the weather on the end when there's a forecast for it. A
-// picked suburb goes by its own name, since the closest place to its point can carry the one next door.
+// "Northbridge · Sat 6:40 pm" under the title, "Northbridge · Tonight", or "Northbridge · This
+// weekend" (Next weekend on a Sunday night), in Perth time, with the weather on the end when there's
+// a forecast for it. A picked suburb goes by its own name, since the closest place to its point can
+// carry the one next door.
 export function describeWhereAndWhen(
   places: Place[],
   here: LatLon,

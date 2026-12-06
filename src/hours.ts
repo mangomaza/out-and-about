@@ -92,6 +92,69 @@ export function describeShut(hours: WeeklyHours, at: number): string {
   return `shut now, opens ${dayName}${clockTime(opens)}`
 }
 
+// The first minute between the start of the evening and midnight that the place is open for at
+// least the given minutes from, and how long it's open from there. That's the evening's start if
+// it's open then, or else the first opening after it. The time open can run on past midnight, so a
+// bar that opens at 11:30 pm still counts for tonight, and so does one that's open till 2 am at 11:15.
+function eveningOpening(hours: WeeklyHours, evening: number, minutes: number) {
+  const midnight = (Math.floor(evening / DAY) + 1) * DAY
+  const laterStarts = openingsInWeek(hours)
+    .map(([open]) => open)
+    .filter((open) => open > evening && open < midnight)
+    .sort((a, b) => a - b)
+  for (const from of [evening, ...laterStarts]) {
+    const left = minutesLeftOpen(hours, from)
+    if (left >= minutes) return { from, left }
+  }
+  return undefined
+}
+
+export function isOpenTonight(
+  hours: WeeklyHours,
+  evening: number,
+  minutes: number,
+): boolean {
+  return eveningOpening(hours, evening, minutes) !== undefined
+}
+
+// When the opening that minute falls in started, going back over any that join straight on to it
+function openedAt(hours: WeeklyHours, at: number): number {
+  const openings = openingsInWeek(hours)
+  let start = at
+  for (let step = 0; step < openings.length; step++) {
+    const before = openings.find(
+      ([open, close]) => open < start && start <= close,
+    )
+    if (!before) break
+    start = before[0]
+  }
+  return start
+}
+
+// "till 9 pm" when it's open now and stays open into the evening, and "from 4 pm, till 2 am" when
+// it opens later, so planning from the afternoon doesn't make a shut bar look open. A place that
+// doesn't shut for a day is "open all night", or "open from 4 pm". Now and the evening's start are
+// both minutes of the week.
+export function describeTonight(
+  hours: WeeklyHours,
+  now: number,
+  evening: number,
+  minutes: number,
+): string | undefined {
+  const opening = eveningOpening(hours, evening, minutes)
+  if (!opening) return undefined
+  const { from, left } = opening
+  const allNight = left >= DAY
+  const leftNow = minutesLeftOpen(hours, now)
+  if (leftNow > 0 && now + leftNow > from) {
+    return allNight ? 'open all night' : `till ${clockTime(from + left)}`
+  }
+  const opens = clockTime(openedAt(hours, from))
+  return allNight
+    ? `open from ${opens}`
+    : `from ${opens}, till ${clockTime(from + left)}`
+}
+
 // This week's Saturday and Sunday openings that still have at least the given minutes to go. Mon
 // to Fri that's the coming weekend, and on a Sunday afternoon it's only what's left of it.
 function weekendOpenings(hours: WeeklyHours, at: number, minutes: number) {

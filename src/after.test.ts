@@ -9,6 +9,7 @@ const fridayEvening = perth('2026-12-11T18:30')
 const mondayMorning = perth('2026-12-07T10:00')
 
 const now = { when: 'now', freeOnly: false } as const
+const tonight = { when: 'tonight', freeOnly: false } as const
 const weekend = { when: 'weekend', freeOnly: false } as const
 
 const everyDay = (open: number, close: number): WeeklyHours =>
@@ -200,6 +201,61 @@ describe('afterFor, this weekend', () => {
       afterFor(beach, [saturdayOnly], [], weekend, perth('2026-12-13T19:00'))
         ?.opening,
     ).toBe('Sat till 11 pm')
+  })
+})
+
+describe('afterFor, tonight', () => {
+  const fridayAfternoon = perth('2026-12-11T14:00')
+  // Noon to 7:30 pm, so half an hour from 7
+  const shutsAtHalfSeven = everyDay(720, 1170)
+  // 7 am to 8 pm, so the hour from 7 and no more
+  const shutsAtEight = everyDay(420, 1200)
+
+  it('goes by the hour from 7 pm when planning from the afternoon', () => {
+    expect(afterFor(beach, [pub], [], tonight, fridayAfternoon)?.opening).toBe(
+      'till 10 pm',
+    )
+  })
+
+  it('needs the whole hour from 7 pm', () => {
+    const early = metresAway(100, 'cafe', 'Early', shutsAtHalfSeven)
+    const justEnough = metresAway(150, 'cafe', 'Just enough', shutsAtEight)
+    expect(
+      afterFor(beach, [early, justEnough], [], tonight, fridayAfternoon),
+    ).toEqual({
+      place: justEnough,
+      km: expect.closeTo(0.15, 3),
+      opening: 'till 8 pm',
+    })
+  })
+
+  it('skips somewhere that only opens later in the evening', () => {
+    const late = metresAway(100, 'bar', 'Late', everyDay(1260, 1560))
+    expect(
+      afterFor(beach, [late], [], tonight, fridayAfternoon),
+    ).toBeUndefined()
+  })
+
+  it('goes from the start of the evening once that is after 7 pm', () => {
+    expect(
+      afterFor(beach, [gelare], [], tonight, perth('2026-12-11T21:30')),
+    ).toBeUndefined()
+    expect(
+      afterFor(beach, [gelare], [], tonight, perth('2026-12-11T20:30'))
+        ?.opening,
+    ).toBe('till 10 pm')
+  })
+
+  it('gives nothing with Free only on', () => {
+    expect(
+      afterFor(
+        beach,
+        [gelare],
+        [],
+        { when: 'tonight', freeOnly: true },
+        fridayAfternoon,
+      ),
+    ).toBeUndefined()
   })
 })
 

@@ -22,9 +22,9 @@ interface SavedPicksProps {
 }
 
 // Every saved pick in one list, with no rounds and no Shuffle. The cards say whether each one's
-// open for Now or This weekend, and when an event's on. App gives this a key, so it starts fresh
-// each time it opens, and until then a card stays put when its heart's turned off, so a slip of the
-// thumb can be undone (ADR-021).
+// open for Now, Tonight or This weekend, and when an event's on. App gives this a key, so it starts
+// fresh each time it opens, and until then a card stays put when its heart's turned off, so a slip
+// of the thumb can be undone (ADR-021).
 function SavedPicks({
   places,
   events,

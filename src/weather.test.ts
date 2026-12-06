@@ -264,6 +264,36 @@ describe('describeWeather for Now', () => {
   })
 })
 
+describe('describeWeather for Tonight', () => {
+  it('gives the weather for 6 pm when planning from the afternoon', () => {
+    const coolingDown = forecast((index) =>
+      index === hourOf('fri', 18) ? { temperature: 21 } : { temperature: 30 },
+    )
+    expect(
+      describeWeather(coolingDown, 'tonight', perth('2026-12-11T14:00')),
+    ).toEqual({ text: '21° clear', spoken: '21 degrees, clear' })
+  })
+
+  it('names the rain coming in the first hours of the evening', () => {
+    const showersAtSeven = forecast((index) =>
+      index === hourOf('fri', 19) ? { rainChance: 60, code: 80 } : {},
+    )
+    expect(
+      describeWeather(showersAtSeven, 'tonight', perth('2026-12-11T14:00'))
+        ?.text,
+    ).toBe('24° showers')
+  })
+
+  it('gives the hour it is once the evening has started', () => {
+    const warmAtNine = forecast((index) =>
+      index === hourOf('fri', 21) ? { temperature: 27 } : {},
+    )
+    expect(
+      describeWeather(warmAtNine, 'tonight', perth('2026-12-11T21:20'))?.text,
+    ).toBe('27° clear')
+  })
+})
+
 describe('describeWeather for This weekend', () => {
   const fridayEvening = perth('2026-12-11T18:30')
   const highs = (saturday: number, sunday: number) => (index: number) => {
