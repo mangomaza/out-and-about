@@ -52,7 +52,8 @@ These can only be done on the phone, and they're what's left before I'd call it 
 8. Turn on VoiceOver and press Shuffle. It should only say "Showing" and the four names, and then swiping right should go through the cards.
 9. Tap the line under the title. The keyboard should come up straight away with the field above it, Go should pick the top match, and VoiceOver should call it a dialog and read the field's label. Then turn location off and check Pick a suburb on the message gets picks up, and that the next open starts from location again.
 10. Tap Share on a card. The share sheet should come up with the place's name, and sending it to myself in Messages should give a link that opens the place in maps.
-11. Open it near the coast in the hour before sunset. A beach or lookout should be the top card with the sunset time on it, and it should match the real sunset within a couple of minutes.
+11. On a Sunday night, the weekend switch should say Next weekend and show next Saturday's things.
+12. Open it near the coast in the hour before sunset. A beach or lookout should be the top card with the sunset time on it, and it should match the real sunset within a couple of minutes.
 
 ## Later
 
