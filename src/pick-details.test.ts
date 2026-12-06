@@ -4,6 +4,7 @@ import type { Photo, Place } from './place.ts'
 import {
   appleMapsUrl,
   describePick,
+  describeSunset,
   googleMapsUrl,
   kindLabel,
   photoCredit,
@@ -47,6 +48,26 @@ describe('describePick near the edges', () => {
 
   it('says here when you are standing in it', () => {
     expect(describePick(0.02, 'walk')).toBe('here')
+  })
+})
+
+describe('describeSunset', () => {
+  const sunset = new Date('2026-12-06T19:12:00+08:00')
+
+  it("puts the sunset time on a lookout's card", () => {
+    expect(describePick(0.5, 'walk', describeSunset('lookout', sunset))).toBe(
+      '0.5 km · ~8 min walk · sunset 7:12 pm',
+    )
+  })
+
+  it("leaves a park's card as it is", () => {
+    expect(describePick(0.5, 'walk', describeSunset('park', sunset))).toBe(
+      '0.5 km · ~8 min walk',
+    )
+  })
+
+  it('says nothing on a beach when the sunset is not coming up', () => {
+    expect(describeSunset('beach', undefined)).toBeUndefined()
   })
 })
 

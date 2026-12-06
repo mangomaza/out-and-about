@@ -1,5 +1,6 @@
 import type { Event } from './event.ts'
-import type { Kind, Photo, Place } from './place.ts'
+import { clockLabel } from './perth-time.ts'
+import { SUNSET_KINDS, type Kind, type Photo, type Place } from './place.ts'
 import type { Mode } from './ranking.ts'
 
 const KIND_LABELS: Record<Kind, string> = {
@@ -34,13 +35,24 @@ export function describeDistance(km: number): string {
 
 const HERE_KM = 0.05
 
-// "0.4 km · ~5 min walk · open till 10 pm", without the kind, which the screen shows on its own
-export function describePick(km: number, mode: Mode, opening?: string): string {
+// "0.4 km · ~5 min walk · open till 10 pm" or "0.5 km · ~8 min walk · sunset 7:12 pm", without the
+// kind, which the screen shows on its own
+export function describePick(km: number, mode: Mode, note?: string): string {
   const distance =
     km < HERE_KM
       ? 'here'
       : `${describeDistance(km)} · ~${minutesAway(km, mode)} min ${mode}`
-  return opening ? `${distance} · ${opening}` : distance
+  return note ? `${distance} · ${note}` : distance
+}
+
+// "sunset 7:12 pm" on a beach or a lookout, when the sunset's coming up (ADR-017)
+export function describeSunset(
+  kind: Kind,
+  sunset: Date | undefined,
+): string | undefined {
+  return sunset && SUNSET_KINDS.includes(kind)
+    ? `sunset ${clockLabel(sunset)}`
+    : undefined
 }
 
 // "Cottesloe Beach, Cottesloe, Western Australia", spelt out since "WA" alone can find Washington

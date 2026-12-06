@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { WeeklyHours } from './hours.ts'
 import type { Kind, Place } from './place.ts'
 import type { Event } from './event.ts'
-import { describeOpening, eventsFor, isFree, placesFor } from './switches.ts'
+import type { SunTimes } from './sun.ts'
+import {
+  describeOpening,
+  eventsFor,
+  isFree,
+  isSunsetSoon,
+  placesFor,
+} from './switches.ts'
 
 // Monday 7 Dec 2026, given as Perth time
 const perth = (dateAndTime: string) => new Date(`${dateAndTime}:00+08:00`)
@@ -113,6 +120,35 @@ describe('describeOpening', () => {
 
   it('says nothing for an outdoor place', () => {
     expect(describeOpening(park, 'now', mondayMorning)).toBeUndefined()
+  })
+})
+
+// Sunday 6 Dec 2026 at Cottesloe
+const sun: SunTimes = {
+  sunrise: perth('2026-12-06T05:04'),
+  sunset: perth('2026-12-06T19:12'),
+}
+
+describe('isSunsetSoon', () => {
+  it('is on from an hour and a half before sunset for Now', () => {
+    expect(isSunsetSoon('now', perth('2026-12-06T17:42'), sun)).toBe(true)
+    expect(isSunsetSoon('now', perth('2026-12-06T18:15'), sun)).toBe(true)
+  })
+
+  it('is not on yet a minute earlier', () => {
+    expect(isSunsetSoon('now', perth('2026-12-06T17:41'), sun)).toBe(false)
+  })
+
+  it('is over once the sun is down', () => {
+    expect(isSunsetSoon('now', perth('2026-12-06T19:12'), sun)).toBe(false)
+  })
+
+  it('is never on at midday', () => {
+    expect(isSunsetSoon('now', perth('2026-12-06T12:00'), sun)).toBe(false)
+  })
+
+  it('is never on for This weekend, which is not about a time of day', () => {
+    expect(isSunsetSoon('weekend', perth('2026-12-06T18:15'), sun)).toBe(false)
   })
 })
 

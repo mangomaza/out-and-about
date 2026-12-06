@@ -186,6 +186,78 @@ describe('pickPlaces across groups', () => {
   })
 })
 
+describe('pickPlaces before sunset', () => {
+  const sunsetSoon = true
+  const cafe = place('cafe', 0.1)
+  const museum = place('museum', 0.2)
+  const park = place('park', 0.3)
+  const walk = place('walk', 0.4)
+  const lookout = place('lookout', 1.2)
+  const beach = place('beach', 1.5)
+  const market: Event = {
+    id: 'event-0.6',
+    kind: 'event',
+    name: 'Twilight market',
+    start: '2026-12-06T17:00:00+08:00',
+    end: '2026-12-06T21:00:00+08:00',
+    allDay: false,
+    venue: 'Forrest Place',
+    lat: here.lat + 0.6 * 0.009,
+    lon: here.lon,
+    price: 'free',
+    source: 'test',
+    credit: '',
+  }
+
+  // A café, a museum and an event take three of the four slots, so outdoors only gets one
+  it('puts the beach first an hour before sunset', () => {
+    const places = [cafe, museum, park, beach, market]
+    expect(pickPlaces(places, here, 'walk', 0, sunsetSoon)).toEqual([
+      cafe,
+      museum,
+      market,
+      beach,
+    ])
+  })
+
+  it('gives the slot to the closer park the rest of the day', () => {
+    const places = [cafe, museum, park, beach, market]
+    expect(pickPlaces(places, here, 'walk', 0)).toEqual([
+      cafe,
+      museum,
+      park,
+      market,
+    ])
+  })
+
+  it('takes the closer of a lookout and a beach first', () => {
+    const places = [cafe, museum, park, beach, lookout, market]
+    expect(pickPlaces(places, here, 'walk', 0, sunsetSoon)).toContain(lookout)
+    expect(pickPlaces(places, here, 'walk', 1, sunsetSoon)).toContain(beach)
+  })
+
+  it('leaves the park and the walk for the next round', () => {
+    const places = [cafe, museum, park, walk, lookout, beach]
+    expect(pickPlaces(places, here, 'walk', 0, sunsetSoon)).toEqual([
+      cafe,
+      museum,
+      lookout,
+      beach,
+    ])
+    expect(pickPlaces(places, here, 'walk', 1, sunsetSoon)).toEqual([
+      park,
+      walk,
+    ])
+  })
+
+  it('still lets the kinds take turns, so three beaches never push the park out', () => {
+    const beaches = [0.5, 0.6, 0.7].map((km) => place('beach', km))
+    expect(pickPlaces([park, ...beaches], here, 'walk', 0, sunsetSoon)).toEqual(
+      [park, beaches[0], beaches[1]],
+    )
+  })
+})
+
 describe('roundsOf', () => {
   const park1 = place('park', 1)
   const park2 = place('park', 2.5)

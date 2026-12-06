@@ -13,6 +13,7 @@ import {
   soonestOfEach,
 } from './event-filters.ts'
 import { GROUP_OF, type Place } from './place.ts'
+import type { SunTimes } from './sun.ts'
 
 export type When = 'now' | 'weekend'
 
@@ -24,6 +25,22 @@ export interface Switches {
 // Long enough to get there and order something, so a café that shuts in ten minutes stays off the
 // screen. A weekend opening needs the same time left once it's the weekend.
 export const OPEN_FOR_AT_LEAST = 30
+
+const MINUTE_MS = 60_000
+
+// Long enough to get to a beach or a lookout and see the sun go down (ADR-017)
+const SUNSET_SOON = 90
+
+// From an hour and a half before sunset until it's down, for Now. This weekend isn't about a time
+// of day, so it never is.
+export function isSunsetSoon(
+  when: When,
+  now: Date,
+  { sunset }: SunTimes,
+): boolean {
+  const minutesToGo = (sunset.getTime() - now.getTime()) / MINUTE_MS
+  return when === 'now' && minutesToGo > 0 && minutesToGo <= SUNSET_SOON
+}
 
 // Outdoor places are free. A museum or gallery is when it's tagged fee=no, and the trim never
 // marks a café, ice cream shop or bar as free.
