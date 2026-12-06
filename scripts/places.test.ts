@@ -492,6 +492,28 @@ describe('toPlaces', () => {
     expect(lookout.suburb).toBe('West Perth')
   })
 
+  it('counts Perth itself as a suburb, since the CBD is mapped as a city', () => {
+    const [cafe] = toPlaces([
+      suburbNode(53, 'Northbridge', -31.947),
+      {
+        ...suburbNode(54, 'Perth', -31.956),
+        tags: { place: 'city', name: 'Perth' },
+      },
+      {
+        type: 'node',
+        id: 55,
+        lat: -31.954,
+        lon: 115.8,
+        tags: {
+          amenity: 'cafe',
+          name: 'Dôme',
+          opening_hours: 'Mo-Su 07:00-17:00',
+        },
+      },
+    ])
+    expect(cafe.suburb).toBe('Perth')
+  })
+
   const squareBounds = {
     minlat: -31.91,
     minlon: 115.8,
