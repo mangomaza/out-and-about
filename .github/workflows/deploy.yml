@@ -62,8 +62,9 @@ jobs:
 
   deploy:
     needs: pull-places
-    # Runs after a successful pull, or straight away when the pull was skipped
-    if: ${{ !failure() && !cancelled() }}
+    # Runs after the pull whether it worked or not. A failed pull never pushes, so the deploy ships the
+    # last good places, and the code and the events still go out. The run still shows as failed.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
