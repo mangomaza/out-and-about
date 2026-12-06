@@ -1,5 +1,5 @@
 import { distanceKm, type LatLon } from './distance.ts'
-import { thisWeekend } from './event-filters.ts'
+import { thisWeekend, tonight } from './event-filters.ts'
 import { addDays, perthTime, WEEKDAYS } from './perth-time.ts'
 import type { When } from './switches.ts'
 
@@ -207,13 +207,14 @@ function describeWeekend(
   }
 }
 
-// What goes on the line under the title, or nothing when the forecast doesn't cover it
+// What goes on the line under the title, or nothing when the forecast doesn't cover it. Tonight
+// gets the hour the evening starts, the one its picks are ranked for (ADR-023).
 export function describeWeather(
   forecast: Forecast,
   when: When,
   now: Date,
 ): WeatherNote | undefined {
-  return when === 'now'
-    ? describeNow(forecast, now)
-    : describeWeekend(forecast, now)
+  if (when === 'now') return describeNow(forecast, now)
+  if (when === 'tonight') return describeNow(forecast, tonight(now).start)
+  return describeWeekend(forecast, now)
 }

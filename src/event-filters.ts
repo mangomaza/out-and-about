@@ -80,6 +80,23 @@ export function isOnThisWeekend(event: Event, now: Date): boolean {
   return overlaps(event, from, weekend.end) && !tooLateToJoin(event, now)
 }
 
+const HOUR_MS = 60 * 60 * 1000
+const EVENING_FROM_HOUR = 18
+
+// This evening in Perth, from 6 pm until midnight, or from now once it's past 6 (ADR-023)
+export function tonight(now: Date): { start: Date; end: Date } {
+  const midnight = startOfPerthDay(now)
+  const evening = new Date(midnight.getTime() + EVENING_FROM_HOUR * HOUR_MS)
+  return { start: now > evening ? now : evening, end: addDays(midnight, 1) }
+}
+
+// On at some point this evening, whether it starts in it or runs through it. A show that's
+// already going still drops out by the real now, the same as for Now.
+export function isOnTonight(event: Event, now: Date): boolean {
+  const { start, end } = tonight(now)
+  return overlaps(event, start, end) && !tooLateToJoin(event, now)
+}
+
 export function isInRange(event: Event, here: LatLon, mode: Mode): boolean {
   return distanceKm(here, event) <= RANGE_KM[mode]
 }

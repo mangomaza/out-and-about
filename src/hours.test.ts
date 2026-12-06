@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   describeClosing,
   describeShut,
+  describeTonight,
   describeWeekend,
   isOpenThisWeekend,
+  isOpenTonight,
   minutesLeftOpen,
   perthWeekMinute,
   type WeeklyHours,
@@ -221,6 +223,98 @@ describe('the weekend', () => {
     })
     expect(describeWeekend(lunchAndDinner, at('Thu', '12:00'), 30)).toBe(
       'Sat 11:30 am to 2:30 pm and 5:30 pm to 9 pm',
+    )
+  })
+})
+
+describe('tonight', () => {
+  // Planning Wednesday evening at 2 pm, when the evening starts at 6. A place needs an hour from some
+  // point in it.
+  const afternoon = at('Wed', '14:00')
+  const evening = at('Wed', '18:00')
+  const onWednesday = (...openings: [number, number][]) =>
+    week({ Wed: openings })
+
+  it('says when it shuts for somewhere open now and on into the evening', () => {
+    const tillNine = onWednesday([420, 1260])
+    expect(isOpenTonight(tillNine, evening, 60)).toBe(true)
+    expect(describeTonight(tillNine, afternoon, evening, 60)).toBe('till 9 pm')
+  })
+
+  it('says when it opens and shuts for somewhere that opens at 6 pm', () => {
+    const bar = onWednesday([1080, 1560])
+    expect(describeTonight(bar, afternoon, evening, 60)).toBe(
+      'from 6 pm, till 2 am',
+    )
+  })
+
+  it("says when a bar that's shut now opens, even when it's open by 6", () => {
+    const bar = onWednesday([960, 1560])
+    expect(describeTonight(bar, afternoon, evening, 60)).toBe(
+      'from 4 pm, till 2 am',
+    )
+  })
+
+  it('says when it opens for somewhere that opens later in the evening', () => {
+    const lateBar = onWednesday([1200, 1440])
+    expect(describeTonight(lateBar, afternoon, evening, 60)).toBe(
+      'from 8 pm, till midnight',
+    )
+  })
+
+  it('leaves out a café that shuts at 4 pm', () => {
+    const shutsAtFour = onWednesday([420, 960])
+    expect(isOpenTonight(shutsAtFour, evening, 60)).toBe(false)
+    expect(describeTonight(shutsAtFour, afternoon, evening, 60)).toBeUndefined()
+  })
+
+  it('needs a whole hour, so 6 to 6:45 pm is not enough', () => {
+    expect(isOpenTonight(onWednesday([420, 1125]), evening, 60)).toBe(false)
+    expect(
+      describeTonight(onWednesday([420, 1140]), afternoon, evening, 60),
+    ).toBe('till 7 pm')
+  })
+
+  it('skips a short opening for a later one, and says when that opens', () => {
+    const splitShift = onWednesday([420, 1110], [1200, 1380])
+    expect(describeTonight(splitShift, afternoon, evening, 60)).toBe(
+      'from 8 pm, till 11 pm',
+    )
+  })
+
+  it('says when it opens again for somewhere open now that shuts before the evening', () => {
+    const lunchAndDinner = onWednesday([690, 900], [1020, 1320])
+    expect(describeTonight(lunchAndDinner, afternoon, evening, 60)).toBe(
+      'from 5 pm, till 10 pm',
+    )
+  })
+
+  it('counts a bar open past midnight near the end of the evening', () => {
+    const bar = onWednesday([1080, 1560])
+    const late = at('Wed', '23:30')
+    expect(describeTonight(bar, late, late, 60)).toBe('till 2 am')
+  })
+
+  it('leaves out somewhere that shuts at midnight once the evening is nearly over', () => {
+    expect(
+      isOpenTonight(onWednesday([1080, 1440]), at('Wed', '23:30'), 60),
+    ).toBe(false)
+  })
+
+  it("doesn't count tomorrow's opening", () => {
+    expect(isOpenTonight(week({ Thu: [[420, 1260]] }), evening, 60)).toBe(false)
+  })
+
+  it('carries a Sunday night on into Monday morning', () => {
+    const sundayLate = week({ Sun: [[1080, 1440]], Mon: [[0, 120]] })
+    expect(
+      describeTonight(sundayLate, at('Sun', '14:00'), at('Sun', '18:00'), 60),
+    ).toBe('from 6 pm, till 2 am')
+  })
+
+  it('says open all night for somewhere that never shuts', () => {
+    expect(describeTonight(allHours, afternoon, evening, 60)).toBe(
+      'open all night',
     )
   })
 })
