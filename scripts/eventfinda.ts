@@ -40,15 +40,32 @@ const RADIUS_KM = Math.ceil(
 
 // Only what the events need, so each page stays small
 const FIELDS = [
-  'event:(id,url,url_slug,name,datetime_start,datetime_end,timezone,location_summary,is_free,is_cancelled,point,location,sessions,ticket_types)',
+  'event:(id,url,url_slug,name,datetime_start,datetime_end,timezone,location_summary,is_free,is_cancelled,point,location,category,sessions,ticket_types)',
   'location:(name,point)',
+  'category:(id,name,parent_id)',
   'session:(datetime_start,datetime_end,timezone,is_cancelled,is_for_tickets_only)',
   'ticket_type:(price,is_addon)',
 ].join(',')
 
+// Their top category "Workshops, Conferences & Classes" (id 3). Everything in it, from Business &
+// Professional and Education to Dance Classes and Mind & Body, is something you sign up for rather
+// than go out to. An event's category is one of its children, one level down.
+const CLASSES = 3
+
+// For a class or a business event listed under the wrong category. Word by word, so "Classic" and
+// "Masterclass" don't count.
+const NOT_AN_OUTING =
+  /\b(?:class(?:es)?|playgroups?|roundtables?|networking|workshops?|seminars?|conferences?|webinars?|support groups?|info(?:rmation)? sessions?)\b/i
+
 // The free account gives "a restricted set of event information", so every field might be missing
 // and a flag might come as true, 1 or "1"
 type Flag = boolean | number | string | null | undefined
+
+interface ApiCategory {
+  id?: number | string | null
+  name?: string | null
+  parent_id?: number | string | null
+}
 
 interface ApiPoint {
   lat?: number | string | null
@@ -83,6 +100,7 @@ export interface ApiEvent {
   is_cancelled?: Flag
   point?: ApiPoint | null
   location?: { name?: string | null; point?: ApiPoint | null } | null
+  category?: ApiCategory | null
   sessions?: { sessions?: ApiSession[] | null } | null
   ticket_types?: { ticket_types?: ApiTicketType[] | null } | null
 }
@@ -172,6 +190,14 @@ function runsOf(event: ApiEvent): Run[] {
   )
 }
 
+// Out if Eventfinda files it under classes, or the name gives it away
+export function isAnOuting({ name, category }: ApiEvent): boolean {
+  const inClasses = [category?.id, category?.parent_id].some(
+    (id) => toNumber(id) === CLASSES,
+  )
+  return !inClasses && !NOT_AN_OUTING.test(name ?? '')
+}
+
 const round = (value: number) => Math.round(value * 1e5) / 1e5
 
 function positionOf(event: ApiEvent): { lat: number; lon: number } | undefined {
@@ -202,14 +228,15 @@ function venueOf(event: ApiEvent): string {
   )
 }
 
-// One event per session. Anything with no link back, nowhere in the box to pin or no time it can
-// be trusted on gets left out.
+// One event per session. Anything with no link back, nowhere in the box to pin, no time it can be
+// trusted on or that isn't an outing gets left out.
 export function toEvents(listed: ApiEvent[]): Event[] {
   return listed.flatMap((event) => {
     const name = event.name?.trim()
     const url = listingUrl(event)
     const position = positionOf(event)
     if (!name || !url || !position || isTrue(event.is_cancelled)) return []
+    if (!isAnOuting(event)) return []
     const price = priceOf(event)
     return runsOf(event).map(({ start, end }) => ({
       id: `eventfinda:${event.id}:${toPerthIso(start).slice(0, 16)}`,
@@ -260,17 +287,39 @@ function pageUrl(now: Date, page: number): string {
   return `${EVENTS_URL}?${query}`
 }
 
-// What the free account actually sends, so the first real run says what's worth building on
-function describeListing(listed: ApiEvent[]): string {
+// What the free account actually sends, and the total Eventfinda says matched, so a run shows
+// whether it got everything
+export function describeListing(listed: ApiEvent[], total: number): string {
   const count = (test: (event: ApiEvent) => boolean) =>
     listed.filter(test).length
+  const of = Number.isFinite(total) ? ` of ${total}` : ''
   return [
-    `Eventfinda listed ${listed.length} events`,
+    `Eventfinda listed ${listed.length}${of} events`,
     `${count((event) => Boolean(event.point ?? event.location?.point))} with a point`,
     `${count((event) => (event.sessions?.sessions?.length ?? 0) > 0)} with sessions`,
     `${count((event) => (event.ticket_types?.ticket_types?.length ?? 0) > 0)} with ticket types`,
     `${count((event) => isTrue(event.is_free))} marked free`,
   ].join(', ')
+}
+
+// "Comedy 6, Jazz 4, Dance Classes 3, none 1", most first, then the names the outing filter took
+// out, so the logs show whether it's taking too much
+export function describeCategories(listed: ApiEvent[]): string[] {
+  const counts = new Map<string, number>()
+  for (const { category } of listed) {
+    const name = category?.name?.trim() || 'none'
+    counts.set(name, (counts.get(name) ?? 0) + 1)
+  }
+  const categories = [...counts]
+    .sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b))
+    .map(([name, count]) => `${name} ${count}`)
+  const leftOut = listed
+    .filter((event) => !isAnOuting(event))
+    .map(({ name }) => name)
+  return [
+    `Eventfinda categories: ${categories.join(', ') || 'none'}`,
+    `Not outings, left out: ${leftOut.join(', ') || 'none'}`,
+  ]
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -286,6 +335,7 @@ export function eventfinda(
       const now = new Date()
       const deadline = AbortSignal.timeout(TOTAL_TIMEOUT_MS)
       const listed: ApiEvent[] = []
+      let total = Number.NaN
       for (let page = 0; page < MOST_PAGES; page++) {
         if (page > 0) await pause(pauseMs)
         const response = await fetcher(pageUrl(now, page), {
@@ -306,10 +356,11 @@ export function eventfinda(
         const events = body.events ?? []
         if (!Array.isArray(events)) throw new Error('sent no events list')
         listed.push(...events)
-        const total = toNumber(body['@attributes']?.count)
+        total = toNumber(body['@attributes']?.count)
         if (events.length < ROWS || listed.length >= total) break
       }
-      log(describeListing(listed))
+      log(describeListing(listed, total))
+      describeCategories(listed).forEach((line) => log(line))
       return toEvents(listed)
     },
   }

@@ -5,7 +5,9 @@ import {
   type ApiSession,
   type ApiTicketType,
   credentialsFrom,
+  describeCategories,
   eventfinda,
+  isAnOuting,
   priceOf,
   toEvents,
 } from './eventfinda.ts'
@@ -169,6 +171,83 @@ describe('toEvents', () => {
   })
 })
 
+describe('isAnOuting', () => {
+  // Names from the first real run and Eventfinda's Perth listings in December 2026
+  it('leaves out classes, playgroups and business events by name', () => {
+    for (const name of [
+      'Music and Play (Playgroup for Ages 0 to 5)',
+      'Bassendean Ability Dance Class',
+      'Personal and Spiritual Development Classes',
+      "Sushi n' Wine Roundtable @ FranchisingWA Boardroom",
+      'Ceramic Painting & Japanese Matcha Workshop',
+    ]) {
+      expect(isAnOuting({ name }), name).toBe(false)
+    }
+  })
+
+  it('keeps shows, gigs, markets, tours and exhibitions', () => {
+    for (const name of [
+      'Hudsons Circus – Midland 2026',
+      'Oceans: The World Beneath the Waves',
+      'Spinifex Artists',
+      "Perth's Ghosts & Dark History Tour",
+      'Leederville Comedy Club: One Hour Comedy Show',
+      'Jazz Wednesdays',
+      'RPYC Crawley Christmas Markets',
+      'Air Supply 50th Anniversary Celebration',
+    ]) {
+      expect(isAnOuting({ name }), name).toBe(true)
+    }
+  })
+
+  it('leaves out anything Eventfinda files under Workshops, Conferences & Classes', () => {
+    const mindAndBody = { id: 268, name: 'Mind & Body', parent_id: 3 }
+    expect(
+      isAnOuting({
+        name: 'Unshakeable Happiness: How to Live With Confidence, Compassion and Joy',
+        category: mindAndBody,
+      }),
+    ).toBe(false)
+    expect(
+      isAnOuting({ name: 'Anything', category: { id: '3', parent_id: '246' } }),
+    ).toBe(false)
+    const kids = { id: 5, name: 'Children, Kids, Holidays', parent_id: 190 }
+    expect(
+      isAnOuting({
+        name: 'Family Fun at the Circus Substation',
+        category: kids,
+      }),
+    ).toBe(true)
+  })
+
+  it('keeps them out of the events', () => {
+    expect(
+      toEvents([listed({ name: 'Cannington Ability Dance Class' })]),
+    ).toEqual([])
+  })
+})
+
+describe('describeCategories', () => {
+  it('counts the categories, most first, and names what the filter took out', () => {
+    const comedy = { id: 48, name: 'Comedy', parent_id: 1 }
+    const danceClasses = { id: 275, name: 'Dance Classes', parent_id: 3 }
+    expect(
+      describeCategories([
+        listed({ name: 'Monday Night Comedy', category: comedy }),
+        listed({ name: 'The Speakeasy Comedy Club', category: comedy }),
+        listed({
+          name: 'Melville Ability Dance Class',
+          category: danceClasses,
+        }),
+        listed({ name: 'Jazz Wednesdays', category: null }),
+      ]),
+    ).toEqual([
+      'Eventfinda categories: Comedy 2, Dance Classes 1, none 1',
+      'Not outings, left out: Melville Ability Dance Class',
+    ])
+  })
+})
+
 describe('priceOf', () => {
   it('is free when the lister marks it free', () => {
     expect(priceOf(listed({ is_free: 1 }))).toEqual({ price: 'free' })
@@ -277,6 +356,17 @@ describe('eventfinda.fetchEvents', () => {
       `Basic ${btoa('outandabout:hunter2')}`,
     )
     expect(headers.get('User-Agent')).toContain('out-and-about')
+    expect(url.searchParams.get('fields')).toContain('category')
+  })
+
+  it('logs how many it got of the total Eventfinda says matched', async () => {
+    const lines: string[] = []
+    const { fetcher } = fakeApi([page(27, [listed()])])
+    await eventfinda(credentials, {
+      pauseMs: 0,
+      log: (line: string) => lines.push(line),
+    }).fetchEvents(fetcher)
+    expect(lines[0]).toMatch(/^Eventfinda listed 1 of 27 events, /)
   })
 
   it('fails on a 401 without putting the password in the message', async () => {
