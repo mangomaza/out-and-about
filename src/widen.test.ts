@@ -49,6 +49,14 @@ describe('wideningsFor', () => {
     ).toEqual([])
   })
 
+  it('offers the same ways out from Tonight, This weekend included', () => {
+    expect(offered({ ...narrowest, when: 'tonight' }, () => true)).toEqual([
+      'drive',
+      'weekend',
+      'paid too',
+    ])
+  })
+
   it('offers all kinds when a group is chosen, in the order the switches sit', () => {
     expect(offered({ ...narrowest, show: 'culture' }, () => true)).toEqual([
       'drive',
@@ -91,6 +99,23 @@ describe('describeNothing', () => {
         wednesday,
       ),
     ).toBe('No food or drink within 2 km right now.')
+  })
+
+  it('names Tonight', () => {
+    expect(
+      describeNothing(
+        { mode: 'walk', when: 'tonight', freeOnly: false, show: 'all' },
+        true,
+        wednesday,
+      ),
+    ).toBe('Nothing within 2 km tonight.')
+    expect(
+      describeNothing(
+        { ...narrowest, when: 'tonight', show: 'events' },
+        true,
+        wednesday,
+      ),
+    ).toBe('No free events within 2 km tonight.')
   })
 
   it('says next weekend on a Sunday night', () => {

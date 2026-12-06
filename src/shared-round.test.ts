@@ -175,6 +175,17 @@ describe('readSharedRound', () => {
     })
   })
 
+  it('reads back a round shared from Tonight', () => {
+    const link = linkFor([bathers.id, gino.id], 'walk', 'tonight')
+    expect(link?.url).toContain('&mode=walk&when=tonight')
+    expect(readSharedRound(searchOf(link?.url))).toEqual({
+      ids: [bathers.id, gino.id],
+      at: { lat: fremantle.lat, lon: fremantle.lon },
+      mode: 'walk',
+      when: 'tonight',
+    })
+  })
+
   it('falls back to the normal screen when a param is missing or junk', () => {
     const at = 'at=-32.05341,115.75862'
     for (const search of [

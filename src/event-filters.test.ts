@@ -5,7 +5,9 @@ import {
   isInRange,
   isOnNowOrLaterToday,
   isOnThisWeekend,
+  isOnTonight,
   thisWeekend,
+  tonight,
   weekendName,
 } from './event-filters.ts'
 
@@ -270,6 +272,104 @@ describe('on a phone set to another timezone', () => {
     expect(
       isOnThisWeekend(allDay('2026-12-12', '2026-12-13'), wednesday6pm),
     ).toBe(true)
+  })
+})
+
+describe('tonight', () => {
+  const perth = (time: string) => new Date(`${time}:00+08:00`)
+
+  it('is 6 pm to midnight from earlier in the day', () => {
+    expect(tonight(perth('2026-12-09T14:00'))).toEqual({
+      start: perth('2026-12-09T18:00'),
+      end: perth('2026-12-10T00:00'),
+    })
+  })
+
+  it('starts from now once it is past 6 pm', () => {
+    expect(tonight(perth('2026-12-09T21:15'))).toEqual({
+      start: perth('2026-12-09T21:15'),
+      end: perth('2026-12-10T00:00'),
+    })
+  })
+
+  it('is only the last few minutes near midnight', () => {
+    expect(tonight(perth('2026-12-09T23:50'))).toEqual({
+      start: perth('2026-12-09T23:50'),
+      end: perth('2026-12-10T00:00'),
+    })
+  })
+
+  it("is this evening after midnight, not last night's", () => {
+    expect(tonight(perth('2026-12-10T00:30')).start).toEqual(
+      perth('2026-12-10T18:00'),
+    )
+  })
+})
+
+describe('isOnTonight', () => {
+  const at2pm = new Date('2026-12-09T14:00:00+08:00')
+
+  it('counts one starting this evening', () => {
+    expect(isOnTonight(event(), at2pm)).toBe(true)
+  })
+
+  it('counts one that started in the afternoon and runs into the evening', () => {
+    const market = event({
+      start: '2026-12-09T16:30:00+08:00',
+      end: '2026-12-09T21:30:00+08:00',
+    })
+    expect(isOnTonight(market, at2pm)).toBe(true)
+  })
+
+  it('leaves out one that finishes before the evening has half an hour of it', () => {
+    const afternoon = event({
+      start: '2026-12-09T13:00:00+08:00',
+      end: '2026-12-09T18:20:00+08:00',
+    })
+    expect(isOnTonight(afternoon, at2pm)).toBe(false)
+  })
+
+  it('leaves out one that starts after midnight', () => {
+    const late = event({
+      start: '2026-12-10T00:30:00+08:00',
+      end: '2026-12-10T03:00:00+08:00',
+    })
+    expect(isOnTonight(late, at2pm)).toBe(false)
+  })
+
+  it('still drops a show from the real now once it has been going a quarter of an hour', () => {
+    const show = event({
+      start: '2026-12-09T19:30:00+08:00',
+      end: '2026-12-09T21:00:00+08:00',
+      price: 'paid',
+    })
+    expect(isOnTonight(show, new Date('2026-12-09T19:40:00+08:00'))).toBe(true)
+    expect(isOnTonight(show, new Date('2026-12-09T19:50:00+08:00'))).toBe(false)
+  })
+
+  it('counts a day-only event on today', () => {
+    expect(isOnTonight(allDay('2026-12-09', '2026-12-10'), at2pm)).toBe(true)
+    expect(isOnTonight(allDay('2026-12-10', '2026-12-11'), at2pm)).toBe(false)
+  })
+})
+
+describe('tonight on a London clock', () => {
+  beforeEach(() => {
+    vi.stubEnv('TZ', 'Europe/London')
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("is still Perth's evening", () => {
+    // 2 pm in Perth is 6 am in London
+    const at2pm = new Date('2026-12-09T06:00:00Z')
+    expect(tonight(at2pm)).toEqual({
+      start: new Date('2026-12-09T10:00:00Z'),
+      end: new Date('2026-12-09T16:00:00Z'),
+    })
+    expect(isOnTonight(event(), at2pm)).toBe(true)
   })
 })
 

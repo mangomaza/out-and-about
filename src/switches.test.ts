@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WeeklyHours } from './hours.ts'
 import type { Kind, Place } from './place.ts'
 import type { Event } from './event.ts'
@@ -111,6 +111,65 @@ describe('placesFor, this weekend', () => {
   })
 })
 
+describe('placesFor, tonight', () => {
+  const tonight = { when: 'tonight', freeOnly: false } as const
+  const at2pm = perth('2026-12-07T14:00')
+  const shutsAtFour = place('cafe', {
+    name: 'Shuts at four',
+    hours: weekdays(420, 960),
+  })
+  // 5 pm to midnight on weekdays
+  const bar = place('bar', { hours: weekdays(1020, 1440) })
+
+  it('leaves out the cafés that shut at 4 and keeps the bars, planning from the afternoon', () => {
+    expect(placesFor([park, shutsAtFour, bar], tonight, at2pm, sun)).toEqual([
+      park,
+      bar,
+    ])
+  })
+
+  it('keeps a café open for the first hour of the evening', () => {
+    const tillSeven = place('cafe', { hours: weekdays(420, 1140) })
+    expect(placesFor([tillSeven], tonight, at2pm, sun)).toEqual([tillSeven])
+  })
+
+  it('looks from now once the evening has started', () => {
+    expect(placesFor([bar], tonight, perth('2026-12-07T23:15'), sun)).toEqual(
+      [],
+    )
+    expect(placesFor([bar], tonight, perth('2026-12-07T21:00'), sun)).toEqual([
+      bar,
+    ])
+  })
+
+  it('leaves Free only to the free places, the same as Now', () => {
+    const freeTonight = { when: 'tonight', freeOnly: true } as const
+    expect(placesFor([park, bar], freeTonight, at2pm, sun)).toEqual([park])
+  })
+})
+
+describe('placesFor, tonight, on a London clock', () => {
+  beforeEach(() => {
+    vi.stubEnv('TZ', 'Europe/London')
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("goes by Perth's evening", () => {
+    const tonight = { when: 'tonight', freeOnly: false } as const
+    const shutsAtFour = place('cafe', { hours: weekdays(420, 960) })
+    const bar = place('bar', { hours: weekdays(1020, 1440) })
+    // 2 pm on Monday in Perth, 6 am in London
+    const at2pm = new Date('2026-12-07T06:00:00Z')
+    expect(placesFor([shutsAtFour, bar], tonight, at2pm, sun)).toEqual([bar])
+    expect(describeOpening(bar, 'tonight', at2pm)).toBe(
+      'from 5 pm, till midnight',
+    )
+  })
+})
+
 describe('free only', () => {
   it('keeps outdoor places and museums and galleries tagged free', () => {
     const weekend = { when: 'weekend', freeOnly: true } as const
@@ -144,6 +203,25 @@ describe('describeOpening', () => {
 
   it('says nothing for an outdoor place', () => {
     expect(describeOpening(park, 'now', mondayMorning)).toBeUndefined()
+    expect(describeOpening(park, 'tonight', mondayMorning)).toBeUndefined()
+  })
+
+  it('says when a café open into the evening shuts, for Tonight', () => {
+    const tillNine = place('cafe', { hours: weekdays(420, 1260) })
+    expect(describeOpening(tillNine, 'tonight', mondayMorning)).toBe(
+      'till 9 pm',
+    )
+  })
+
+  it('says when a bar opens and shuts, for Tonight', () => {
+    const bar = place('bar', { hours: weekdays(1200, 1560) })
+    expect(describeOpening(bar, 'tonight', mondayMorning)).toBe(
+      'from 8 pm, till 2 am',
+    )
+  })
+
+  it("says a café that's shut all evening is shut tonight", () => {
+    expect(describeOpening(cafe, 'tonight', mondayMorning)).toBe('shut tonight')
   })
 
   it('says when a shut café opens next', () => {
@@ -204,6 +282,28 @@ describe('placesFor after dark', () => {
     ])
   })
 
+  it('keeps them for Tonight from a summer afternoon, since the evening starts in daylight', () => {
+    const tonight = { when: 'tonight', freeOnly: false } as const
+    expect(placesFor([trail], tonight, perth('2026-12-07T14:00'), sun)).toEqual(
+      [trail],
+    )
+  })
+
+  it('leaves them out of Tonight once the evening starts after dark', () => {
+    const tonight = { when: 'tonight', freeOnly: false } as const
+    // Sunset at 5:20 pm in June, so it's dark by 6
+    const winter: SunTimes = {
+      sunrise: perth('2027-06-21T07:16'),
+      sunset: perth('2027-06-21T17:20'),
+    }
+    expect(
+      placesFor([park, trail], tonight, perth('2027-06-21T14:00'), winter),
+    ).toEqual([park])
+    expect(placesFor([trail], tonight, perth('2026-12-07T21:00'), sun)).toEqual(
+      [],
+    )
+  })
+
   it('keeps them for This weekend, whatever the time', () => {
     const weekend = { when: 'weekend', freeOnly: false } as const
     expect(placesFor([trail], weekend, perth('2026-12-07T21:45'), sun)).toEqual(
@@ -228,6 +328,25 @@ describe('isSunsetSoon', () => {
 
   it('is never on at midday', () => {
     expect(isSunsetSoon('now', perth('2026-12-07T12:00'), sun)).toBe(false)
+  })
+
+  it('is on for Tonight from the afternoon when the sun goes down in the evening', () => {
+    expect(isSunsetSoon('tonight', perth('2026-12-07T14:00'), sun)).toBe(true)
+    expect(isSunsetSoon('tonight', perth('2026-12-07T18:30'), sun)).toBe(true)
+  })
+
+  it('is over for Tonight once the sun is down', () => {
+    expect(isSunsetSoon('tonight', perth('2026-12-07T19:30'), sun)).toBe(false)
+  })
+
+  it('is never on for Tonight in winter, when the sun goes down before 6', () => {
+    const winter: SunTimes = {
+      sunrise: perth('2027-06-21T07:16'),
+      sunset: perth('2027-06-21T17:20'),
+    }
+    expect(isSunsetSoon('tonight', perth('2027-06-21T14:00'), winter)).toBe(
+      false,
+    )
   })
 
   it('is never on for This weekend, which is not about a time of day', () => {
@@ -283,6 +402,25 @@ describe('conditionsFor', () => {
     expect(conditionsFor('now', perth('2026-12-08T14:00'), sun, wet)).toBe(
       'usual',
     )
+  })
+
+  it('ranks Tonight for the sunset from the afternoon', () => {
+    expect(conditionsFor('tonight', afternoon, sun, mild)).toBe('sunset')
+  })
+
+  it('goes by the forecast for 6 pm for Tonight, not the hour it is now', () => {
+    const wetEvening: Forecast = {
+      ...mild,
+      rainChance: mild.rainChance.map((_, hour) => (hour >= 18 ? 80 : 0)),
+      code: mild.code.map((_, hour) => (hour >= 18 ? 63 : 0)),
+    }
+    expect(conditionsFor('now', afternoon, sun, wetEvening)).toBe('usual')
+    expect(conditionsFor('tonight', afternoon, sun, wetEvening)).toBe('wet')
+  })
+
+  it('never makes Tonight hot, since the heat rule stops at 6 pm', () => {
+    const after: SunTimes = { ...sun, sunset: perth('2026-12-07T17:00') }
+    expect(conditionsFor('tonight', afternoon, after, hot)).toBe('usual')
   })
 
   it('never changes This weekend, whatever the weather', () => {
@@ -374,6 +512,24 @@ describe('eventsFor', () => {
         eventsFor(all, { when: 'weekend', freeOnly: false }, mondayMorning),
       ),
     ).toEqual(['Saturday', 'Paid'])
+  })
+
+  it("keeps what's on this evening for Tonight", () => {
+    const afternoon = event(
+      'Afternoon',
+      '2026-12-07T12:00',
+      '2026-12-07T15:00',
+      'free',
+    )
+    expect(
+      names(
+        eventsFor(
+          [...all, afternoon],
+          { when: 'tonight', freeOnly: false },
+          mondayMorning,
+        ),
+      ),
+    ).toEqual(['Tonight', 'Not sure'])
   })
 
   it("leaves out anything that isn't surely free for Free only", () => {

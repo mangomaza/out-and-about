@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react'
 import { describeAfter, type After } from './after.ts'
 import type { Event } from './event.ts'
 import { describeEvent, eventLabel } from './event-details.ts'
+import { describeFacilities } from './facilities.ts'
 import {
   appleMapsUrl,
   describePick,
@@ -176,6 +177,10 @@ function PickCard({
     now,
     sunset,
   )
+  // Information about the place, so it's inside the card's link and in its name (ADR-024)
+  const facilities =
+    'venue' in pick ? undefined : describeFacilities(pick.facilities)
+  const spokenFacilities = facilities ? `, ${facilities.spoken}` : ''
 
   return (
     <li className="pick" data-kind={pick.kind}>
@@ -184,7 +189,7 @@ function PickCard({
         href={href}
         target="_blank"
         rel="noreferrer"
-        aria-label={`${pick.name}, ${label}, ${detail}, in ${opens}`}
+        aria-label={`${pick.name}, ${label}, ${detail}${spokenFacilities}, in ${opens}`}
       >
         {photo ? (
           <span className="pick-picture">
@@ -204,6 +209,9 @@ function PickCard({
         <span className="pick-kind">{label}</span>
         <h2 className="pick-name">{pick.name}</h2>
         <span className="pick-detail">{detail}</span>
+        {facilities && (
+          <span className="pick-facilities">{facilities.line}</span>
+        )}
       </a>
       <SaveButton name={pick.name} isSaved={isSaved} toggle={toggleSaved} />
       <span className="pick-links">

@@ -25,8 +25,8 @@ export function saveMode(
 
 const FREE_ONLY_KEY = 'out-and-about:free-only'
 
-// Free only sticks between opens like the mode does. Now or This weekend doesn't, since the app's
-// mostly about tonight.
+// Free only sticks between opens like the mode does. Now, Tonight or This weekend doesn't, since
+// the app's mostly about right now.
 export function loadFreeOnly(storage: () => Pick<Storage, 'getItem'>): boolean {
   try {
     return storage().getItem(FREE_ONLY_KEY) === 'true'

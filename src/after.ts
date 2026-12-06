@@ -1,5 +1,5 @@
 import { distanceKm, type LatLon } from './distance.ts'
-import { isWeekendOver } from './event-filters.ts'
+import { isWeekendOver, tonight } from './event-filters.ts'
 import {
   clockTime,
   minutesLeftOpen,
@@ -27,15 +27,16 @@ const DAY = 1440
 // This weekend has no now to go from, so it goes from 7 pm on the Saturday and the Sunday, which is
 // just after a summer sunset and dinner time the rest of the year. In minutes since Monday midnight,
 // like perthWeekMinute.
+const EVENING = 19 * 60
 const WEEKEND_EVENINGS = [
-  { day: 'Sat', from: 5 * DAY + 19 * 60 },
-  { day: 'Sun', from: 6 * DAY + 19 * 60 },
+  { day: 'Sat', from: 5 * DAY + EVENING },
+  { day: 'Sun', from: 6 * DAY + EVENING },
 ]
 
 export interface After {
   place: Place
   km: number
-  // "till 10 pm" for Now, or "Sat and Sun till 10 pm" for This weekend
+  // "till 10 pm" for Now and Tonight, or "Sat and Sun till 10 pm" for This weekend
   opening: string
 }
 
@@ -62,10 +63,23 @@ function weekendOpening(hours: WeeklyHours, now: Date): string | undefined {
     : `${first.day} ${first.till}`
 }
 
-const openingAfter = (hours: WeeklyHours, when: When, now: Date) =>
-  when === 'now'
-    ? openTill(hours, perthWeekMinute(now))
-    : weekendOpening(hours, now)
+// Tonight goes from 7 pm like the weekend evenings, or from the start of the evening once that's
+// later (ADR-023)
+function tonightOpening(hours: WeeklyHours, now: Date): string | undefined {
+  const start = perthWeekMinute(tonight(now).start)
+  const sevenPm = Math.floor(start / DAY) * DAY + EVENING
+  return openTill(hours, Math.max(start, sevenPm))
+}
+
+function openingAfter(
+  hours: WeeklyHours,
+  when: When,
+  now: Date,
+): string | undefined {
+  if (when === 'now') return openTill(hours, perthWeekMinute(now))
+  if (when === 'tonight') return tonightOpening(hours, now)
+  return weekendOpening(hours, now)
+}
 
 // The nearest café, ice cream shop or bar a short walk from an outdoor pick that'll still be open
 // once you're done there, and isn't already one of the picks on screen. Free only says no to

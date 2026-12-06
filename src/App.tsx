@@ -31,15 +31,17 @@ import { describeWeather, forecastNear, type Forecast } from './weather.ts'
 import { describeWhereAndWhen, speakWhereAndWhen } from './where-and-when.ts'
 import type { Choices } from './widen.ts'
 
-const MODES: { value: Mode; label: string }[] = [
+const MODES: PillOption<Mode>[] = [
   { value: 'walk', label: 'Walk' },
   { value: 'drive', label: 'Drive' },
 ]
 
-// The weekend one turns into Next weekend on a Sunday night
-const whensAt = (now: Date): { value: When; label: string }[] => [
+// "This weekend" won't fit beside Tonight and Free only on a 375 px phone, so it says Weekend and
+// VoiceOver still hears which one, which turns into Next weekend on a Sunday night (ADR-023)
+const whensAt = (now: Date): PillOption<When>[] => [
   { value: 'now', label: 'Now' },
-  { value: 'weekend', label: weekendName(now) },
+  { value: 'tonight', label: 'Tonight' },
+  { value: 'weekend', label: 'Weekend', name: weekendName(now) },
 ]
 
 // Eventfinda's terms want this link on any page showing their events (ADR-014), so it's there
@@ -49,9 +51,16 @@ const EVENTFINDA = 'eventfinda'
 const VISIT_PERTH = 'visit-perth'
 const FREMANTLE = 'fremantle'
 
+interface PillOption<T extends string> {
+  value: T
+  label: string
+  // What VoiceOver reads when it's more than the label on screen
+  name?: string
+}
+
 interface PillProps<T extends string> {
   label: string
-  options: { value: T; label: string }[]
+  options: PillOption<T>[]
   value: T
   onChange: (value: T) => void
 }
@@ -68,6 +77,7 @@ function Pill<T extends string>({
         <button
           key={option.value}
           type="button"
+          aria-label={option.name}
           aria-pressed={value === option.value}
           onClick={() => {
             // Tapping the side that's already on isn't a change, so it doesn't leave a shared round
@@ -352,7 +362,7 @@ function Credits({ events, hasWeather }: CreditsProps) {
 
 function App() {
   // Walk or Drive and Free only stick between opens, and it's always Now and All kinds to start,
-  // since the app's mostly about tonight and what you're after changes each time
+  // since the app's mostly about right now and what you're after changes each time
   const [choices, setChoices] = useState<Choices>(() => ({
     mode: loadMode(() => localStorage),
     when: 'now',
@@ -536,11 +546,6 @@ function App() {
               aria-pressed={shown.freeOnly}
               onClick={() => change({ freeOnly: !shown.freeOnly })}
             >
-              {shown.freeOnly && (
-                <svg viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M3 8.5l3.2 3L13 4.5" />
-                </svg>
-              )}
               Free only
             </button>
           </div>
