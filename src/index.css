@@ -19,6 +19,7 @@
   --line: #e2ddd0;
   --primary: #2f6b4f;
   --primary-pressed: #25573f;
+  --scrim: #1f2a2466;
 
   --kind-park: #3b6a2c;
   --kind-walk: #875812;
@@ -73,6 +74,7 @@
     --line: #2c3730;
     --primary: #86c9a5;
     --primary-pressed: #6fb38e;
+    --scrim: #00000099;
 
     --kind-park: #a3cf88;
     --kind-walk: #dfb15c;
@@ -106,6 +108,35 @@ h1 {
   margin: var(--space-1) 0 0;
   font: var(--text-small);
   color: var(--muted);
+}
+
+/* Once there are suburbs to pick from, the line opens the picker. Its tap area is 44 px tall, and the
+   negative margins keep the text where it was, so the cards don't move down. 15px * 1.4 is
+   --text-small's line, and the side padding is there for the pressed background. */
+button.where-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  min-height: var(--tap);
+  margin: calc(var(--space-1) - (var(--tap) - 15px * 1.4) / 2)
+    calc(-1 * var(--space-2)) calc((15px * 1.4 - var(--tap)) / 2);
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-s);
+  background: transparent;
+  text-align: left;
+}
+
+button.where-when:active {
+  background: var(--card-pressed);
+}
+
+.where-when-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--primary);
 }
 
 a {
@@ -178,7 +209,10 @@ header > .switches {
   border: 1.5px solid var(--primary);
 }
 
-.chip svg {
+.chip svg,
+.where-when-change svg,
+.picker-here svg {
+  flex: none;
   width: 16px;
   height: 16px;
   fill: none;
@@ -441,6 +475,122 @@ header > .switches {
 
 .problem p {
   margin: 0 0 var(--space-4);
+}
+
+.problem-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Pick a spot. It sits at the top of the screen, where the phone's keyboard can't cover the field. */
+.picker {
+  box-sizing: border-box;
+  width: min(var(--page), calc(100% - 2 * var(--gutter)));
+  max-height: calc(100% - 2 * var(--space-4));
+  margin: max(var(--space-4), env(safe-area-inset-top)) auto auto;
+  padding: 0;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+}
+
+.picker::backdrop {
+  background: var(--scrim);
+}
+
+.picker-inside {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+/* The field's label is the picker's title, with Close on the same row */
+.picker-search {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  row-gap: var(--space-2);
+}
+
+.picker-search label {
+  font: var(--text-pick);
+}
+
+.picker-close {
+  min-height: var(--tap);
+  margin-right: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--primary);
+}
+
+.picker-close:active {
+  background: var(--card-pressed);
+}
+
+/* 17 px, since iOS zooms the page into any field smaller than 16 */
+.picker-search input {
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--text-body);
+  appearance: none;
+}
+
+.picker-search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.picker-list {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picker-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.picker-list button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--ink);
+  font: var(--text-body);
+  text-align: left;
+}
+
+.picker-list button:active {
+  background: var(--card-pressed);
+}
+
+.picker-list .picker-here {
+  color: var(--primary);
+  font: var(--text-ui);
+}
+
+.picker-none {
+  margin: var(--space-2) 0 0;
+  padding: 0 var(--space-3);
+  color: var(--muted);
 }
 
 /* Nothing matched, with a button for each switch that would find something */

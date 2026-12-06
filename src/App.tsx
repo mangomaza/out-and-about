@@ -1,8 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { Event } from './event.ts'
 import Picks from './Picks.tsx'
+import type { Suburb } from './place.ts'
 import type { Mode } from './ranking.ts'
 import { loadFreeOnly, loadMode, saveFreeOnly, saveMode } from './remembered.ts'
+import { measuredFrom } from './spot.ts'
+import SpotPicker from './SpotPicker.tsx'
 import type { When } from './switches.ts'
 import { useEvents } from './use-events.ts'
 import { useLocation, type LocationState } from './use-location.ts'
@@ -54,13 +58,34 @@ function Pill<T extends string>({
   )
 }
 
-function Problem({ text, retry }: { text: string; retry: () => void }) {
+// Opens the picker, and focus goes back to the button that opened it when there's no line to go to
+type StartPicking = (opener: HTMLElement) => void
+
+interface ProblemProps {
+  text: string
+  retry: () => void
+  pickSuburb?: StartPicking
+}
+
+function Problem({ text, retry, pickSuburb }: ProblemProps) {
   return (
     <div className="problem">
       <p>{text}</p>
-      <button type="button" className="retry" onClick={retry}>
-        Try again
-      </button>
+      <div className="problem-buttons">
+        <button type="button" className="retry" onClick={retry}>
+          Try again
+        </button>
+        {pickSuburb && (
+          <button
+            type="button"
+            className="retry"
+            aria-haspopup="dialog"
+            onClick={(event) => pickSuburb(event.currentTarget)}
+          >
+            Pick a suburb
+          </button>
+        )}
+      </div>
     </div>
   )
 }
@@ -72,20 +97,35 @@ interface BodyProps {
   choices: Choices
   now: Date
   choose: (choices: Choices) => void
+  pickSuburb?: StartPicking
 }
 
-function Body({ location, places, events, choices, now, choose }: BodyProps) {
+function Body({
+  location,
+  places,
+  events,
+  choices,
+  now,
+  choose,
+  pickSuburb,
+}: BodyProps) {
+  // A location that's off or can't be found isn't a dead end, since a suburb can stand in for it
   if (location.status === 'denied') {
     return (
       <Problem
         text="Out and About needs your location to find places near you. Turn it on in Settings, then Privacy & Security, then Location Services, then Safari Websites."
         retry={location.retry}
+        pickSuburb={pickSuburb}
       />
     )
   }
   if (location.status === 'failed') {
     return (
-      <Problem text="Couldn't find where you are." retry={location.retry} />
+      <Problem
+        text="Couldn't find where you are."
+        retry={location.retry}
+        pickSuburb={pickSuburb}
+      />
     )
   }
   if (places.status === 'failed') {
@@ -174,27 +214,85 @@ function App() {
   const events = useEvents()
   const now = useNow()
 
+  // Only kept in React, so every open starts from the phone's location again (ADR-016)
+  const [picked, setPicked] = useState<Suburb>()
+  const [isPicking, setIsPicking] = useState(false)
+  const line = useRef<HTMLButtonElement>(null)
+  const opener = useRef<HTMLElement>(null)
+  const start = measuredFrom(picked, location)
+  // Until a weekly pull has saved the suburbs there's nothing to pick, so the line stays plain text
+  const suburbs = places.status === 'ready' ? places.suburbs : []
+  const canPick = suburbs.length > 0
+
+  // Straight away rather than after the tap, since iOS only brings the keyboard up for a field that
+  // gets focus during one
+  const startPicking: StartPicking = (from) => {
+    opener.current = from
+    flushSync(() => setIsPicking(true))
+  }
+  const pick = (suburb: Suburb) => {
+    setPicked(suburb)
+    setIsPicking(false)
+  }
+  const backToLocation = () => {
+    setPicked(undefined)
+    setIsPicking(false)
+    if (location.status === 'denied' || location.status === 'failed') {
+      location.retry()
+    }
+  }
+  // Once it's shut and drawn, focus goes back to the line, which picking a suburb from the problem
+  // card brings in, or to Pick a suburb when there's still no line
+  const wasPicking = useRef(false)
+  useEffect(() => {
+    if (wasPicking.current && !isPicking) {
+      const backTo = line.current ?? opener.current
+      backTo?.focus()
+    }
+    wasPicking.current = isPicking
+  }, [isPicking])
+
   const choose = (next: Choices) => {
     setChoices(next)
     saveMode(() => localStorage, next.mode)
     saveFreeOnly(() => localStorage, next.freeOnly)
   }
 
-  const here = location.status === 'found' ? location.here : undefined
+  const here = start.status === 'found' ? start.here : undefined
   const placeList = places.status === 'ready' ? places.places : undefined
+  const pickedName = picked?.name
   const whereAndWhen = useMemo(
     () =>
       here &&
       placeList &&
-      describeWhereAndWhen(placeList, here, choices.when, now),
-    [here, placeList, choices.when, now],
+      describeWhereAndWhen(placeList, here, choices.when, now, pickedName),
+    [here, placeList, choices.when, now, pickedName],
   )
 
   return (
     <main>
       <header>
         <h1>Out and About</h1>
-        {whereAndWhen && <p className="where-when">{whereAndWhen}</p>}
+        {whereAndWhen &&
+          (canPick ? (
+            <button
+              ref={line}
+              type="button"
+              className="where-when"
+              aria-haspopup="dialog"
+              onClick={(event) => startPicking(event.currentTarget)}
+            >
+              {whereAndWhen}
+              <span className="where-when-change">
+                Change
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M4.5 6.5 8 10l3.5-3.5" />
+                </svg>
+              </span>
+            </button>
+          ) : (
+            <p className="where-when">{whereAndWhen}</p>
+          ))}
         <div className="switches">
           <Pill
             label="How far to go"
@@ -231,15 +329,25 @@ function App() {
       {/* So VoiceOver reads out the picks once they load and after each Shuffle */}
       <div aria-live="polite">
         <Body
-          location={location}
+          location={start}
           places={places}
           events={events}
           choices={choices}
           now={now}
           choose={choose}
+          pickSuburb={canPick ? startPicking : undefined}
         />
       </div>
       <Credits events={events} />
+      {canPick && (
+        <SpotPicker
+          open={isPicking}
+          suburbs={suburbs}
+          pick={pick}
+          backToLocation={backToLocation}
+          close={() => setIsPicking(false)}
+        />
+      )}
     </main>
   )
 }

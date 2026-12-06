@@ -16,17 +16,19 @@ function nearestSuburb(places: Place[], here: LatLon): string | undefined {
   return nearest?.suburb
 }
 
-// "Northbridge · Sat 6:40 pm" under the title, or "Northbridge · This weekend", in Perth time
+// "Northbridge · Sat 6:40 pm" under the title, or "Northbridge · This weekend", in Perth time. A
+// picked suburb goes by its own name, since the closest place to its point can carry the one next door.
 export function describeWhereAndWhen(
   places: Place[],
   here: LatLon,
   when: When,
   now: Date,
+  picked?: string,
 ): string {
   const time =
     when === 'weekend'
       ? 'This weekend'
       : `${WEEKDAYS[perthTime(now).weekday]} ${clockLabel(now)}`
-  const suburb = nearestSuburb(places, here)
+  const suburb = picked ?? nearestSuburb(places, here)
   return suburb ? `${suburb} · ${time}` : time
 }

@@ -6,6 +6,8 @@ import {
   joinRings,
   mergeDoubles,
   shippedPlaces,
+  shippedSuburbs,
+  suburbsIn,
   toJsonLines,
   toPlaces,
   type OverpassElement,
@@ -1197,8 +1199,86 @@ describe('toJsonLines', () => {
         tags: { natural: 'beach', name: 'B' },
       },
     ])
-    const text = toJsonLines(places, '2026-12-02')
+    const suburbs = [{ name: 'Fremantle', lat: -32.0534086, lon: 115.7586172 }]
+    const text = toJsonLines(places, suburbs, '2026-12-02')
     expect(JSON.parse(text).places).toEqual(places)
-    expect(text.split('\n')).toHaveLength(5)
+    expect(JSON.parse(text).suburbs).toEqual(suburbs)
+    expect(text.split('\n')).toHaveLength(7)
+  })
+})
+
+describe('suburbsIn', () => {
+  it('keeps the named suburb, town and city points and nothing else', () => {
+    const node = (
+      id: number,
+      tags: Record<string, string>,
+      lat: number,
+      lon: number,
+    ): OverpassElement => ({ type: 'node', id, lat, lon, tags })
+    expect(
+      suburbsIn([
+        node(
+          29277817,
+          { place: 'city', name: 'Perth' },
+          -31.9558967,
+          115.8605784,
+        ),
+        node(
+          32519002,
+          { place: 'town', name: 'Fremantle' },
+          -32.0534086,
+          115.7586172,
+        ),
+        node(
+          32884186,
+          { place: 'suburb', name: 'Cottesloe' },
+          -31.9955715,
+          115.7558367,
+        ),
+        node(
+          1,
+          { place: 'neighbourhood', name: 'Bullsbrook - West' },
+          -31.66,
+          116.0,
+        ),
+        node(2, { place: 'suburb' }, -31.9, 115.8),
+        node(3, { natural: 'beach', name: 'Cottesloe Beach' }, -31.99, 115.75),
+      ]),
+    ).toEqual([
+      { name: 'Perth', lat: -31.9558967, lon: 115.8605784 },
+      { name: 'Fremantle', lat: -32.0534086, lon: 115.7586172 },
+      { name: 'Cottesloe', lat: -31.9955715, lon: 115.7558367 },
+    ])
+  })
+})
+
+describe('shippedSuburbs', () => {
+  it('sorts them by name and rounds them like the places', () => {
+    expect(
+      shippedSuburbs([
+        { name: 'Perth', lat: -31.9558967, lon: 115.8605784 },
+        { name: 'Fremantle', lat: -32.0534086, lon: 115.7586172 },
+        { name: "O'Connor", lat: -32.0595853, lon: 115.7923713 },
+        { name: 'North Fremantle', lat: -32.0327438, lon: 115.7549789 },
+      ]),
+    ).toEqual([
+      { name: 'Fremantle', lat: -32.05341, lon: 115.75862 },
+      { name: 'North Fremantle', lat: -32.03274, lon: 115.75498 },
+      { name: "O'Connor", lat: -32.05959, lon: 115.79237 },
+      { name: 'Perth', lat: -31.9559, lon: 115.86058 },
+    ])
+  })
+
+  it('keeps the first of two points with the same name', () => {
+    expect(
+      shippedSuburbs([
+        { name: 'Bassendean', lat: -31.9046894, lon: 115.9488741 },
+        { name: 'Mount Lawley', lat: -31.9281981, lon: 115.8767714 },
+        { name: 'Bassendean', lat: -31.91, lon: 115.95 },
+      ]),
+    ).toEqual([
+      { name: 'Bassendean', lat: -31.90469, lon: 115.94887 },
+      { name: 'Mount Lawley', lat: -31.9282, lon: 115.87677 },
+    ])
   })
 })

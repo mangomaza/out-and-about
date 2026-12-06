@@ -7,6 +7,7 @@ import {
   PERTH_BBOX,
   buildQuery,
   seaIslandsIn,
+  suburbsIn,
   toJsonLines,
   toPlaces,
 } from './places.ts'
@@ -27,8 +28,13 @@ async function main(outputPath: string) {
     )
   }
 
+  // The suburbs go in as Overpass gives them, and the trim tidies them for the picker (ADR-016)
+  const suburbs = suburbsIn(elements)
   await mkdir(dirname(outputPath), { recursive: true })
-  await writeFile(outputPath, toJsonLines(places, new Date().toISOString()))
+  await writeFile(
+    outputPath,
+    toJsonLines(places, suburbs, new Date().toISOString()),
+  )
 
   const counts = new Map<string, number>()
   for (const place of places) {
@@ -37,7 +43,9 @@ async function main(outputPath: string) {
   const summary = [...counts]
     .map(([kind, count]) => `${kind}: ${count}`)
     .join(', ')
-  console.log(`Wrote ${places.length} places to ${outputPath} (${summary})`)
+  console.log(
+    `Wrote ${places.length} places and ${suburbs.length} suburbs to ${outputPath} (${summary})`,
+  )
   logCoastChecks(elements, places)
 }
 

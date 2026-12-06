@@ -30,6 +30,8 @@ Events come from the City of Perth's open event permits and from Eventfinda's de
 
 It got a look of its own, a field guide (DESIGN.md, ADR-015). Place names are in Young Serif, there's a colour per kind, and each kind has a drawn scene in a light and a dark version. The scenes and the icon, a Norfolk pine against a low sun, started as ChatGPT images and got traced and cleaned up by hand, and the layout came from Google Stitch mockups. The screen has Walk/Drive, Now/This weekend and Free only switches, a line saying where and when it thinks you are, and an empty state that offers the switch that would find something.
 
+The line under the title opens a suburb picker, so a denied location isn't a dead end and I can see what's near Fremantle from home. The pull keeps the suburb points it was already fetching and the deploy ships them in `places.json`, and a picked spot only lasts until the app's closed (ADR-016).
+
 On the 6 Dec pull the deploy ships 1,310 of 3,223 places (681 parks, 160 walks, 51 beaches, 34 lookouts, 259 cafés, 87 bars, 17 ice cream shops, 12 museums and 9 galleries), about 52 KB gzipped, with 158 photos that only load as their cards show up, and 66 events. The first pull after the hours went in crashed, because the pull job never installs npm packages and `places.ts` had started importing the hours parser, so there's a test now that fails if anything the pull runs reaches an npm package.
 
 ## Checks on my iPhone
@@ -44,9 +46,10 @@ These can only be done on the phone, and they're what's left before I'd call it 
 6. Are three cards in view above Shuffle, with the home bar taking its space at the bottom?
 7. Tap an event card from Eventfinda. It should open the event's listing.
 8. Turn on VoiceOver and see how much it reads out on each Shuffle.
+9. Once a weekly pull has run with the suburbs in it, tap the line under the title. The keyboard should come up straight away with the field above it, Go should pick the top match, and VoiceOver should call it a dialog and read the field's label. Then turn location off and check Pick a suburb on the message gets picks up, and that the next open starts from location again.
 
 ## Later
 
-Ticketmaster could come back with a work or uni email, and it'd slot in as another source the same way. A Fringe World feed gets looked at closer to the festival, once its program's out. If the location denied message turns out to be annoying, a suburb search would be the fix. Real travel times are the only thing left that would need a backend, since they need a routing API with a key and a query per person.
+Ticketmaster could come back with a work or uni email, and it'd slot in as another source the same way. A Fringe World feed gets looked at closer to the festival, once its program's out. Real travel times are the only thing left that would need a backend, since they need a routing API with a key and a query per person.
 
 Two things to keep an eye on. OpenStreetMap's opening hours can be out of date, so a café can show as open when it's shut, and the fix for that is editing OpenStreetMap. The photo list wants a look after a weekly pull adds new ones, since a bad one only comes off once it's in `scripts/skipped-photos.ts`.

@@ -51,6 +51,17 @@ describe('describeWhereAndWhen', () => {
     ).toBe('Northbridge · Sat 6:40 pm')
   })
 
+  it('names a picked suburb, even when the closest place carries the one next door', () => {
+    const modus = place('Modus', -31.9274, 115.82026, 'Glendalough')
+    const wembley = { lat: -31.93365, lon: 115.81481 }
+    expect(describeWhereAndWhen([modus], wembley, 'now', saturday640pm)).toBe(
+      'Glendalough · Sat 6:40 pm',
+    )
+    expect(
+      describeWhereAndWhen([modus], wembley, 'now', saturday640pm, 'Wembley'),
+    ).toBe('Wembley · Sat 6:40 pm')
+  })
+
   it('gives just the time when nothing is close enough to name the suburb', () => {
     const rottnest = { lat: -32.0, lon: 115.5 }
     expect(
