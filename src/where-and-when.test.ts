@@ -51,6 +51,19 @@ describe('describeWhereAndWhen', () => {
     ).toBe('Northbridge · Sat 6:40 pm')
   })
 
+  it('names a picked suburb, even when the closest place carries the one next door', () => {
+    const perth = { lat: -31.9559, lon: 115.86058 }
+    expect(
+      describeWhereAndWhen(
+        [russellSquare],
+        perth,
+        'now',
+        saturday640pm,
+        'Perth',
+      ),
+    ).toBe('Perth · Sat 6:40 pm')
+  })
+
   it('gives just the time when nothing is close enough to name the suburb', () => {
     const rottnest = { lat: -32.0, lon: 115.5 }
     expect(
