@@ -173,15 +173,7 @@ function Credits({ events }: { events: Event[] | undefined }) {
         >
           OpenStreetMap contributors
         </a>
-        . Events from the{' '}
-        <a
-          href="https://catalogue.data.wa.gov.au/dataset/perth-xb-events-in-the-city-app"
-          target="_blank"
-          rel="noreferrer"
-        >
-          City of Perth
-        </a>
-        , CC BY 4.0. Photos from{' '}
+        . Photos from{' '}
         <a
           href="https://commons.wikimedia.org"
           target="_blank"
@@ -191,18 +183,31 @@ function Credits({ events }: { events: Event[] | undefined }) {
         </a>
         .
       </p>
-      {hasVisitPerth && (
-        <p>
-          Events from{' '}
-          <a
-            href="https://www.visitperth.com/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Visit Perth
-          </a>
-        </p>
-      )}
+      <p>
+        Events from the{' '}
+        <a
+          href="https://catalogue.data.wa.gov.au/dataset/perth-xb-events-in-the-city-app"
+          target="_blank"
+          rel="noreferrer"
+        >
+          City of Perth
+        </a>{' '}
+        (CC BY 4.0)
+        {hasVisitPerth && (
+          <>
+            {' '}
+            and{' '}
+            <a
+              href="https://www.visitperth.com/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Visit Perth
+            </a>
+          </>
+        )}
+        .
+      </p>
       {hasEventfinda && (
         <p>
           Powered by{' '}
