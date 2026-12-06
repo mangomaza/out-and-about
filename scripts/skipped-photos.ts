@@ -1,6 +1,8 @@
 // Photos that pass the rules in photos.ts but don't show the place, by their Commons file name.
-// The deploy checks this, so a new entry comes off the site on the next deploy (ADR-011). From
-// going through every photo on the 6 Dec pull by eye.
+// A place whose OpenStreetMap tag points at the wrong Wikidata item goes in by its id instead, so
+// the place the photo really is of keeps it. The deploy checks this, so a new entry comes off the
+// site on the next deploy (ADR-011). From going through every photo by eye, on the pulls of 6 Dec
+// and of 6 Dec after the open-now kinds came in.
 export const SKIPPED_PHOTOS = new Set([
   // The clubrooms, not the reserve
   'Hourglass Reserve, Cooloongup, November 2020 05.jpg',
@@ -32,4 +34,11 @@ export const SKIPPED_PHOTOS = new Set([
   'Beelu National Park sign 2008.jpg',
   // The council's name sign
   'Wellington Square.JPG',
+  // Mostly the road, with the park behind it
+  'Woolshed Park, Palmyra.jpg',
+  // The name post, close up
+  'Harold Boas Gardens.jpg',
+  // The WA Maritime Museum in Fremantle, tagged with the whole WA Museum's Wikidata item, so it
+  // got Boola Bardip's photo
+  'way/47121746',
 ])
