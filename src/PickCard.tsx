@@ -140,7 +140,7 @@ function PickCard({ pick, km, mode, when, now, sunset }: PickCardProps) {
           <Scene kind={pick.kind} />
         )}
         <span className="pick-kind">{label}</span>
-        <span className="pick-name">{pick.name}</span>
+        <h2 className="pick-name">{pick.name}</h2>
         <span className="pick-detail">{detail}</span>
       </a>
       <span className="pick-links">
