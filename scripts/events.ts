@@ -14,6 +14,11 @@ export interface EventSource {
 // The screen only needs today and the coming weekend, and a few days spare covers a late deploy
 export const WINDOW_DAYS = 10
 
+// For a class or a business event a source files under the wrong category. Word by word, so
+// "Classic" and "Masterclass" don't count.
+export const NOT_AN_OUTING =
+  /\b(?:class(?:es)?|playgroups?|roundtables?|networking|workshops?|seminars?|conferences?|webinars?|support groups?|info(?:rmation)? sessions?)\b/i
+
 const hasPosition = ({ lat, lon }: Event) =>
   Number.isFinite(lat) && Number.isFinite(lon)
 
