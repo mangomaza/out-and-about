@@ -4,12 +4,14 @@ import type { Kind, Place } from './place.ts'
 import type { Event } from './event.ts'
 import type { SunTimes } from './sun.ts'
 import {
+  conditionsFor,
   describeOpening,
   eventsFor,
   isFree,
   isSunsetSoon,
   placesFor,
 } from './switches.ts'
+import type { Forecast, Hour } from './weather.ts'
 
 // Monday 7 Dec 2026, given as Perth time
 const perth = (dateAndTime: string) => new Date(`${dateAndTime}:00+08:00`)
@@ -212,6 +214,86 @@ describe('isSunsetSoon', () => {
 
   it('is never on for This weekend, which is not about a time of day', () => {
     expect(isSunsetSoon('weekend', perth('2026-12-07T18:15'), sun)).toBe(false)
+  })
+})
+
+// Monday's forecast from midnight, the same every hour
+function allDay(hour: Partial<Hour>): Forecast {
+  const { temperature = 24, rainChance = 0, code = 0 } = hour
+  return {
+    name: 'Perth CBD',
+    lat: -31.9523,
+    lon: 115.8613,
+    temperature: Array(24).fill(temperature),
+    rainChance: Array(24).fill(rainChance),
+    code: Array(24).fill(code),
+    startsAt: perth('2026-12-07T00:00').getTime(),
+  }
+}
+
+describe('conditionsFor', () => {
+  const mild = allDay({})
+  const wet = allDay({ rainChance: 80, code: 63 })
+  const hot = allDay({ temperature: 38 })
+  const beforeSunset = perth('2026-12-07T18:15')
+  const afternoon = perth('2026-12-07T14:00')
+
+  it('is the sunset an hour before it, the same as with no forecast', () => {
+    expect(conditionsFor('now', beforeSunset, sun, mild)).toBe('sunset')
+    expect(conditionsFor('now', beforeSunset, sun)).toBe('sunset')
+  })
+
+  it('is wet when rain is likely, so a wet sunset gets no boost', () => {
+    expect(conditionsFor('now', beforeSunset, sun, wet)).toBe('wet')
+  })
+
+  it('is hot on a 38° afternoon', () => {
+    expect(conditionsFor('now', afternoon, sun, hot)).toBe('hot')
+  })
+
+  it('goes with the sunset over the heat at the end of a hot afternoon', () => {
+    expect(conditionsFor('now', perth('2026-12-07T17:50'), sun, hot)).toBe(
+      'sunset',
+    )
+  })
+
+  it('changes nothing on a mild afternoon', () => {
+    expect(conditionsFor('now', afternoon, sun, mild)).toBe('usual')
+  })
+
+  it("changes nothing when the forecast doesn't cover the hour", () => {
+    expect(conditionsFor('now', perth('2026-12-08T14:00'), sun, wet)).toBe(
+      'usual',
+    )
+  })
+
+  it('never changes This weekend, whatever the weather', () => {
+    expect(conditionsFor('weekend', afternoon, sun, wet)).toBe('usual')
+    expect(conditionsFor('weekend', afternoon, sun, hot)).toBe('usual')
+  })
+})
+
+describe('placesFor on a hot afternoon', () => {
+  const trail = place('walk')
+  const beach = place('beach')
+  const afternoon = perth('2026-12-07T14:00')
+
+  it('leaves walking trails out of Now', () => {
+    const now = { when: 'now', freeOnly: false } as const
+    expect(placesFor([park, trail, beach], now, afternoon, sun, 'hot')).toEqual(
+      [park, beach],
+    )
+  })
+
+  it('keeps them in any other weather', () => {
+    const now = { when: 'now', freeOnly: false } as const
+    expect(placesFor([trail], now, afternoon, sun, 'wet')).toEqual([trail])
+    expect(placesFor([trail], now, afternoon, sun, 'usual')).toEqual([trail])
+  })
+
+  it('keeps them for This weekend', () => {
+    const weekend = { when: 'weekend', freeOnly: false } as const
+    expect(placesFor([trail], weekend, afternoon, sun, 'hot')).toEqual([trail])
   })
 })
 
