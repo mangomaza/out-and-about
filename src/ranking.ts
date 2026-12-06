@@ -1,5 +1,5 @@
 import { distanceKm, type LatLon } from './distance.ts'
-import { GROUPS, GROUP_OF, type Kind } from './place.ts'
+import { GROUPS, GROUP_OF, SUNSET_KINDS, type Kind } from './place.ts'
 
 export type Mode = 'walk' | 'drive'
 
@@ -26,9 +26,26 @@ function nearbyPlaces<T extends Rankable>(
     .sort((a, b) => a.km - b.km)
 }
 
+type Order = (a: Nearby<Rankable>, b: Nearby<Rankable>) => number
+
+const closestFirst: Order = (a, b) => a.km - b.km
+
+const isSunsetSpot = ({ place }: Nearby<Rankable>) =>
+  SUNSET_KINDS.includes(place.kind)
+
+// Beaches and lookouts before everything else, each lot closest first, for the hour and a half
+// before sunset (ADR-017)
+const sunsetSpotsFirst: Order = (a, b) =>
+  Number(isSunsetSpot(b)) - Number(isSunsetSpot(a)) || closestFirst(a, b)
+
 // The group's kinds take turns, closest first within each turn, so the outdoors line goes park,
-// beach, lookout, walk and round again rather than ten parks before the first beach
-function groupLine<T extends Rankable>(nearby: Nearby<T>[]): Nearby<T>[] {
+// beach, lookout, walk and round again rather than ten parks before the first beach. In the hour
+// and a half before sunset the beaches and lookouts go first within each turn (ADR-017), so a park
+// still gets its turn.
+function groupLine<T extends Rankable>(
+  nearby: Nearby<T>[],
+  order: Order,
+): Nearby<T>[] {
   const byKind = new Map<Kind, Nearby<T>[]>()
   for (const candidate of nearby) {
     byKind.set(candidate.place.kind, [
@@ -40,22 +57,32 @@ function groupLine<T extends Rankable>(nearby: Nearby<T>[]): Nearby<T>[] {
   const line: Nearby<T>[] = []
   for (let turn = 0; line.length < nearby.length; turn++) {
     const next = kindLines.flatMap((kindLine) => kindLine.slice(turn, turn + 1))
-    line.push(...next.sort((a, b) => a.km - b.km))
+    line.push(...next.sort(order))
   }
   return line
 }
 
 // One line per group, in the order rounds go round them (ADR-013)
-function linesByGroup<T extends Rankable>(nearby: Nearby<T>[]): Nearby<T>[][] {
+function linesByGroup<T extends Rankable>(
+  nearby: Nearby<T>[],
+  order: Order,
+): Nearby<T>[][] {
   return GROUPS.map((group) =>
-    groupLine(nearby.filter(({ place }) => GROUP_OF[place.kind] === group)),
+    groupLine(
+      nearby.filter(({ place }) => GROUP_OF[place.kind] === group),
+      order,
+    ),
   )
 }
 
 // Goes round the groups taking the front of each line until it has 4, so every group in range gets
 // a slot before any gets a second. A line whose front would be a third of its kind sits the rest
 // of the round out. Everything it picks comes off its line, so a later round can't show it again.
-function nextRound<T extends Rankable>(lines: Nearby<T>[][]): Nearby<T>[] {
+// The round shows in the same order as the lines, so before sunset the beach is the top card.
+function nextRound<T extends Rankable>(
+  lines: Nearby<T>[][],
+  order: Order,
+): Nearby<T>[] {
   const picks: Nearby<T>[] = []
   const canTake = (line: Nearby<T>[]) =>
     line.length > 0 &&
@@ -69,18 +96,20 @@ function nextRound<T extends Rankable>(lines: Nearby<T>[][]): Nearby<T>[] {
       }
     }
   }
-  return picks.sort((a, b) => a.km - b.km)
+  return picks.sort(order)
 }
 
 export function roundsOf<T extends Rankable>(
   places: T[],
   here: LatLon,
   mode: Mode,
+  sunsetSoon = false,
 ): T[][] {
-  const lines = linesByGroup(nearbyPlaces(places, here, mode))
+  const order = sunsetSoon ? sunsetSpotsFirst : closestFirst
+  const lines = linesByGroup(nearbyPlaces(places, here, mode), order)
   const rounds: T[][] = []
   while (lines.some((line) => line.length > 0)) {
-    rounds.push(nextRound(lines).map(({ place }) => place))
+    rounds.push(nextRound(lines, order).map(({ place }) => place))
   }
   return rounds
 }
@@ -91,7 +120,8 @@ export function pickPlaces<T extends Rankable>(
   here: LatLon,
   mode: Mode,
   round: number,
+  sunsetSoon = false,
 ): T[] {
-  const rounds = roundsOf(places, here, mode)
+  const rounds = roundsOf(places, here, mode, sunsetSoon)
   return rounds.length === 0 ? [] : rounds[round % rounds.length]
 }

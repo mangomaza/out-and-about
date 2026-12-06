@@ -4,7 +4,8 @@ import type { Event } from './event.ts'
 import PickCard from './PickCard.tsx'
 import type { Place } from './place.ts'
 import { roundsOf } from './ranking.ts'
-import { eventsFor, placesFor } from './switches.ts'
+import { sunTimes } from './sun.ts'
+import { eventsFor, isSunsetSoon, placesFor } from './switches.ts'
 import {
   describeNothing,
   wideningsFor,
@@ -29,16 +30,24 @@ interface PicksProps {
 
 // App gives this a key per choice and location, so a new one starts back at round 0
 function Picks({ places, events, here, choices, now, choose }: PicksProps) {
+  // Sunrise and sunset where the picks are measured from, on the same clock as the picks, so the
+  // sunset and after dark rules move on when the app comes back after a while (ADR-017)
+  const sun = useMemo(() => sunTimes(now, here), [now, here])
   // Places and events go round in the same rounds, since an event has a kind and a position too
   const roundsFor = useCallback(
     (wanted: Choices) =>
       roundsOf<Place | Event>(
-        [...placesFor(places, wanted, now), ...eventsFor(events, wanted, now)],
+        [
+          ...placesFor(places, wanted, now, sun),
+          ...eventsFor(events, wanted, now),
+        ],
         here,
         wanted.mode,
+        isSunsetSoon(wanted.when, now, sun),
       ),
-    [places, events, here, now],
+    [places, events, here, now, sun],
   )
+  const sunset = isSunsetSoon(choices.when, now, sun) ? sun.sunset : undefined
   const rounds = useMemo(() => roundsFor(choices), [roundsFor, choices])
   const [round, setRound] = useState(0)
 
@@ -80,6 +89,7 @@ function Picks({ places, events, here, choices, now, choose }: PicksProps) {
             mode={choices.mode}
             when={choices.when}
             now={now}
+            sunset={sunset}
           />
         ))}
       </ul>

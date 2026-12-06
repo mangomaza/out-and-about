@@ -36,6 +36,10 @@ export const GROUP_OF: Record<Kind, Group> = {
   event: 'events',
 }
 
+// The places to watch the sun go down from, which come first in the hour and a half before sunset
+// (ADR-017)
+export const SUNSET_KINDS: readonly Kind[] = ['beach', 'lookout']
+
 // [lat, lon], rounded to 5 decimal places (about a metre)
 export type Point = [number, number]
 

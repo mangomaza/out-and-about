@@ -4,6 +4,7 @@ import { describeEvent, eventLabel } from './event-details.ts'
 import {
   appleMapsUrl,
   describePick,
+  describeSunset,
   googleMapsUrl,
   kindLabel,
   photoCredit,
@@ -22,13 +23,15 @@ interface CardText {
 }
 
 // An event with a listing opens it, since you need to know what it is and when before you go.
-// Anything else searches the maps for it, and an event for its venue.
+// Anything else searches the maps for it, and an event for its venue. A beach or a lookout gets the
+// sunset time when it's coming up.
 function cardText(
   pick: Place | Event,
   km: number,
   mode: Mode,
   when: When,
   now: Date,
+  sunset: Date | undefined,
 ): CardText {
   if ('venue' in pick) {
     return {
@@ -40,7 +43,11 @@ function cardText(
   }
   return {
     label: kindLabel(pick.kind),
-    detail: describePick(km, mode, describeOpening(pick, when, now)),
+    detail: describePick(
+      km,
+      mode,
+      describeOpening(pick, when, now) ?? describeSunset(pick.kind, sunset),
+    ),
     href: googleMapsUrl(pick),
     opens: 'Google Maps',
   }
@@ -91,13 +98,22 @@ interface PickCardProps {
   mode: Mode
   when: When
   now: Date
+  // Only while the sunset's coming up for Now (ADR-017)
+  sunset?: Date
 }
 
-function PickCard({ pick, km, mode, when, now }: PickCardProps) {
+function PickCard({ pick, km, mode, when, now, sunset }: PickCardProps) {
   // A photo the phone has never seen can't load offline, so it falls back to the kind's scene
   const [photoFailed, setPhotoFailed] = useState(false)
   const photo = 'photo' in pick && !photoFailed ? pick.photo : undefined
-  const { label, detail, href, opens } = cardText(pick, km, mode, when, now)
+  const { label, detail, href, opens } = cardText(
+    pick,
+    km,
+    mode,
+    when,
+    now,
+    sunset,
+  )
 
   return (
     <li className="pick" data-kind={pick.kind}>
