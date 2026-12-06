@@ -15,7 +15,8 @@ export function isHandled(
   return request.method === 'GET' && request.url.startsWith(scope)
 }
 
-// ?at= doesn't change the page, so every address finds the one cached copy
+// The query doesn't change the page, whether it's ?at= or a shared round's ?picks=, so every address
+// finds the one cached copy
 export function cacheKeyFor(request: Pick<Request, 'mode' | 'url'>): string {
   if (request.mode !== 'navigate') return request.url
   const url = new URL(request.url)
