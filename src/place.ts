@@ -109,4 +109,20 @@ export interface Place {
   photo?: Photo
   // Added by the trim to parks and beaches that have any, in FACILITIES order (ADR-024)
   facilities?: Facility[]
+  // A walking trail's route, worked out in the pull (ADR-027). Nature reserves don't have one.
+  walk?: Walk
+  // A beach on the sea rather than the river or a lake, so the sea's forecast is about it (ADR-028)
+  sea?: boolean
+}
+
+// What a walking trail's route relation says about it (ADR-027)
+export interface Walk {
+  // From its distance tag, or else the ways mapped for it, to 0.1 km
+  km: number
+  // True for a loop and false for one way. Missing when the mapping can't say, like a route in
+  // pieces or one whose mapped ways don't add up to its distance tag.
+  loop?: boolean
+  // Where the maps links go: the end, or the point of a loop, nearest a car park within 300 m, or
+  // else the route's first end, or where a loop's first way starts
+  start: Point
 }
