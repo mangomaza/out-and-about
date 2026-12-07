@@ -1,0 +1,227 @@
+import type { Event } from '../src/event.ts'
+import {
+  addDays,
+  perthTime,
+  startOfPerthDay,
+  toPerthIso,
+} from '../src/perth-time.ts'
+import type { Venue } from './council-venues.ts'
+import { cleanText, councilRequests } from './councils.ts'
+import { type EventSource, type Fetcher, WINDOW_DAYS } from './events.ts'
+import { decodeEntities } from './fremantle.ts'
+
+// AGWA's what's on page opens on its Today view, which lists everything on, each card with its
+// dates or its weekly times as text, and the gallery's hours sit in the sidebar. Its Week and
+// Month views answered 403 in the survey, so it's this one page (ADR-049).
+const SITE = 'https://artgallery.wa.gov.au'
+export const WHATS_ON = `${SITE}/whats-on/`
+const SOURCE = 'art-gallery'
+const NAME = 'Art Gallery'
+const CREDIT = 'Events from the Art Gallery of Western Australia'
+
+// way/30736563, the Main Gallery Building, which OpenStreetMap tags as the gallery
+const GALLERY: Venue = {
+  name: 'Art Gallery of Western Australia',
+  lat: -31.95062,
+  lon: 115.86094,
+}
+
+export interface GalleryCard {
+  name: string
+  // exhibitions or events
+  category: string
+  free: boolean
+  // The card's date line, a run of dates for an exhibition or weekly times for a tour
+  when: string
+  url: string
+}
+
+const CARD =
+  /<div class="mix item dc-card[^"]*">([\s\S]*?)<a [^>]*href="([^"]+)"[^>]*class="overlay"/g
+const SPAN = /<span>([^<]*)<\/span>/g
+const NAME_TAG = /<h3>([\s\S]*?)<\/h3>/
+const DATE = /<div class="date">([\s\S]*?)<\/div>/
+const HOURS =
+  /<li class="gallery_hours">\s*\d{1,2}(?::\d{2})?\s*[ap]m\s*-\s*(\d{1,2})(?::(\d{2}))?\s*([ap]m)/i
+
+const text = (html: string) =>
+  cleanText(decodeEntities(html.replace(/<[^>]*>/g, ' ')))
+
+const minutesOf = (hour: number, minute: number, half: string) =>
+  ((hour % 12) + (half.toLowerCase() === 'pm' ? 12 : 0)) * 60 + minute
+
+export function readWhatsOn(html: string): {
+  cards: GalleryCard[]
+  closesAt?: number
+} {
+  const cards = [...html.matchAll(CARD)].flatMap(([, card, url]) => {
+    const name = NAME_TAG.exec(card)?.[1]
+    if (!name) return []
+    const meta = [...card.matchAll(SPAN)].map(([, value]) => text(value))
+    return [
+      {
+        name: text(name),
+        category: meta[0] ?? '',
+        free: meta.some((value) => /^free$/i.test(value)),
+        when: text(DATE.exec(card)?.[1] ?? ''),
+        url: decodeEntities(url),
+      },
+    ]
+  })
+  const hours = HOURS.exec(html)
+  return {
+    cards,
+    ...(hours && {
+      closesAt: minutesOf(Number(hours[1]), Number(hours[2] ?? 0), hours[3]),
+    }),
+  }
+}
+
+const WEEKDAY_NAMES = [
+  'sunday',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+]
+const MONTH_NAMES = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+]
+
+// A time sets the clock for the weekdays after it, and a weekday can be kept to one month, as in
+// "11am Saturdays in November & Mondays in December"
+const SCHEDULE = new RegExp(
+  `(\\d{1,2})(?::(\\d{2}))?\\s*([ap]m)|(${WEEKDAY_NAMES.join('|')})s?(?:\\s+in\\s+(${MONTH_NAMES.join('|')}))?`,
+  'gi',
+)
+
+interface Weekly {
+  minutes: number
+  weekday: number
+  month?: number
+}
+
+function weeklyTimes(when: string): Weekly[] {
+  let minutes: number | undefined
+  const times: Weekly[] = []
+  for (const [, hour, minute, half, weekday, month] of when.matchAll(
+    SCHEDULE,
+  )) {
+    if (hour) minutes = minutesOf(Number(hour), Number(minute ?? 0), half)
+    else if (minutes !== undefined) {
+      times.push({
+        minutes,
+        weekday: WEEKDAY_NAMES.indexOf(weekday.toLowerCase()),
+        ...(month && { month: MONTH_NAMES.indexOf(month.toLowerCase()) + 1 }),
+      })
+    }
+  }
+  return times
+}
+
+// The starts a card's weekly times give over the days from the start of `from`'s day
+export function sessionsIn(when: string, from: Date, days: number): Date[] {
+  const times = weeklyTimes(when)
+  const firstDay = startOfPerthDay(from)
+  return Array.from({ length: days }, (_, index) =>
+    startOfPerthDay(addDays(firstDay, index + 0.5)),
+  ).flatMap((day) => {
+    const { weekday, month } = perthTime(day)
+    return times
+      .filter(
+        (time) => time.weekday === weekday && (time.month ?? month) === month,
+      )
+      .map((time) => new Date(day.getTime() + time.minutes * 60_000))
+  })
+}
+
+const slugOf = (url: string) =>
+  new URL(url).pathname.split('/').filter(Boolean).at(-1)
+
+// AGWA doesn't say how long a tour runs, so it's on until the gallery shuts, or midnight when the
+// hours can't be read
+function toEvent(card: GalleryCard, start: Date, closesAt?: number): Event {
+  const day = startOfPerthDay(start)
+  const end =
+    closesAt === undefined
+      ? addDays(day, 1)
+      : new Date(day.getTime() + closesAt * 60_000)
+  return {
+    id: `${SOURCE}:${slugOf(card.url)}:${toPerthIso(start).slice(0, 16)}`,
+    kind: 'event',
+    name: card.name,
+    type: 'tour',
+    start: toPerthIso(start),
+    end: toPerthIso(end),
+    allDay: false,
+    venue: GALLERY.name,
+    lat: GALLERY.lat,
+    lon: GALLERY.lon,
+    price: card.free ? 'free' : 'unknown',
+    url: card.url,
+    source: SOURCE,
+    credit: CREDIT,
+  }
+}
+
+const distinct = (lines: string[]) => [...new Set(lines)].join(', ') || 'none'
+
+export function artGallery({
+  log = console.log,
+  now,
+}: {
+  log?: (line: string) => void
+  now?: Date
+} = {}): EventSource {
+  return {
+    name: NAME,
+    async fetchEvents(fetcher: Fetcher): Promise<Event[]> {
+      const at = now ?? new Date()
+      const { request, count } = councilRequests(fetcher)
+      const { cards, closesAt } = readWhatsOn(
+        await (await request(WHATS_ON)).text(),
+      )
+      if (cards.length === 0) {
+        throw new Error("sent a what's on page with no events on it")
+      }
+      const exhibitions = cards.filter(
+        ({ category }) => category === 'exhibitions',
+      )
+      log(
+        `${NAME} listed ${cards.length} events, ${exhibitions.length} of them exhibitions`,
+      )
+
+      // An exhibition is a run of days with no sessions, left out the way the museum's are
+      // (ADR-047), and so is anything else whose card has no weekly times
+      const untimed: string[] = []
+      const events = cards.flatMap((card) => {
+        const starts =
+          card.category === 'exhibitions'
+            ? []
+            : sessionsIn(card.when, at, WINDOW_DAYS + 1)
+        if (starts.length === 0) untimed.push(card.name)
+        return starts.map((start) => toEvent(card, start, closesAt))
+      })
+      const upcoming = events.filter(({ end }) => new Date(end) > at)
+      log(`${NAME}, no set times, left out: ${distinct(untimed)}`)
+      const requests = count()
+      log(
+        `${NAME} kept ${upcoming.length} sessions from ${requests} request${requests === 1 ? '' : 's'}`,
+      )
+      return upcoming
+    },
+  }
+}
