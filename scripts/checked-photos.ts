@@ -312,4 +312,10 @@ export const CHECKED_PHOTOS = new Set([
   'way/164770781 Princess May plaza.jpg',
   // Fremantle Writers Walk, walk in Fremantle
   'relation/14338571 Fremantle Writers Walk 01.jpg',
+  // Southern Crossing, art in Fremantle
+  'node/6687593708 AUS Perth, Fremantle, Harbour 005.jpg',
+  // Careeba Reserve, park in Rockingham
+  'way/600705723 Careeba Reserve, Rockingham, December 2026 11.jpg',
+  // Whiteman Park, park in Cullacabardee
+  'relation/19690642 Whiteman Park Melbourne tram.jpg',
 ])

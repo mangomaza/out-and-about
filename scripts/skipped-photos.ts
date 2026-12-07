@@ -151,4 +151,12 @@ export const SKIPPED_PHOTOS = new Set([
   'Challenger Cray Trail 05.jpg',
   // A close-up of a flower, found for Talbot Road Nature Reserve
   'Bossiaea (7344971240).jpg',
+  // A church, not the museum, found for Subiaco Museum
+  'Subiaco Church.jpg',
+  // A person in front of a poster, found for Atlantas Marine Park
+  'Atlantis Rising.jpg',
+  // A street corner, found for Challenger Cray Trail
+  'Challenger Cray Trail 04.jpg',
+  // A close-up of a flower, found for Talbot Road Nature Reserve
+  'Bossiaea (7159767887).jpg',
 ])
