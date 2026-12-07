@@ -54,6 +54,30 @@ describe('isOnNowOrLaterToday', () => {
     expect(isOnNowOrLaterToday(event(), wednesday6pm)).toBe(true)
   })
 
+  it("leaves a listing that only gives its days out of the small hours, when it's still last night", () => {
+    const market = allDay('2026-12-12', '2026-12-13')
+    expect(
+      isOnNowOrLaterToday(market, new Date('2026-12-12T02:10:00+08:00')),
+    ).toBe(false)
+    expect(
+      isOnNowOrLaterToday(market, new Date('2026-12-12T05:00:00+08:00')),
+    ).toBe(true)
+    expect(
+      isOnNowOrLaterToday(market, new Date('2026-12-12T23:00:00+08:00')),
+    ).toBe(true)
+  })
+
+  it('still counts a late show in the small hours', () => {
+    const late = event({
+      start: '2026-12-12T01:00:00+08:00',
+      end: '2026-12-12T04:00:00+08:00',
+      price: 'free',
+    })
+    expect(
+      isOnNowOrLaterToday(late, new Date('2026-12-12T02:10:00+08:00')),
+    ).toBe(true)
+  })
+
   it('leaves out one that finished earlier today', () => {
     const finished = event({
       start: '2026-12-09T10:00:00+08:00',

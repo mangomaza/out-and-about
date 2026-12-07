@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Suburb } from './place.ts'
-import { matchSuburbs, measuredFrom } from './spot.ts'
+import {
+  describeFarAway,
+  kmFromPerth,
+  matchSuburbs,
+  measuredFrom,
+  starterSpots,
+} from './spot.ts'
 
 const suburb = (name: string, lat = -32, lon = 115.8): Suburb => ({
   name,
@@ -108,5 +114,58 @@ describe('measuredFrom', () => {
     expect(measuredFrom(undefined, denied)).toBe(denied)
     const found = { status: 'found', here: forrestPlace }
     expect(measuredFrom(undefined, found)).toBe(found)
+  })
+})
+
+describe('kmFromPerth', () => {
+  it('says nothing anywhere in Perth, from Yanchep to Rockingham and up into the hills', () => {
+    expect(kmFromPerth({ lat: -31.5468, lon: 115.6318 })).toBeUndefined()
+    expect(kmFromPerth({ lat: -32.2794, lon: 115.7298 })).toBeUndefined()
+    expect(kmFromPerth({ lat: -31.902, lon: 116.1648 })).toBeUndefined()
+  })
+
+  it('says how far it is from anywhere further out', () => {
+    expect(kmFromPerth({ lat: -33.8688, lon: 151.2093 })).toBeCloseTo(3290, -1)
+    expect(kmFromPerth({ lat: -32.5269, lon: 115.7217 })).toBeCloseTo(65, 0)
+  })
+})
+
+describe('describeFarAway', () => {
+  it('rounds a long way to the nearest 10 km, with a comma in the thousands', () => {
+    expect(describeFarAway(3287.4)).toBe(
+      "You're 3,290 km from Perth, and Out and About only covers Perth for now.",
+    )
+  })
+
+  it('gives the closer ones to the kilometre', () => {
+    expect(describeFarAway(64.6)).toBe(
+      "You're 65 km from Perth, and Out and About only covers Perth for now.",
+    )
+  })
+})
+
+describe('starterSpots', () => {
+  it('picks out the few suburbs to start from, in their own order', () => {
+    const list = [
+      'Cottesloe',
+      'Fremantle',
+      'Northbridge',
+      'Perth',
+      'Subiaco',
+    ].map((name) => suburb(name))
+    expect(starterSpots(list).map(({ name }) => name)).toEqual([
+      'Northbridge',
+      'Fremantle',
+      'Cottesloe',
+      'Perth',
+    ])
+  })
+
+  it('leaves out one the pull has lost', () => {
+    const list = ['Fremantle', 'Perth'].map((name) => suburb(name))
+    expect(starterSpots(list).map(({ name }) => name)).toEqual([
+      'Fremantle',
+      'Perth',
+    ])
   })
 })

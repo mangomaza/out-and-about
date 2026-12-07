@@ -131,3 +131,9 @@ export function describeSaved(
       : `${missing} saved picks aren't in today's listings.`
   return { note, spoken: shown === 0 ? note : `${shown} saved. ${note}` }
 }
+
+// Only Safari on an iPhone or iPad has navigator.standalone, false in a tab and true in the Home
+// Screen app. A tab's storage can be cleared after seven days without a visit and the app's isn't
+// (ADR-021).
+export const isSafariTab = (browser: { standalone?: boolean }) =>
+  browser.standalone === false
