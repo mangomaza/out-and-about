@@ -89,6 +89,15 @@ describe('walkOf', () => {
     expect(walkOf([], {}, [])).toBeUndefined()
   })
 
+  it('says nothing for a walk under half a kilometre, which is usually only partly drawn', () => {
+    const short: Point[] = [
+      [-31.96, 115.83],
+      [-31.962, 115.83],
+    ]
+    expect(walkOf([short], {}, [])).toBeUndefined()
+    expect(walkOf([short], { distance: '1.5' }, [])?.km).toBe(1.5)
+  })
+
   it('starts at the end nearest a car park', () => {
     // One about 230 m past the east end and one about 170 m north of the west end
     const carParks: Point[] = [

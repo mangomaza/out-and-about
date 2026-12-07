@@ -11,6 +11,9 @@ export const SIDE_TRIP_ROLES = [
 
 // Byford Sculptures Trail is mapped as one 10 m way, which says nothing about how long it is
 const MIN_KM = 0.1
+// A trail that comes out shorter than this is nearly always one that's only partly drawn, like the
+// Kokoda Track Memorial Walk at 0.2 km, so it gets no line rather than a wrong one
+const SHORTEST_WALK_KM = 0.5
 // Eagle's View and Little Eagle both stop 61 m short of closing, at the car park they start from
 const CLOSES_KM = 0.1
 // Ends further apart than this share of the length are two different places, so the walk goes
@@ -111,6 +114,7 @@ export function walkOf(
   const mappedKm = lines.reduce((total, way) => total + lengthOf(way), 0)
   if (mappedKm < MIN_KM) return undefined
   const km = taggedKm(tags.distance) ?? mappedKm
+  if (km < SHORTEST_WALK_KM) return undefined
   const ends = endsOf(lines)
   const loop = loopOf(ends, mappedKm, km, tags.roundtrip)
   const walk: Walk = {
