@@ -1,6 +1,7 @@
 import type { MapOptions } from 'maplibre-gl'
 import type { LatLon } from '../distance.ts'
 import type { Look } from '../look.ts'
+import type { Kind } from '../place.ts'
 
 // MapLibre only exports the style's type through its options
 export type Style = Exclude<MapOptions['style'], string | undefined>
@@ -8,16 +9,17 @@ type Layer = Style['layers'][number]
 
 export interface Pin extends LatLon {
   id: string
+  kind: Kind | 'event'
 }
 
 // The ids of the layers a tap can land on
 export const PIN_LAYERS = ['pins', 'pin-chosen']
 
-// Coral swim rings with a wet bark shadow by day, and pink neon rings with a glow at night (ADR-030)
+// Coral swim rings with a wet bark shadow by day, and pink neon rings with a glow at night (ADR-030).
+// The middle is the kind's label colour, so a café and a park look different at a glance.
 const PIN_COLOURS = {
   day: {
     ring: '#f9694f',
-    middle: '#ffffff',
     halo: '#0b5c69',
     haloOpacity: 0.33,
     haloBlur: 0,
@@ -27,7 +29,6 @@ const PIN_COLOURS = {
   },
   night: {
     ring: '#fe65aa',
-    middle: '#2c0417',
     halo: '#fe65aa',
     haloOpacity: 0.8,
     haloBlur: 0.6,
@@ -36,6 +37,49 @@ const PIN_COLOURS = {
     youRing: '#2c0417',
   },
 } as const
+
+// The card labels' colours from index.css, which MapLibre can't read, so a test keeps them the same
+export const KIND_COLOURS = {
+  day: {
+    park: '#2e6b1f',
+    walk: '#7a4a0c',
+    lookout: '#a33a1c',
+    beach: '#0b5c8c',
+    food: '#9a3b22',
+    culture: '#6a3f99',
+    event: '#006a7a',
+  },
+  night: {
+    park: '#a8e08f',
+    walk: '#f0c27a',
+    lookout: '#ff9b7a',
+    beach: '#8fd0ff',
+    food: '#ffae8a',
+    culture: '#d8b8ff',
+    event: '#fe65aa',
+  },
+} as const
+
+type KindGroup = keyof (typeof KIND_COLOURS)['day']
+
+// Which of the label colours each kind wears, as in index.css
+const KIND_GROUPS: Record<Kind | 'event', KindGroup> = {
+  park: 'park',
+  walk: 'walk',
+  lookout: 'lookout',
+  beach: 'beach',
+  cafe: 'food',
+  dessert: 'food',
+  bar: 'food',
+  restaurant: 'food',
+  museum: 'culture',
+  gallery: 'culture',
+  art: 'culture',
+  zoo: 'culture',
+  aquarium: 'culture',
+  market: 'event',
+  event: 'event',
+}
 
 // A ring of 5 px round a 6 px middle, and a chosen one bigger and bolder, as in the sample
 const RING = 5
@@ -65,7 +109,7 @@ function pinLayers(look: Look): Layer[] {
     filter: ['==', ['get', 'chosen'], isChosen],
     paint: {
       'circle-radius': middle,
-      'circle-color': colours.middle,
+      'circle-color': ['get', 'colour'],
       'circle-stroke-width': width,
       'circle-stroke-color': colours.ring,
     },
@@ -134,7 +178,11 @@ export function withPins(
           type: 'FeatureCollection',
           features: pins.map((pin) => ({
             type: 'Feature',
-            properties: { id: pin.id, chosen: pin.id === chosen },
+            properties: {
+              id: pin.id,
+              colour: KIND_COLOURS[look][KIND_GROUPS[pin.kind]],
+              chosen: pin.id === chosen,
+            },
             geometry: point(pin),
           })),
         },

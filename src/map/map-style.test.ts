@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import day from './day.json'
-import { withPins, type Pin, type Style } from './map-style.ts'
+import { KIND_COLOURS, withPins, type Pin, type Style } from './map-style.ts'
 import night from './night.json'
 
 const you = { lat: -31.9478, lon: 115.8575 }
 const pins: Pin[] = [
-  { id: 'way/2', lat: -31.9455, lon: 115.8635 },
-  { id: 'node/3', lat: -31.949, lon: 115.856 },
+  { id: 'way/2', kind: 'park', lat: -31.9455, lon: 115.8635 },
+  { id: 'node/3', kind: 'cafe', lat: -31.949, lon: 115.856 },
 ]
 
 const dayStyle = day as Style
@@ -43,8 +43,8 @@ describe('withPins', () => {
     const style = withPins(dayStyle, 'day', pins, you, 'node/3')
     expect(features(style, 'pins').map(({ properties }) => properties)).toEqual(
       [
-        { id: 'way/2', chosen: false },
-        { id: 'node/3', chosen: true },
+        { id: 'way/2', colour: '#2e6b1f', chosen: false },
+        { id: 'node/3', colour: '#9a3b22', chosen: true },
       ],
     )
   })
@@ -82,5 +82,20 @@ describe('withPins', () => {
     withPins(dayStyle, 'day', pins, you, 'way/2')
     expect(dayStyle.layers).toHaveLength(before)
     expect(dayStyle.sources).not.toHaveProperty('pins')
+  })
+
+  it("fills each pin's middle with its kind's colour, the same as the card's label", () => {
+    const colours = (look: 'day' | 'night') =>
+      features(withPins(dayStyle, look, pins, you, undefined), 'pins').map(
+        ({ properties }) => (properties as { colour: string }).colour,
+      )
+    expect(colours('day')).toEqual([
+      KIND_COLOURS.day.park,
+      KIND_COLOURS.day.food,
+    ])
+    expect(colours('night')).toEqual([
+      KIND_COLOURS.night.park,
+      KIND_COLOURS.night.food,
+    ])
   })
 })
