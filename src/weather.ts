@@ -17,6 +17,18 @@ export interface ForecastPoint {
   code: (number | null)[]
 }
 
+// One of the beach spots down the coast the deploy gets the sea's forecast for (ADR-028). Each list
+// has a day per item from the day of the file's start, with null where there's nothing to say.
+export interface CoastPoint {
+  name: string
+  lat: number
+  lon: number
+  // The sea a few km out, as the day's average in whole degrees
+  water: (number | null)[]
+  // The hour the sea breeze comes in, only for the first three days
+  breeze: (number | null)[]
+}
+
 // public/weather.json, fetched in every deploy and never committed (ADR-019)
 export interface WeatherFile {
   // When the deploy asked for it
@@ -24,6 +36,8 @@ export interface WeatherFile {
   // The first hour in the lists, in Perth time
   start: string
   points: ForecastPoint[]
+  // Missing when that part of the fetch failed, or from a deploy before it went in
+  coast?: CoastPoint[]
 }
 
 // The point nearest the spot the picks are measured from, with the time its lists start at

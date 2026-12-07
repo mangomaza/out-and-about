@@ -506,6 +506,13 @@ header > .switches {
   padding-bottom: var(--space-1);
 }
 
+/* A walk's length, what's at a park or beach and the sea at a beach get a line each */
+.pick-facilities > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .pick:has(.pick-facilities) .pick-on {
   padding-bottom: 0;
 }

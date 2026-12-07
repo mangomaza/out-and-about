@@ -57,22 +57,30 @@ export function describeSunset(
 
 // "Cottesloe Beach, Cottesloe, Western Australia", spelt out since "WA" alone can find Washington
 // state. An unnamed beach's name is made up from the suburb, so a search could land anywhere, and a
-// place with no suburb has nothing to narrow it down (ADR-007). An event searches for its venue,
-// since that's where you're going and its own name won't be on a map.
+// place with no suburb has nothing to narrow it down (ADR-007). A walking trail with a start goes
+// there, since a search for a trail can land anywhere along it (ADR-027). An event searches for its
+// venue, since that's where you're going and its own name won't be on a map.
 function searchText(place: Place | Event): string | undefined {
   if ('venue' in place) {
     return place.venue ? `${place.venue}, Western Australia` : undefined
   }
-  const { name, suburb, unnamed } = place
-  return unnamed || !suburb
+  const { name, suburb, unnamed, walk } = place
+  return unnamed || !suburb || walk
     ? undefined
     : `${name}, ${suburb}, Western Australia`
+}
+
+// Where a link that goes by position puts its pin
+function pinOf(place: Place | Event): string {
+  const [lat, lon] =
+    'walk' in place && place.walk ? place.walk.start : [place.lat, place.lon]
+  return `${lat},${lon}`
 }
 
 // Both links carry the place, never my position (ADR-007)
 export function googleMapsUrl(place: Place | Event): string {
   const text = searchText(place)
-  const query = text ? encodeURIComponent(text) : `${place.lat},${place.lon}`
+  const query = text ? encodeURIComponent(text) : pinOf(place)
   return `https://www.google.com/maps/search/?api=1&query=${query}`
 }
 
@@ -80,7 +88,7 @@ export function googleMapsUrl(place: Place | Event): string {
 // centre it searches around wherever the phone is.
 export function appleMapsUrl(place: Place | Event): string {
   const text = searchText(place)
-  const at = `${place.lat},${place.lon}`
+  const at = pinOf(place)
   return text
     ? `https://maps.apple.com/search?query=${encodeURIComponent(text)}&center=${at}`
     : `https://maps.apple.com/place?coordinate=${at}&name=${encodeURIComponent(place.name)}`

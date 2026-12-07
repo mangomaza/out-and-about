@@ -115,6 +115,7 @@ async function main(inputPath: string, outputPath: string) {
   )
   console.log(`Shipped ${suburbs.length} suburbs for the picker`)
   logFacilities(places, raw.facilities?.length ?? 0)
+  logOutdoorDetails(places)
   console.log(
     `${places.filter(({ photo }) => photo).length} of them have a photo. ` +
       `${encoded.files} files went from ${megabytes(encoded.before)} MB of JPEG to ` +
@@ -160,6 +161,17 @@ function logFacilities(places: Place[], pulled: number) {
   )
   console.log(
     `Facilities: ${withAny.length} of ${outdoors.length} parks and beaches got some of the ${pulled} pulled (${counts.join(', ')})`,
+  )
+}
+
+// How many walks get a length line and beaches the sea's forecast, which only a pull from after
+// they went in has (ADR-027, ADR-028)
+function logOutdoorDetails(places: Place[]) {
+  const walks = places.filter(({ kind }) => kind === 'walk')
+  const beaches = places.filter(({ kind }) => kind === 'beach')
+  console.log(
+    `Walks: ${walks.filter(({ walk }) => walk).length} of ${walks.length} have a length. ` +
+      `Beaches: ${beaches.filter(({ sea }) => sea).length} of ${beaches.length} are on the sea`,
   )
 }
 

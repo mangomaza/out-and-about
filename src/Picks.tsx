@@ -206,6 +206,7 @@ function Picks({
             now={now}
             sunset={sunset}
             after={afterFor(pick, places, onScreen, choices, now)}
+            weather={weather}
             onHere={'venue' in pick ? undefined : onAtPlaces.get(pick.id)}
             isSaved={savedIds.has(keyOf(pick))}
             toggleSaved={() => toggleSaved(pick)}

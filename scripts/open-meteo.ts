@@ -23,7 +23,7 @@ export const SPOTS: Spot[] = [
 export const FORECAST_DAYS = 8
 
 // Long enough for a slow answer, short enough that the deploy doesn't sit waiting on it
-const TIMEOUT_MS = 20_000
+export const TIMEOUT_MS = 20_000
 
 const HOUR_MS = 60 * 60 * 1000
 
@@ -46,7 +46,7 @@ interface Hourly {
   code: (number | null)[]
 }
 
-function numbers(value: unknown, name: string): (number | null)[] {
+export function numbers(value: unknown, name: string): (number | null)[] {
   if (
     !Array.isArray(value) ||
     !value.every((item) => item === null || typeof item === 'number')
@@ -56,7 +56,7 @@ function numbers(value: unknown, name: string): (number | null)[] {
   return value
 }
 
-function field(value: unknown, key: string): unknown {
+export function field(value: unknown, key: string): unknown {
   return typeof value === 'object' && value !== null
     ? (value as Record<string, unknown>)[key]
     : undefined
@@ -64,7 +64,7 @@ function field(value: unknown, key: string): unknown {
 
 // Times come in Perth's local time without an offset, like 2026-12-11T18:00, plus the offset in
 // seconds, so the first hour's real time is that read as UTC and moved back by the offset
-function firstHour(point: unknown, time: string[]): number {
+export function firstHour(point: unknown, time: string[]): number {
   const offset = field(point, 'utc_offset_seconds')
   const first = Date.parse(`${time[0]}Z`)
   if (typeof offset !== 'number' || Number.isNaN(first)) {
