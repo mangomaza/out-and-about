@@ -6,6 +6,7 @@ import {
   type StoredPhoto,
   authorOf,
   checkPhoto,
+  creditOf,
   imageOf,
   uncheckedPhotos,
   withFoundPhotos,
@@ -68,6 +69,44 @@ describe('authorOf', () => {
       ),
     ).toBeUndefined()
     expect(authorOf(undefined)).toBeUndefined()
+  })
+})
+
+describe('creditOf', () => {
+  it("drops a Photo: label, a footnote and the sculptor, leaving John Forrest's photographer", () => {
+    expect(
+      creditOf(
+        'Photo: Nachoman-au Statue: Edgar Bertram Mackennal (1863 - 1931)[1]',
+      ),
+    ).toBe('Nachoman-au')
+  })
+
+  it('drops the camera note after a name', () => {
+    expect(creditOf('Sam Wilson (taken with Panasonic Lumix DMC-FT1)')).toBe(
+      'Sam Wilson',
+    )
+    expect(
+      creditOf(
+        'Sam Wilson (taken with LG G3; for more information, see samwilson.id.au/Bentley_Library)',
+      ),
+    ).toBe('Sam Wilson')
+  })
+
+  it('drops a Photograph by, which the card already says', () => {
+    expect(creditOf("Photograph by Greg O'Beirne")).toBe("Greg O'Beirne")
+  })
+
+  it("leaves a credit alone when it can't tell which part is the photographer", () => {
+    for (const credit of [
+      'Calistemon',
+      'Jim Owens (Wiki Takes Fremantle participant)',
+      'David Stanley from Nanaimo, Canada',
+      'Statue: Edgar Bertram Mackennal',
+      'Photo:',
+      '(taken with LG G3)',
+    ]) {
+      expect(creditOf(credit)).toBe(credit)
+    }
   })
 })
 
@@ -259,6 +298,20 @@ describe('withPhotos', () => {
     ])
   })
 
+  it("credits the photographer and not their camera, like on Little Creatures' photo", () => {
+    const [littleCreatures] = withPhotos(
+      [place('node/214886160', 'Q6649673')],
+      {
+        Q6649673: {
+          ...stored,
+          author: 'Sam Wilson (taken with Panasonic Lumix DMC-FT1)',
+        },
+      },
+      new Set(),
+    )
+    expect(littleCreatures.photo?.author).toBe('Sam Wilson')
+  })
+
   it("skips one place's photo by its id and keeps it for another place with the same item", () => {
     const places = withPhotos(
       [place('way/1', 'Q1'), place('way/2', 'Q1')],
@@ -326,6 +379,22 @@ describe('withFoundPhotos', () => {
     )
     const [beach] = withFoundPhotos([withWikidata], lookups, checked, new Set())
     expect(beach.photo?.src).toBe('photos/abc-960-4x3-720-q35.webp')
+  })
+
+  it("credits the photographer and not the sculptor, like on John Forrest's statue", () => {
+    const statue: StoredPhoto = {
+      ...found,
+      title: 'John Forrest statue.jpg',
+      author:
+        'Photo: Nachoman-au Statue: Edgar Bertram Mackennal (1863 - 1931)[1]',
+    }
+    const [johnForrest] = withFoundPhotos(
+      [place('way/1254678039')],
+      { 'way/1254678039': { checked: '2026-12-07', photo: statue } },
+      new Set(['way/1254678039 John Forrest statue.jpg']),
+      new Set(),
+    )
+    expect(johnForrest.photo?.author).toBe('Nachoman-au')
   })
 
   it('leaves off a checked photo that has gone on the skip list', () => {

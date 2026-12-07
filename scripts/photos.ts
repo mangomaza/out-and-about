@@ -115,6 +115,28 @@ export function authorOf(artist: string | undefined): string | undefined {
   return text && !UNKNOWN.test(text) ? text : undefined
 }
 
+// A footnote mark a template leaves in, like the [1] on John Forrest's
+const FOOTNOTE = /\[\d+\]/g
+// Sam Wilson puts his camera after his name, "Sam Wilson (taken with LG G3)"
+const CAMERA = /\s*\(taken with [^)]*\)/i
+// What the card's own "Photo:" already says, like "Photo: Nachoman-au" or "Photograph by Greg
+// O'Beirne"
+const PHOTO_LABEL = /^photo(?:graph)?(?::| by)\s*/i
+// The maker of what's in the photo, like "Statue: Edgar Bertram Mackennal (1863 - 1931)"
+const SCULPTOR = /\s+(?:statue|sculpture|sculptor):.*$/i
+
+// The photographer's name on its own, since the card puts "Photo:" in front of it. The sculptor only
+// comes off after a Photo: label that says which name is the photographer's, and a credit that
+// would come out empty stays as it was, since CC BY and BY-SA need someone credited.
+export function creditOf(author: string): string {
+  const unmarked = author.replace(FOOTNOTE, '').replace(CAMERA, '').trim()
+  const label = PHOTO_LABEL.exec(unmarked)?.[0]
+  const name = label
+    ? unmarked.slice(label.length).replace(SCULPTOR, '')
+    : unmarked
+  return name.trim() || author
+}
+
 // Commons' machine-readable licence code, like cc-by-sa-4.0, cc-by-2.5-au, cc0 or pd. NC and ND
 // licences never match, since their codes go cc-by-nc and cc-by-nd, and nor does GFDL or anything
 // Commons can't name.
@@ -180,10 +202,12 @@ export function withPhotos(
   })
 }
 
+// The credit gets tidied here rather than in the pull, so a found photo's credit, which isn't
+// looked up again for a year, gets it on the next deploy too
 const toPhoto = (stored: StoredPhoto): Photo => ({
   src: `photos/${shippedFile(stored.file)}`,
   ...shippedSize(stored.width),
-  author: stored.author,
+  author: stored.author && creditOf(stored.author),
   licence: stored.licence,
   licenceUrl: stored.licenceUrl,
   source: stored.source,
