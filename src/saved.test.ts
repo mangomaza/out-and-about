@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Event } from './event.ts'
 import type { Place } from './place.ts'
 import {
+  isSafariTab,
   describeSaved,
   loadSaved,
   savedPicks,
@@ -298,5 +299,13 @@ describe('describeSaved', () => {
       note: "1 saved pick isn't in today's listings.",
       spoken: "2 saved. 1 saved pick isn't in today's listings.",
     })
+  })
+})
+
+describe('isSafariTab', () => {
+  it('is only Safari in a tab, not the Home Screen app or another browser', () => {
+    expect(isSafariTab({ standalone: false })).toBe(true)
+    expect(isSafariTab({ standalone: true })).toBe(false)
+    expect(isSafariTab({})).toBe(false)
   })
 })

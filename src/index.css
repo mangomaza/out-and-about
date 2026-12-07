@@ -1166,6 +1166,13 @@ a.pick-main:active .pick-photo img {
   padding: 0 var(--space-3) var(--space-2);
 }
 
+/* Under the list in a Safari tab, where the list can get cleared (ADR-021) */
+.saved-keep {
+  margin: var(--space-4) 0 0;
+  font: var(--text-foot);
+  color: var(--muted);
+}
+
 /* Picks, Map and Saved, fixed to the bottom */
 .tabs {
   position: fixed;

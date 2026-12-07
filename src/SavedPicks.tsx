@@ -5,7 +5,7 @@ import type { Event } from './event.ts'
 import { SavedRow } from './PickCard.tsx'
 import { keyOf } from './pick-key.ts'
 import type { Place, Suburb } from './place.ts'
-import { describeSaved, savedPicks, timedBy } from './saved.ts'
+import { describeSaved, isSafariTab, savedPicks, timedBy } from './saved.ts'
 import { savedToShare, sendLink } from './shared-round.ts'
 import { sunTimes } from './sun.ts'
 import { conditionsFor } from './switches.ts'
@@ -107,6 +107,13 @@ function SavedPicks({
         })}
       </ul>
       {noted}
+      {isSafariTab(navigator as Navigator & { standalone?: boolean }) && (
+        <p className="saved-keep">
+          Safari can clear this list after a week without a visit. Add Out and
+          About to your Home Screen from Safari's Share menu and it keeps a list
+          of its own that doesn't get cleared.
+        </p>
+      )}
     </div>
   )
 }
