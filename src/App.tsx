@@ -151,6 +151,21 @@ const THANKED = [
     name: 'Town of Victoria Park',
     href: 'https://www.victoriapark.wa.gov.au/events/',
   },
+  {
+    source: 'community-cinemas',
+    name: 'Telethon Community Cinemas',
+    href: 'https://communitycinemas.com.au/',
+  },
+  {
+    source: 'luna-outdoor',
+    name: 'Luna Palace Cinemas',
+    href: 'https://www.lunapalace.com.au/cinemas/outdoor',
+  },
+  {
+    source: 'rooftop-movies',
+    name: 'Rooftop Movies',
+    href: 'https://rooftopmovies.com.au/whats-on',
+  },
 ]
 
 type Tab = 'picks' | 'map' | 'saved'
