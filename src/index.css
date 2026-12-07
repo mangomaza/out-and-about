@@ -442,63 +442,63 @@ button {
 }
 
 /* --scene-y is how far down the scene the strip sits, so it shows each one's subject */
-.pick[data-kind='park'] {
+:is(.pick, .saved-row)[data-kind='park'] {
   --kind: var(--kind-park);
   --scene-y: 80%;
 }
-.pick[data-kind='walk'] {
+:is(.pick, .saved-row)[data-kind='walk'] {
   --kind: var(--kind-walk);
   --scene-y: 80%;
 }
-.pick[data-kind='lookout'] {
+:is(.pick, .saved-row)[data-kind='lookout'] {
   --kind: var(--kind-lookout);
   --scene-y: 40%;
 }
-.pick[data-kind='beach'] {
+:is(.pick, .saved-row)[data-kind='beach'] {
   --kind: var(--kind-beach);
   --scene-y: 70%;
 }
-.pick[data-kind='cafe'] {
+:is(.pick, .saved-row)[data-kind='cafe'] {
   --kind: var(--kind-food);
   --scene-y: 75%;
 }
-.pick[data-kind='dessert'] {
+:is(.pick, .saved-row)[data-kind='dessert'] {
   --kind: var(--kind-food);
   --scene-y: 55%;
 }
-.pick[data-kind='bar'] {
+:is(.pick, .saved-row)[data-kind='bar'] {
   --kind: var(--kind-food);
   --scene-y: 75%;
 }
-.pick[data-kind='museum'] {
+:is(.pick, .saved-row)[data-kind='museum'] {
   --kind: var(--kind-culture);
   --scene-y: 60%;
 }
-.pick[data-kind='gallery'] {
+:is(.pick, .saved-row)[data-kind='gallery'] {
   --kind: var(--kind-culture);
   --scene-y: 50%;
 }
-.pick[data-kind='restaurant'] {
+:is(.pick, .saved-row)[data-kind='restaurant'] {
   --kind: var(--kind-food);
   --scene-y: 70%;
 }
-.pick[data-kind='market'] {
+:is(.pick, .saved-row)[data-kind='market'] {
   --kind: var(--kind-event);
   --scene-y: 65%;
 }
-.pick[data-kind='art'] {
+:is(.pick, .saved-row)[data-kind='art'] {
   --kind: var(--kind-culture);
   --scene-y: 55%;
 }
-.pick[data-kind='zoo'] {
+:is(.pick, .saved-row)[data-kind='zoo'] {
   --kind: var(--kind-culture);
   --scene-y: 50%;
 }
-.pick[data-kind='aquarium'] {
+:is(.pick, .saved-row)[data-kind='aquarium'] {
   --kind: var(--kind-culture);
   --scene-y: 45%;
 }
-.pick[data-kind='event'] {
+:is(.pick, .saved-row)[data-kind='event'] {
   --kind: var(--kind-event);
   --scene-y: 75%;
 }
@@ -1123,6 +1123,13 @@ a.pick-main:active .pick-photo img {
   display: grid;
   gap: 2px;
   min-width: 0;
+}
+
+.saved-kind {
+  font: var(--text-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--kind);
 }
 
 .saved-name {
