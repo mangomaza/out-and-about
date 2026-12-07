@@ -4,6 +4,7 @@ import { join, relative, resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { lazyOnly } from './scripts/precache.ts'
 
 function filesIn(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -32,7 +33,12 @@ function serviceWorker(): Plugin {
     generateBundle(_options, bundle) {
       const worker = bundle['sw.js']
       if (worker?.type !== 'chunk') throw new Error('sw.js missing from build')
-      const built = Object.keys(bundle).filter((name) => name !== 'sw.js')
+      // The map and MapLibre only load when the Map tab opens, so they get cached
+      // then rather than at install (ADR-032)
+      const lazy = lazyOnly(bundle)
+      const built = Object.keys(bundle).filter(
+        (name) => name !== 'sw.js' && !lazy.has(name),
+      )
       // The page gets cached under the app's address, which is what the phone opens.
       // The place photos are too many to cache at install, so they're cached as
       // they're seen instead (ADR-011).
