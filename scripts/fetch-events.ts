@@ -31,6 +31,7 @@ import {
   racArena,
 } from './gig-venues.ts'
 import { gosnellsEvents } from './gosnells.ts'
+import { southPerthEvents } from './south-perth.ts'
 import { hbfPark } from './hbf-park.ts'
 import { kingsParkEvents } from './kings-park.ts'
 import { moshtixEvents } from './moshtix.ts'
@@ -83,6 +84,7 @@ function sourcesToFetch(places: Place[], suburbs: Suburb[]): EventSource[] {
     belmontEvents({ places }),
     bayswaterEvents({ places }),
     gosnellsEvents({ places }),
+    southPerthEvents({ places }),
     ...CONNECT_COUNCILS.map((council) =>
       councilConnectEvents(council, { places }),
     ),

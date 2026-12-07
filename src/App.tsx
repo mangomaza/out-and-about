@@ -146,6 +146,12 @@ const THANKED = [
     href: 'https://www.gosnells.wa.gov.au/Leisure-and-Community/Whats-On/Event-calendar',
   },
   {
+    source: 'south-perth',
+    the: true,
+    name: 'City of South Perth',
+    href: 'https://southperth.wa.gov.au/discover/whats-on/Events',
+  },
+  {
     source: 'vincent',
     the: true,
     name: 'City of Vincent',

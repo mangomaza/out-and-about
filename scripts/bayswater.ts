@@ -17,6 +17,7 @@ import {
   perthDate,
   priceOf,
   sessionOn,
+  timesOfDay,
   typeOf,
   venueFromPlaces,
   venueIn,
@@ -76,37 +77,12 @@ function listedIn(html: string): Listed[] {
   return [...byPage.values()].filter(({ name }) => name)
 }
 
-// Like 5:30PM - 6:30PM, 9am - 10.30am or 5.30 – 8.30pm
-const TIME_RANGE =
-  /^(\d{1,2})(?:[.:](\d{2}))?\s*([ap]m)?\s*(?:-|–|to)\s*(\d{1,2})(?:[.:](\d{2}))?\s*([ap]m)$/i
-
-const minutesOf = (hour: string, minute = '0', meridiem = '') =>
-  ((Number(hour) % 12) + (/pm/i.test(meridiem) ? 12 : 0)) * 60 + Number(minute)
-
-const clockOf = (minutes: number) =>
-  `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
-
-// The page's time as a 24 hour start and end, or undefined for "All day" or anything else
-export function timesOf(
-  text: string,
-): { from: string; to: string } | undefined {
-  const parts = TIME_RANGE.exec(text.trim())
-  if (!parts) return undefined
-  const [, fromHour, fromMinute, fromMeridiem, toHour, toMinute, toMeridiem] =
-    parts
-  const to = minutesOf(toHour, toMinute, toMeridiem)
-  let from = minutesOf(fromHour, fromMinute, fromMeridiem ?? toMeridiem)
-  // "11 - 1pm" starts in the morning
-  if (!fromMeridiem && from > to) from -= 12 * 60
-  return { from: clockOf(from), to: clockOf(to) }
-}
-
 function readPage(html: string): Page {
   const time = TIME.exec(html)
   if (!time) throw new Error('no event time')
   return {
     cost: cleanText(PRICE_TAG.exec(html)?.[1]),
-    times: timesOf(cleanText(time[1])),
+    times: timesOfDay(cleanText(time[1])),
     venue: cleanText(WHERE.exec(html)?.[1]),
     tags: [...(TAGS.exec(html)?.[1] ?? '').matchAll(TAG)]
       .map(([, tag]) => cleanText(tag))
