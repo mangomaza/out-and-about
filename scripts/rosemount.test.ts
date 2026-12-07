@@ -106,7 +106,7 @@ describe('rosemountEvents', () => {
   it('keeps the end Oztix gives, and does not call it a guess', async () => {
     const withEnd = fixture().replace(
       '"DateEnd": null',
-      '"DateEnd": "2026-12-08T11:30:00Z"',
+      '"DateEnd": "2026-12-08T11:30:00"',
     )
     const events = await rosemountEvents(quiet).fetchEvents(
       fakeSearch(withEnd).fetcher,
