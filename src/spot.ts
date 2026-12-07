@@ -1,4 +1,4 @@
-import type { LatLon } from './distance.ts'
+import { distanceKm, type LatLon } from './distance.ts'
 import type { Suburb } from './place.ts'
 
 const MOST_MATCHES = 8
@@ -42,4 +42,33 @@ export function measuredFrom<Location>(
   location: Location,
 ): Location | { status: 'found'; here: LatLon } {
   return picked ? { status: 'found', here: picked } : location
+}
+
+// Where OpenStreetMap labels the city
+const PERTH: LatLon = { lat: -31.9559, lon: 115.86058 }
+
+// Yanchep, Rockingham and the hills are all within about 45 km, and nothing past here could have a
+// place within Drive's 15 km
+const PERTH_KM = 60
+
+// How far it is to Perth when the phone's somewhere the app has nothing for, like a recruiter's
+// laptop in Sydney, or undefined anywhere in Perth
+export function kmFromPerth(here: LatLon): number | undefined {
+  const km = distanceKm(here, PERTH)
+  return km > PERTH_KM ? km : undefined
+}
+
+export function describeFarAway(km: number): string {
+  const rounded = km >= 100 ? Math.round(km / 10) * 10 : Math.round(km)
+  return `You're ${rounded.toLocaleString('en-AU')} km from Perth, and Out and About only covers Perth for now.`
+}
+
+// Somewhere with plenty on at most times of day, for a tap to start from without a location
+const STARTERS = ['Northbridge', 'Fremantle', 'Cottesloe', 'Perth']
+
+export function starterSpots(suburbs: Suburb[]): Suburb[] {
+  return STARTERS.flatMap((name) => {
+    const found = suburbs.find((suburb) => suburb.name === name)
+    return found ? [found] : []
+  })
 }

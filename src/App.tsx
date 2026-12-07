@@ -1,6 +1,7 @@
 import {
   Fragment,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -27,7 +28,12 @@ import {
   withoutSharedParams,
 } from './shared-round.ts'
 import SharedPicks, { SharedBanner } from './SharedPicks.tsx'
-import { measuredFrom } from './spot.ts'
+import {
+  describeFarAway,
+  kmFromPerth,
+  measuredFrom,
+  starterSpots,
+} from './spot.ts'
 import SpotPicker from './SpotPicker.tsx'
 import { describeSwitches } from './switch-line.ts'
 import SwitchSheet from './SwitchSheet.tsx'
@@ -188,21 +194,31 @@ function MoodChips({ choices, change }: MoodChipsProps) {
 // Opens the picker, and focus goes back to the button that opened it when there's no line to go to
 type StartPicking = (opener: HTMLElement) => void
 
-interface ProblemProps {
-  text: string
-  retry: () => void
-  pickSuburb?: StartPicking
+// A few suburbs to tap straight into, and the picker for any other
+interface Starters {
+  spots: Suburb[]
+  pick: (suburb: Suburb) => void
+  open: StartPicking
 }
 
-function Problem({ text, retry, pickSuburb }: ProblemProps) {
+interface ProblemProps {
+  text: string
+  retry?: () => void
+  starters?: Starters
+}
+
+function Problem({ text, retry, starters }: ProblemProps) {
   useEffect(() => announce(text), [text])
+  const pickSuburb = starters?.open
   return (
     <div className="problem">
       <p>{text}</p>
       <div className="problem-buttons">
-        <button type="button" className="retry" onClick={retry}>
-          Try again
-        </button>
+        {retry && (
+          <button type="button" className="retry" onClick={retry}>
+            Try again
+          </button>
+        )}
         {pickSuburb && (
           <button
             type="button"
@@ -213,6 +229,36 @@ function Problem({ text, retry, pickSuburb }: ProblemProps) {
             Pick a suburb
           </button>
         )}
+      </div>
+      {starters && starters.spots.length > 0 && (
+        <StarterSpots spots={starters.spots} pick={starters.pick} />
+      )}
+    </div>
+  )
+}
+
+function StarterSpots({
+  spots,
+  pick,
+}: {
+  spots: Suburb[]
+  pick: (suburb: Suburb) => void
+}) {
+  const label = useId()
+  return (
+    <div className="starters" role="group" aria-labelledby={label}>
+      <p id={label}>Or have a look around</p>
+      <div className="starter-chips">
+        {spots.map((spot) => (
+          <button
+            key={spot.name}
+            type="button"
+            className="chip"
+            onClick={() => pick(spot)}
+          >
+            {spot.name}
+          </button>
+        ))}
       </div>
     </div>
   )
@@ -229,7 +275,7 @@ interface BodyProps {
   choices: Choices
   now: Date
   choose: (choices: Choices) => void
-  pickSuburb?: StartPicking
+  starters?: Starters
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
   keptMap: KeptMap
@@ -248,6 +294,7 @@ function canDeal(
 ): boolean {
   return (
     location.status === 'found' &&
+    kmFromPerth(location.here) === undefined &&
     places.status === 'ready' &&
     events !== undefined &&
     weather !== undefined
@@ -264,7 +311,7 @@ function Body({
   choices,
   now,
   choose,
-  pickSuburb,
+  starters,
   savedIds,
   toggleSaved,
   keptMap,
@@ -277,7 +324,7 @@ function Body({
       <Problem
         text="Out and About needs your location to find places near you. Turn it on in Settings, then Privacy & Security, then Location Services, then Safari Websites."
         retry={location.retry}
-        pickSuburb={pickSuburb}
+        starters={starters}
       />
     )
   }
@@ -286,7 +333,7 @@ function Body({
       <Problem
         text="Couldn't find where you are."
         retry={location.retry}
-        pickSuburb={pickSuburb}
+        starters={starters}
       />
     )
   }
@@ -303,6 +350,11 @@ function Body({
   }
 
   const { here } = location
+  // Somewhere the app has nothing for, so a deck that could only ever be empty
+  const farAway = kmFromPerth(here)
+  if (farAway !== undefined) {
+    return <Problem text={describeFarAway(farAway)} starters={starters} />
+  }
   const { mode, when, freeOnly, mood, withKids } = choices
   if (shared) {
     return (
@@ -560,6 +612,19 @@ function App() {
     setPicked(suburb)
     setIsPicking(false)
   }
+  // A starter suburb on the problem card takes the card away with it, so focus goes to the line
+  // that names the suburb
+  const pickedStarter = useRef(false)
+  const pickStarter = (suburb: Suburb) => {
+    pickedStarter.current = true
+    pick(suburb)
+  }
+  useEffect(() => {
+    if (pickedStarter.current && picked) {
+      pickedStarter.current = false
+      line.current?.focus()
+    }
+  }, [picked])
   const backToLocation = () => {
     leaveShared()
     setPicked(undefined)
@@ -718,7 +783,15 @@ function App() {
               choices={shown}
               now={now}
               choose={choose}
-              pickSuburb={canPick ? startPicking : undefined}
+              starters={
+                canPick
+                  ? {
+                      spots: starterSpots(suburbs),
+                      pick: pickStarter,
+                      open: startPicking,
+                    }
+                  : undefined
+              }
               savedIds={savedIds}
               toggleSaved={toggleSaved}
               keptMap={keptMap}

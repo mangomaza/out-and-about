@@ -1291,6 +1291,24 @@ a.pick-main:active .pick-photo img {
   gap: var(--space-2);
 }
 
+/* The suburbs to tap straight into, as chips like the moods so they read as quick picks next to the
+   card's buttons */
+.starters {
+  margin-top: var(--space-4);
+}
+
+.problem .starters p {
+  margin-bottom: var(--space-2);
+  font: var(--text-foot);
+  color: var(--muted);
+}
+
+.starter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 /* A friend's round, under the line under the title, with the way back to your own picks */
 .shared {
   margin: var(--space-3) 0;
