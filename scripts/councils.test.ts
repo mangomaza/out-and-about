@@ -5,6 +5,8 @@ import {
   COUNCILS,
   type Council,
   type Listing,
+  cardsIn,
+  cardsUrl,
   councilEvents,
   creditFor,
   dueBy,
@@ -21,10 +23,11 @@ import {
 } from './councils.ts'
 import type { Place } from '../src/place.ts'
 
-const [stirling, wanneroo] = COUNCILS
+const [stirling, wanneroo, joondalup] = COUNCILS
 
 // Event pages saved from the sites on 7 Dec 2026, trimmed to the title, the cost, any list of
-// dates and the add to calendar block, and the first few events of each site's search
+// dates and the add to calendar block, and the first few events of each site's search. Joondalup's
+// pages keep their map's point, and its cards are nine of the 138 it listed.
 const page = (slug: string) =>
   readFileSync(
     new URL(`./fixtures/councils/${slug}.html`, import.meta.url),
@@ -88,6 +91,61 @@ describe('listedIn', () => {
       }),
     ])
     expect(listedIn({ Data: null }, stirling.site)).toEqual([])
+  })
+})
+
+const joondalupCards = (): { htmlResult: string } =>
+  JSON.parse(
+    readFileSync(
+      new URL('./fixtures/councils/joondalup-cards.json', import.meta.url),
+      'utf8',
+    ),
+  )
+const cardFor = (name: string) => {
+  const listed = cardsIn(joondalupCards().htmlResult, joondalup.site).find(
+    (item) => item.name === name,
+  )
+  if (!listed) throw new Error(`no ${name} in the joondalup fixture`)
+  return listed
+}
+
+describe('cardsIn', () => {
+  it("reads each card's page, name, categories, words for when and venue from Joondalup's cards", () => {
+    const cards = cardsIn(joondalupCards().htmlResult, joondalup.site)
+    expect(cards).toHaveLength(9)
+    expect(cards[1]).toEqual({
+      url: 'https://www.joondalup.wa.gov.au/whats-on/events-calendar/lake-joondalup-parkrun-1af770d2b91027cc35fd230c9a042e61',
+      name: 'Lake Joondalup Parkrun',
+      frequency: 'Every Saturday morning 8am',
+      categories: ['Community event'],
+      venue: 'Neil Hawkins Park',
+      fullyBooked: false,
+    })
+  })
+
+  it("takes the next day from a date, and the whole name from the card's label rather than its cut short title", () => {
+    expect(cardFor('Discovery Session - Merry Christmas jazz show')).toEqual(
+      expect.objectContaining({
+        nextDay: '2026-12-15',
+        frequency: 'Tuesday, 15 Dec 2026',
+        categories: ['Library', 'Music and concerts'],
+      }),
+    )
+    expect(
+      cardFor("Valentine's Concert: Disco Wonderland: A Night at Studio 54")
+        .nextDay,
+    ).toBe('2027-02-11')
+    expect(cardFor('Lake Joondalup Parkrun').nextDay).toBeUndefined()
+    expect(
+      cardFor('Coastcare Week - Free Family Discovery Morning').venue,
+    ).toBe('Iluka Foreshore Park')
+  })
+
+  it("skips a card linking off the council's site, and a page with no cards", () => {
+    const card = (href: string) =>
+      `<article class="card"><a href="${href}" class="hotbox" aria-label="Event Title: Elsewhere. Category: Community event. Event Date: Sunday, 13 Dec 2026. Event Venue: Somewhere. Read more."><div class="tags"><span>Community event</span></div></a></article>`
+    expect(cardsIn(card('https://example.com/a'), joondalup.site)).toEqual([])
+    expect(cardsIn('', joondalup.site)).toEqual([])
   })
 })
 
@@ -157,6 +215,15 @@ describe('isAnOuting', () => {
     expect(isAnOuting('Wanneroo swap meet', ['Community-led'])).toBe(true)
   })
 
+  it("keeps Joondalup's music and concerts, even at the library", () => {
+    expect(
+      isAnOuting('Discovery Session - A not so silent night', [
+        'Library',
+        'Music and concerts',
+      ]),
+    ).toBe(true)
+  })
+
   it('leaves out library sessions, clubs, groups, crafts and council business', () => {
     expect(isAnOuting('Tech help', ['Technology', 'Libraries'])).toBe(false)
     expect(isAnOuting('Osborne Seniors Club', ['Health and wellbeing'])).toBe(
@@ -220,6 +287,41 @@ describe('readEventPage', () => {
       to: { day: '2026-12-30', minutes: 20 * 60 + 30 },
       cost: 'Child: 4 to 13: $6 | Adult 14+: $8',
     })
+  })
+
+  it("reads Joondalup's from its add to calendar button, with its cost and the point on its map", () => {
+    expect(readEventPage(page('lake-joondalup-parkrun'))).toEqual({
+      from: { day: '2026-12-12', minutes: 8 * 60 },
+      to: { day: '2026-12-19', minutes: 9 * 60 },
+      cost: 'Free',
+      point: { lat: -31.7434503, lon: 115.7755061 },
+      suitableFor: ['All ages'],
+    })
+    expect(
+      readEventPage(page('discovery-session-merry-christmas-jazz-show')).cost,
+    ).toBe('$5')
+  })
+
+  it('reads who a Joondalup page says it suits', () => {
+    expect(readEventPage(page('table-tennis')).suitableFor).toEqual(['Seniors'])
+    expect(
+      readEventPage(page('discovery-session-merry-christmas-jazz-show'))
+        .suitableFor,
+    ).toEqual(['Adults'])
+    expect(
+      readEventPage(page('the-magic-of-christmas')).suitableFor,
+    ).toBeUndefined()
+  })
+
+  it('has no point when the page has no map', () => {
+    expect(
+      readEventPage(page('scarborough-farmer-s-market')).point,
+    ).toBeUndefined()
+    const blank = page('lake-joondalup-parkrun').replace(
+      /data-latitude="[^"]*"/,
+      'data-latitude=""',
+    )
+    expect(readEventPage(blank).point).toBeUndefined()
   })
 
   it('reads the days a page lists under its dates heading', () => {
@@ -500,14 +602,14 @@ describe('councilEvents', () => {
   }
 
   function fakeSite(
-    listings: (Listing | number)[],
+    listings: (Listing | { htmlResult: string } | number)[],
     eventPages: Record<string, string | number>,
   ) {
     const calls: {
       url: string
       method: string
       headers: Headers
-      body?: { page?: number; skip?: number }
+      body?: { page?: number; skip?: number; PG?: number }
     }[] = []
     let inFlight = 0
     let mostInFlight = 0
@@ -524,8 +626,8 @@ describe('councilEvents', () => {
       mostInFlight = Math.max(mostInFlight, inFlight)
       await new Promise((resolve) => setTimeout(resolve, 1))
       inFlight -= 1
-      if (url === searchUrl(stirling)) {
-        const listed = listings[(body?.page ?? 1) - 1] ?? 503
+      if (url === searchUrl(stirling) || url === cardsUrl(joondalup)) {
+        const listed = listings[(body?.page ?? body?.PG ?? 1) - 1] ?? 503
         return typeof listed === 'number'
           ? new Response('', { status: listed })
           : Response.json(listed)
@@ -681,5 +783,130 @@ describe('councilEvents', () => {
     const site = fakeSite([full, full, full, full], {})
     await councilEvents(stirling, quiet).fetchEvents(site.fetcher)
     expect(site.calls.map(({ body }) => body?.skip)).toEqual([0, 200, 400])
+  })
+
+  // Joondalup's cards, with Santa and the Valentine's concert well after the window
+  function cardsFromToday() {
+    const { htmlResult } = joondalupCards()
+    return {
+      htmlResult: htmlResult
+        .replaceAll('23 Dec 2026', '23 Dec 2099')
+        .replaceAll('11 Feb 2027', '11 Feb 2099'),
+    }
+  }
+
+  const parkrun = 'lake-joondalup-parkrun-1af770d2b91027cc35fd230c9a042e61'
+  const joondalupPages = {
+    [parkrun]: page('lake-joondalup-parkrun'),
+    'coastcare-week-free-family-discovery-morning': page(
+      'coastcare-week-free-family-discovery-morning',
+    ),
+    'discovery-session-merry-christmas-jazz-show': page(
+      'discovery-session-merry-christmas-jazz-show',
+    ),
+    'table-tennis': page('table-tennis'),
+  }
+
+  it("asks for Joondalup's cards the way its own page does, then fetches every outing's page and places it on the page's map", async () => {
+    const site = fakeSite([cardsFromToday()], joondalupPages)
+    const events = await councilEvents(joondalup, quiet).fetchEvents(
+      site.fetcher,
+    )
+
+    const [cards, ...pageCalls] = site.calls
+    expect(cards.url).toBe('https://www.joondalup.wa.gov.au/search/htmlresult')
+    expect(cards.method).toBe('POST')
+    expect(cards.headers.get('Content-Type')).toBe('application/json')
+    expect(cards.body).toEqual(
+      expect.objectContaining({ SI: 'Events', PS: 200, PG: 1 }),
+    )
+    // The youth truck, the council meeting and the sold out show aren't outings, and Santa and the
+    // Valentine's concert are after the window. There's no table of Joondalup's venues.
+    expect(
+      pageCalls.map(({ url }) => new URL(url).pathname.split('/').pop()),
+    ).toEqual([
+      parkrun,
+      'coastcare-week-free-family-discovery-morning',
+      'discovery-session-merry-christmas-jazz-show',
+      'table-tennis',
+    ])
+    expect(site.mostInFlight()).toBe(1)
+    expect(
+      events.find(({ name }) => name === 'Lake Joondalup Parkrun'),
+    ).toEqual(
+      expect.objectContaining({
+        id: `joondalup:${parkrun}:2026-12-12T08:00`,
+        start: '2026-12-12T08:00:00+08:00',
+        venue: 'Neil Hawkins Park',
+        lat: -31.7434503,
+        lon: 115.7755061,
+        price: 'free',
+        source: 'joondalup',
+        credit: 'Events from the City of Joondalup',
+      }),
+    )
+    expect(
+      events.find(({ name }) => name.startsWith('Discovery Session')),
+    ).toEqual(
+      expect.objectContaining({
+        start: '2026-12-15T10:00:00+08:00',
+        venue: 'Joondalup Library',
+        price: 'paid',
+        priceFrom: 5,
+      }),
+    )
+  })
+
+  it("leaves out a page that's only for seniors, the same as Stirling's senior category", async () => {
+    const lines: string[] = []
+    const site = fakeSite([cardsFromToday()], joondalupPages)
+    const events = await councilEvents(joondalup, {
+      pauseMs: 0,
+      log: (line) => lines.push(line),
+    }).fetchEvents(site.fetcher)
+    // Joondalup files the seniors' table tennis at Mildenhall under Community event
+    expect(events.some(({ name }) => name === 'Table tennis')).toBe(false)
+    expect(lines.join('\n')).toContain(
+      'only for seniors, left out: Table tennis',
+    )
+  })
+
+  it("goes by the app's parks when a page has no map, and leaves it out when they don't have the venue either", async () => {
+    const noMap = page('lake-joondalup-parkrun').replace(
+      /<div class="googlemapcontainer[\s\S]*?<\/div>/,
+      '',
+    )
+    const site = () =>
+      fakeSite([cardsFromToday()], { ...joondalupPages, [parkrun]: noMap })
+    const neilHawkins: Place = {
+      id: 'way/6',
+      kind: 'park',
+      name: 'Neil Hawkins Park',
+      lat: -31.74,
+      lon: 115.77,
+      suburb: 'Joondalup',
+    }
+
+    const placed = await councilEvents(joondalup, {
+      ...quiet,
+      places: [neilHawkins],
+    }).fetchEvents(site().fetcher)
+    expect(
+      placed.find(({ name }) => name === 'Lake Joondalup Parkrun'),
+    ).toEqual(
+      expect.objectContaining({ venue: 'Neil Hawkins Park', lat: -31.74 }),
+    )
+
+    const lines: string[] = []
+    const unplaced = await councilEvents(joondalup, {
+      pauseMs: 0,
+      log: (line) => lines.push(line),
+    }).fetchEvents(site().fetcher)
+    expect(unplaced.some(({ name }) => name === 'Lake Joondalup Parkrun')).toBe(
+      false,
+    )
+    expect(lines.join('\n')).toContain(
+      'no map on the page and an unknown venue, left out: Neil Hawkins Park (Lake Joondalup Parkrun)',
+    )
   })
 })
