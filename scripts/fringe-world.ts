@@ -179,13 +179,16 @@ const isAnOuting = ({ name }: Session) => !NOT_AN_OUTING.test(name)
 const CLOCK = /^(\d{1,2}):(\d{2})\s*([ap]m)$/i
 const LENGTH = /^(?:(\d+)\s*hrs?)?\s*(?:(\d+)\s*mins?)?$/i
 
-const midnightOf = (day: string) => {
+export const midnightOf = (day: string) => {
   const [year, month, date] = day.split('-').map(Number)
   return perthMidnight(year, month, date)
 }
 
 // When it starts on Perth's clock, from its day and a time like 6:00pm
-export function startOf({ day, time }: Session): Date | undefined {
+export function startOf({
+  day,
+  time,
+}: Pick<Session, 'day' | 'time'>): Date | undefined {
   const clock = CLOCK.exec(time.trim())
   if (!clock) return undefined
   const pm = clock[3].toLowerCase() === 'pm'
@@ -278,7 +281,7 @@ async function listSessions(
 }
 
 // How many of each venue's sessions got left out, like "Hilton Garden Inn Busselton (4)"
-function tally(texts: string[]): string {
+export function tally(texts: string[]): string {
   const counts = new Map<string, number>()
   for (const text of texts) counts.set(text, (counts.get(text) ?? 0) + 1)
   return (

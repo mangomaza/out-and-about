@@ -18,6 +18,7 @@ import {
 } from './events.ts'
 import { fremantle } from './fremantle.ts'
 import { fringeWorld } from './fringe-world.ts'
+import { perthFestival } from './perth-festival.ts'
 import { subiacoEvents } from './subiaco.ts'
 import { visitPerth } from './visit-perth.ts'
 
@@ -46,6 +47,7 @@ function sourcesToFetch(places: Place[]): EventSource[] {
     visitPerth(),
     fremantle(),
     fringeWorld(),
+    perthFestival(),
     ...COUNCILS.map((council) => councilEvents(council, { places })),
     canningEvents({ places }),
     subiacoEvents({ places }),

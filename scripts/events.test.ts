@@ -4,6 +4,7 @@ import {
   collectEvents,
   countBySource,
   outOfCapitals,
+  sameName,
   similarNames,
   upcomingEvents,
   withoutDuplicates,
@@ -405,6 +406,157 @@ describe('withoutDuplicates', () => {
     expect(withoutDuplicates([office, dark])).toEqual([office, dark])
   })
 
+  // The real pair from 7 Dec: Visit Perth has the film from when the doors open, at a pin 280 m
+  // from the festival's own point for Somerville Auditorium
+  const horsesFromVisitPerth: Event = {
+    ...event(
+      'visit-perth:guided-by-horses-at-lotterywest-films:2026-12-08T18:00',
+      '2026-12-08T18:00:00+08:00',
+      '2026-12-08T23:30:00+08:00',
+    ),
+    name: 'Guided by Horses at Lotterywest Films',
+    type: 'film',
+    venue: 'Lotterywest Films',
+    lat: -31.97891,
+    lon: 115.81807,
+    source: 'visit-perth',
+    url: 'https://www.visitperth.com/events/guided-by-horses-at-lotterywest-films/',
+  }
+  const horsesFromFestival: Event = {
+    ...event(
+      'perth-festival:guided-by-horses:2026-12-08T20:00',
+      '2026-12-08T20:00:00+08:00',
+      '2026-12-09T00:00:00+08:00',
+    ),
+    name: 'Guided by Horses',
+    type: 'film',
+    venue: 'Somerville Auditorium',
+    lat: -31.97709,
+    lon: 115.82013,
+    price: 'paid',
+    priceFrom: 25,
+    source: 'perth-festival',
+    url: 'https://www.perthfestival.com.au/program/season-2027/guided-by-horses',
+  }
+
+  it("keeps the festival's copy of a film over Visit Perth's, though Visit Perth pins it 280 m away", () => {
+    expect(
+      withoutDuplicates([horsesFromVisitPerth, horsesFromFestival]),
+    ).toEqual([horsesFromFestival])
+  })
+
+  it("keeps the festival's copy over Eventfinda's too", () => {
+    const fromEventfinda = {
+      ...horsesFromFestival,
+      id: 'eventfinda:412345:2026-12-08T20:00',
+      name: 'Guided by Horses | Lotterywest Films',
+      source: 'eventfinda',
+    }
+    expect(withoutDuplicates([fromEventfinda, horsesFromFestival])).toEqual([
+      horsesFromFestival,
+    ])
+  })
+
+  it('keeps a different film at the same cinema the same night', () => {
+    const minotaur = {
+      ...horsesFromVisitPerth,
+      id: 'visit-perth:minotaur-at-lotterywest-films:2026-12-08T18:00',
+      name: 'Minotaur at Lotterywest Films',
+    }
+    expect(withoutDuplicates([minotaur, horsesFromFestival])).toEqual([
+      minotaur,
+      horsesFromFestival,
+    ])
+  })
+
+  it("keeps two of the festival's shows at one venue the same night, and drops Visit Perth's copy of each", () => {
+    const atTheEmbassy = (
+      id: string,
+      name: string,
+      start: string,
+      source: string,
+    ): Event => ({
+      ...event(id, start, '2027-02-13T00:00:00+08:00'),
+      name,
+      venue: 'The Embassy',
+      lat: -31.95485,
+      lon: 115.86049,
+      source,
+    })
+    const early = atTheEmbassy(
+      'perth-festival:ali-bodycoat-the-embassy-big-band:2027-02-12T18:00',
+      'Ali Bodycoat & The Embassy Big Band',
+      '2027-02-12T18:00:00+08:00',
+      'perth-festival',
+    )
+    const late = atTheEmbassy(
+      'perth-festival:salty-brine:2027-02-12T21:30',
+      'Salty Brine',
+      '2027-02-12T21:30:00+08:00',
+      'perth-festival',
+    )
+    const earlyCopy = {
+      ...atTheEmbassy(
+        'visit-perth:ali-bodycoat:2027-02-12T18:00',
+        'Ali Bodycoat & The Embassy Big Band at The Embassy',
+        '2027-02-12T18:00:00+08:00',
+        'visit-perth',
+      ),
+      lat: -31.95632,
+      lon: 115.85899,
+    }
+    const lateCopy = {
+      ...earlyCopy,
+      id: 'visit-perth:salty-brine:2027-02-12T21:30',
+      name: 'Salty Brine at The Embassy',
+      start: '2027-02-12T21:30:00+08:00',
+    }
+    expect(withoutDuplicates([earlyCopy, lateCopy, early, late])).toEqual([
+      early,
+      late,
+    ])
+  })
+
+  it('only reaches past 200 m for two sources with the very same name', () => {
+    const market = (id: string, name: string, source: string): Event => ({
+      ...event(id, '2026-12-11T16:30:00+08:00', '2026-12-11T21:30:00+08:00'),
+      name,
+      source,
+    })
+    const twilight = market(
+      'visit-perth:twilight-food-market:2026-12-11T16:30',
+      'Twilight Food Market',
+      'visit-perth',
+    )
+    // About 280 m away, like the two pins for Somerville Auditorium
+    const along = { lat: -31.95418, lon: 115.87506 }
+    const hawkers = {
+      ...market(
+        'eventfinda:1:2026-12-11T16:30',
+        'Twilight Hawkers Market',
+        'eventfinda',
+      ),
+      ...along,
+    }
+    const sameSource = {
+      ...twilight,
+      id: 'visit-perth:twilight-food-market-2:2026-12-11T16:30',
+      ...along,
+    }
+    const halfAKilometreOn = {
+      ...market(
+        'eventfinda:2:2026-12-11T16:30',
+        'Twilight Food Market',
+        'eventfinda',
+      ),
+      lat: -31.951,
+      lon: 115.873,
+    }
+    expect(withoutDuplicates([twilight, hawkers])).toHaveLength(2)
+    expect(withoutDuplicates([twilight, sameSource])).toHaveLength(2)
+    expect(withoutDuplicates([twilight, halfAKilometreOn])).toHaveLength(2)
+  })
+
   it("keeps a Visit Perth session that's on at a different time from Eventfinda's", () => {
     const morning = {
       ...visitPerthSession('2026-12-13'),
@@ -448,6 +600,31 @@ describe('similarNames', () => {
 
   it("doesn't match names that only share one word", () => {
     expect(similarNames('Christmas Concert', 'Christmas Market')).toBe(false)
+  })
+})
+
+describe('sameName', () => {
+  const cinemas = ['Lotterywest Films', 'Somerville Auditorium']
+
+  it("matches names that are word for word the same once the venue's left out", () => {
+    expect(
+      sameName(
+        'Guided by Horses at Lotterywest Films',
+        'Guided by Horses',
+        cinemas,
+      ),
+    ).toBe(true)
+    expect(sameName('Brass on the Grass', 'BRASS ON THE GRASS 2026')).toBe(true)
+  })
+
+  it("doesn't match names that are only alike", () => {
+    expect(sameName('Twilight Food Market', 'Twilight Hawkers Market')).toBe(
+      false,
+    )
+    expect(sameName('Comedy Night', 'Late Night Comedy')).toBe(false)
+    expect(
+      sameName('Minotaur at Lotterywest Films', 'Guided by Horses', cinemas),
+    ).toBe(false)
   })
 })
 

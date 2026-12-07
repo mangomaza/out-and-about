@@ -75,6 +75,11 @@ const THANKED = [
     href: 'https://fringeworld.com.au/',
   },
   {
+    source: 'perth-festival',
+    name: 'Perth Festival',
+    href: 'https://www.perthfestival.com.au/program',
+  },
+  {
     source: 'stirling',
     the: true,
     name: 'City of Stirling',
