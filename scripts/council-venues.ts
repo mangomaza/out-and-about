@@ -539,6 +539,51 @@ export const VINCENT_SUBURBS = new Set([
   'West Perth',
 ])
 
+// Leisurelife Centre, way/442376004
+const leisurelifeCentre = {
+  name: 'Leisurelife Centre',
+  lat: -31.98407,
+  lon: 115.89948,
+}
+
+export const SOUTH_PERTH_VENUES = new Map<string, Venue>([
+  // node/13479224158
+  [
+    'Sir James Mitchell Park - Flagpole',
+    {
+      name: 'Sir James Mitchell Park - Flagpole',
+      lat: -31.97448,
+      lon: 115.86135,
+    },
+  ],
+  // The corner of Mill Point Road and Coode Street
+  [
+    'Sir James Mitchell Park, Cnr of Mill Point Road and Coode Street, South Perth',
+    { name: 'Sir James Mitchell Park', lat: -31.97726, lon: 115.8648 },
+  ],
+  // node/7736977349
+  [
+    'South Perth Library',
+    { name: 'South Perth Library', lat: -31.98798, lon: 115.86666 },
+  ],
+  // node/6448925696
+  [
+    'Manning Library',
+    { name: 'Manning Library', lat: -32.01545, lon: 115.86747 },
+  ],
+  ['Victoria Park Leisurelife Centre', leisurelifeCentre],
+])
+
+export const SOUTH_PERTH_SUBURBS = new Set([
+  'Como',
+  'Karawara',
+  'Kensington',
+  'Manning',
+  'Salter Point',
+  'South Perth',
+  'Waterford',
+])
+
 // Victoria Park's list gives each event's venue, so the ones it doesn't know never get their page
 // fetched. The library is just its street address. The community cinema is the outdoor one in
 // Charles Paterson Park, by the Causeway (ADR-044).
@@ -560,11 +605,7 @@ export const VICTORIA_PARK_VENUES = new Map<string, Venue>([
     'John MacMillan Park, Kent St, East Victoria Park WA 6101',
     { name: 'John Macmillan Park', lat: -31.98346, lon: 115.89987 },
   ],
-  // way/442376004
-  [
-    'Leisurelife Centre, East Victoria Park',
-    { name: 'Leisurelife Centre', lat: -31.98407, lon: 115.89948 },
-  ],
+  ['Leisurelife Centre, East Victoria Park', leisurelifeCentre],
   // way/695799456
   ['Optus Stadium', { name: 'Optus Stadium', lat: -31.95104, lon: 115.88908 }],
 ])

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { bayswaterEvents, timesOf } from './bayswater.ts'
+import { bayswaterEvents } from './bayswater.ts'
+import { timesOfDay } from './councils.ts'
 
 // Saved from the City of Bayswater's what's on search on 7 Dec 2026: its calendar's links to 20
 // Dec, plus one in January, cut to each link and name, and five event pages cut to their price tag,
@@ -137,22 +138,28 @@ describe('bayswaterEvents', () => {
   })
 })
 
-describe('timesOf', () => {
+describe('timesOfDay', () => {
   it('reads the ways its pages write the time, as 24 hour clock', () => {
-    expect(timesOf('5:30PM - 6:30PM')).toEqual({ from: '17:30', to: '18:30' })
-    expect(timesOf('9am - 10.30am')).toEqual({ from: '09:00', to: '10:30' })
-    expect(timesOf('12.30pm - 2.30pm')).toEqual({ from: '12:30', to: '14:30' })
-    expect(timesOf('5pm - 8:30pm')).toEqual({ from: '17:00', to: '20:30' })
+    expect(timesOfDay('5:30PM - 6:30PM')).toEqual({
+      from: '17:30',
+      to: '18:30',
+    })
+    expect(timesOfDay('9am - 10.30am')).toEqual({ from: '09:00', to: '10:30' })
+    expect(timesOfDay('12.30pm - 2.30pm')).toEqual({
+      from: '12:30',
+      to: '14:30',
+    })
+    expect(timesOfDay('5pm - 8:30pm')).toEqual({ from: '17:00', to: '20:30' })
   })
 
   it('takes a start with no am or pm from the end, unless that puts it after the end', () => {
-    expect(timesOf('5.30 – 8.30pm')).toEqual({ from: '17:30', to: '20:30' })
-    expect(timesOf('5 - 8.30pm')).toEqual({ from: '17:00', to: '20:30' })
-    expect(timesOf('11 - 1pm')).toEqual({ from: '11:00', to: '13:00' })
+    expect(timesOfDay('5.30 – 8.30pm')).toEqual({ from: '17:30', to: '20:30' })
+    expect(timesOfDay('5 - 8.30pm')).toEqual({ from: '17:00', to: '20:30' })
+    expect(timesOfDay('11 - 1pm')).toEqual({ from: '11:00', to: '13:00' })
   })
 
   it("has no times for a day that doesn't say", () => {
-    expect(timesOf('All day')).toBeUndefined()
-    expect(timesOf('')).toBeUndefined()
+    expect(timesOfDay('All day')).toBeUndefined()
+    expect(timesOfDay('')).toBeUndefined()
   })
 })
