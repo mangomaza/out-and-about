@@ -238,6 +238,22 @@ interface BodyProps {
   shared?: { picks: (Place | Event)[]; finished: number; missing: number }
 }
 
+// The same as Body's checks before it draws the panels. The tab bar waits for them too, so its tabs
+// never point at a panel that isn't there.
+function canDeal(
+  location: LocationState,
+  places: PlacesState,
+  events: Event[] | undefined,
+  weather: WeatherFile | null | undefined,
+): boolean {
+  return (
+    location.status === 'found' &&
+    places.status === 'ready' &&
+    events !== undefined &&
+    weather !== undefined
+  )
+}
+
 function Body({
   tab,
   location,
@@ -716,7 +732,9 @@ function App() {
           hasWeather={Boolean(weather)}
           hasSea={Boolean(weather?.coast)}
         />
-        {!shared && <TabBar tab={tab} choose={setTab} />}
+        {!shared && canDeal(start, places, events, weather) && (
+          <TabBar tab={tab} choose={setTab} />
+        )}
         <SwitchSheet
           open={isSwitching}
           choices={shown}
