@@ -643,6 +643,14 @@ describe('toPlaces', () => {
     expect(iceCream.filter((place) => 'treat' in place)).toEqual([])
   })
 
+  it('keeps pubs with the bars, but marks them as pubs', () => {
+    const pub = withTags({ amenity: 'pub' })
+    const bar = withTags({ amenity: 'bar' })
+    expect(pub).toMatchObject({ kind: 'bar', pub: true })
+    expect(bar.kind).toBe('bar')
+    expect('pub' in bar).toBe(false)
+  })
+
   it('says what a restaurant serves, by where the food is from or by the dish', () => {
     const served = [
       'thai',

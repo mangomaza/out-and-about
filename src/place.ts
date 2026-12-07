@@ -146,6 +146,8 @@ export interface Place {
   treat?: string
   // What a restaurant serves, like "Thai" or "pizza", as it reads mid-sentence (ADR-034)
   cuisine?: string
+  // A bar that's a pub, so its label says so (ADR-003)
+  pub?: true
 }
 
 // What a walking trail's route relation says about it (ADR-027)
