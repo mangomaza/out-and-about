@@ -347,6 +347,12 @@ describe('nameMatch', () => {
       }),
     ).toBeUndefined()
   })
+
+  it("doesn't match a venue that's another place in the park, whatever word it ends on", () => {
+    const kingsPark = { ...langleyPark, name: 'Kings Park' }
+    expect(nameMatch('Botanical Cafe, Kings Park', kingsPark)).toBeUndefined()
+    expect(nameMatch('Kings Park Tea Rooms West', kingsPark)).toBeUndefined()
+  })
 })
 
 describe('eventsAtPlaces', () => {
