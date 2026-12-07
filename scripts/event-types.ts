@@ -11,9 +11,10 @@ const NAME_WORDS: [EventType, RegExp][] = [
   ['tour', /\b(?:tours?|cruises?)\b/i],
   ['market', /\b(?:markets?|bazaars?|swap meets?)\b/i],
   ['dance', /\b(?:dance|dancing|ballet)\b/i],
+  // A single, album or EP launch is a gig, while a book or anthology launch stays a talk (ADR-050)
   [
     'live music',
-    /\b(?:music|jazz|blues|concerts?|gigs?|bands?|orchestras?|symphony|choirs?|carols|carollers|singing|acoustic|drumming)\b/i,
+    /\b(?:music|jazz|blues|concerts?|gigs?|bands?|orchestras?|symphony|choirs?|carols|carollers|singing|acoustic|drumming|(?:single|album|ep|record|vinyl) launch(?:es)?)\b/i,
   ],
   [
     'theatre',
@@ -54,14 +55,4 @@ export function eventType(
   hinted?: EventType,
 ): EventType | undefined {
   return said ?? typeFromName(name) ?? hinted
-}
-
-// Everything a gig venue lists is a gig unless it says otherwise, since a band's "Australia Tour"
-// or "Single Launch" isn't a tour or a talk. Only a quiz, comedy, a film or a market in the name
-// beats that, like Mojos Pub Quiz (ADR-050).
-const NOT_GIGS: EventType[] = ['quiz', 'comedy', 'film', 'market']
-
-export function gigType(name: string, said?: EventType): EventType {
-  const named = typeFromName(name)
-  return said ?? (named && NOT_GIGS.includes(named) ? named : 'live music')
 }

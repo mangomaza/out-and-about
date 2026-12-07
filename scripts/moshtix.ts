@@ -9,8 +9,8 @@ import {
   perthDate,
   priceOf,
 } from './councils.ts'
-import { eventType, gigType } from './event-types.ts'
 import { type EventSource, type Fetcher, WINDOW_DAYS } from './events.ts'
+import { showType } from './gig-venues.ts'
 import { perthAt } from './venue-times.ts'
 
 // Mojos' and Freo.Social's own gig pages each read a Moshtix RSS feed of that venue's gigs. The
@@ -114,9 +114,12 @@ export function readMoshtixFeed(xml: string): MoshtixGig[] {
 }
 
 function typeOf({ name, category }: MoshtixGig): EventType | undefined {
-  if (category === 'Live Music') return gigType(name)
   if (category === 'Comedy') return 'comedy'
-  return eventType(name)
+  return showType(
+    name,
+    undefined,
+    category === 'Live Music' ? 'live music' : undefined,
+  )
 }
 
 function toEvent(gig: MoshtixGig, feed: Feed): Event {

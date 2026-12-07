@@ -2,8 +2,8 @@ import type { Event, EventType, Price } from '../src/event.ts'
 import { addDays, startOfPerthDay, toPerthIso } from '../src/perth-time.ts'
 import type { Venue } from './council-venues.ts'
 import { cleanText, councilRequests, perthDate } from './councils.ts'
-import { gigType } from './event-types.ts'
 import { type EventSource, type Fetcher, WINDOW_DAYS } from './events.ts'
+import { showType } from './gig-venues.ts'
 
 // The Rosemount Hotel's gig page fills itself from Oztix's Algolia search in the browser, with a
 // public search key that only reads the Rosemount's own index. The source makes the same one
@@ -72,12 +72,12 @@ function runOf(hit: OztixHit): Run | undefined {
 }
 
 // Oztix files a gig under its genres, plus Free Event when there's no ticket to buy, and a few that
-// say it isn't a gig
-function typeOf(name: string, categories: string[]): EventType {
-  if (categories.includes('Comedy')) return gigType(name, 'comedy')
+// say it isn't a gig. Otherwise the name decides, and it's a gig when the name doesn't say (ADR-050).
+function typeOf(name: string, categories: string[]): EventType | undefined {
+  if (categories.includes('Comedy')) return showType(name, 'comedy')
   if (categories.includes('Exhibition / Expo'))
-    return gigType(name, 'exhibition')
-  return gigType(name)
+    return showType(name, 'exhibition')
+  return showType(name, undefined, 'live music')
 }
 
 // Free when Oztix says so or the cheapest ticket is $0. A gig with no price at all is often sold
@@ -96,11 +96,12 @@ const outletPage = (url: string) => url.split('?')[0]
 
 function toEvent(hit: OztixHit, { start, end }: Run, venue: Venue): Event {
   const name = cleanText(hit.EventName)
+  const type = typeOf(name, hit.Categories ?? [])
   return {
     id: `${SOURCE}:${hit.EventId}`,
     kind: 'event',
     name,
-    type: typeOf(name, hit.Categories ?? []),
+    ...(type && { type }),
     start: toPerthIso(start),
     end: toPerthIso(end),
     allDay: false,
