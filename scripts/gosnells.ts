@@ -8,7 +8,6 @@ import {
 } from './council-venues.ts'
 import {
   MOST_EVENT_PAGES,
-  MOST_LISTING_PAGES,
   PAUSE_MS,
   cleanText,
   councilRequests,
@@ -31,6 +30,9 @@ const SITE = 'https://www.gosnells.wa.gov.au'
 const SOURCE = 'gosnells'
 const NAME = 'City of Gosnells'
 const CREDIT = `Events from the ${NAME}`
+// On 7 Dec three pages only reached the 16th of a window that ran to the 17th, so a busy week
+// needs four. Five leaves room, and a page past the window is never asked for.
+const MOST_LISTING_PAGES = 5
 // What's filed under Event from today on, which leaves out the seniors' and library's weekly
 // programs and the gallery's exhibitions
 const LIST = `${SITE}/Events-Directory?dlv_OC%20CL%20Public%20Events%20Listing=(dd_OC%20Event%20Categories=Event)(dd_OC%20Composite%20Date=0d)`

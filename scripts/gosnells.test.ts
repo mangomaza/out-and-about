@@ -18,6 +18,8 @@ const SITE = 'https://www.gosnells.wa.gov.au'
 const LIST = `${SITE}/Events-Directory?dlv_OC%20CL%20Public%20Events%20Listing=(dd_OC%20Event%20Categories=Event)(dd_OC%20Composite%20Date=0d)`
 const PAGE_2 = `${LIST}(pageindex=2)`
 const PAGE_3 = `${LIST}(pageindex=3)`
+const PAGE_4 = `${LIST}(pageindex=4)`
+const PAGE_5 = `${LIST}(pageindex=5)`
 const CHOIR = `${SITE}/Events-Directory/Libraries/Christmas-Choir-Performance-and-Sing-Along`
 const CAROL = `${SITE}/Events-Directory/DRPAC/A-Christmas-Carol`
 const JINGLE = `${SITE}/Events-Directory/Major-events/Jingle-All-the-Way`
@@ -180,18 +182,28 @@ describe('gosnellsEvents', () => {
     expect(site.urls()).not.toContain(PAGE_2)
   })
 
-  it("reads at most three pages of the calendar, and says how far they reach when that's not the whole window", async () => {
+  it("reads at most five pages of the calendar, and says how far they reach when that's not the whole window", async () => {
     const site = fakeSite({
       ...PAGES,
       [PAGE_2]: PAGES[LIST],
       [PAGE_3]: PAGES[LIST],
+      [PAGE_4]: PAGES[LIST],
+      [PAGE_5]: PAGES[LIST],
     })
     const { lines } = await run(site)
 
     // The same events on every page are only fetched once
-    expect(site.urls()).toEqual([LIST, PAGE_2, PAGE_3, CHOIR, CAROL])
+    expect(site.urls()).toEqual([
+      LIST,
+      PAGE_2,
+      PAGE_3,
+      PAGE_4,
+      PAGE_5,
+      CHOIR,
+      CAROL,
+    ])
     expect(lines).toContain(
-      "Only reading the first 3 pages of the City of Gosnells' calendar, which reach 2026-12-10",
+      "Only reading the first 5 pages of the City of Gosnells' calendar, which reach 2026-12-10",
     )
   })
 
