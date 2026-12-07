@@ -52,6 +52,33 @@
   box-shadow: var(--shadow-float);
 }
 
+/* The kind on the left and Train or bus on the right. The link's 44 px tap area reaches into the
+   card's padding, so the row stays as tall as the label. */
+.map-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.map-card-transit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  margin: calc((1.4em - var(--tap)) / 2) calc(-1 * var(--space-1));
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-s);
+  font: var(--text-small);
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.map-card-transit:active {
+  background: var(--card-pressed);
+}
+
 .map-card-kind {
   font: var(--text-label);
   letter-spacing: 0.06em;

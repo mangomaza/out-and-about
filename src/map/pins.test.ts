@@ -40,15 +40,26 @@ describe('describePin', () => {
     expect(pin.detail).toBe('0.6 km · ~10 min walk')
   })
 
-  it('sends a place to the maps, like its card', () => {
+  it('gives directions the way the switch says, like the deck', () => {
+    const walk = describePin(russellSquare, northbridge, 'walk', 'now', now)
+    expect(walk.href).toContain('google.com/maps/dir/')
+    expect(walk.href).toContain('Russell%20Square')
+    expect(walk.href).toContain('travelmode=walking')
+    expect(walk.opens).toBe('Google Maps')
+    const drive = describePin(russellSquare, northbridge, 'drive', 'now', now)
+    expect(drive.href).toContain('travelmode=driving')
+  })
+
+  it('has train and bus directions too', () => {
     const pin = describePin(russellSquare, northbridge, 'walk', 'now', now)
-    expect(pin.href).toContain('google.com/maps/search')
-    expect(pin.href).toContain('Russell%20Square')
+    expect(pin.transit).toContain('travelmode=transit')
+    expect(pin.transit).toContain('Russell%20Square')
   })
 
   it("opens an event's listing, with its price and time", () => {
     const pin = describePin(gig, northbridge, 'walk', 'now', now)
     expect(pin.href).toBe('https://example.com/brass')
+    expect(pin.opens).toBe('its listing')
     expect(pin.label).toBe('Event · Free')
     expect(pin.detail).toContain('7:30 pm')
   })

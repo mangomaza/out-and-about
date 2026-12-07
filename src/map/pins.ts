@@ -2,7 +2,12 @@ import type { LatLon } from '../distance.ts'
 import { distanceKm } from '../distance.ts'
 import type { Event } from '../event.ts'
 import { describeEvent, eventLabel } from '../event-details.ts'
-import { describePick, googleMapsUrl, kindLabel } from '../pick-details.ts'
+import {
+  describePick,
+  googleDirectionsUrl,
+  kindLabel,
+  openFor,
+} from '../pick-details.ts'
 import type { Kind, Place } from '../place.ts'
 import type { Mode } from '../ranking.ts'
 import { describeOpening, type When } from '../switches.ts'
@@ -24,13 +29,17 @@ const KIND_COLOURS: Record<Kind, string> = {
 export interface PinText {
   label: string
   detail: string
-  // Where Let's go takes you, the same as tapping the pick's card
+  // Where Let's go takes you and what it opens, the same as the deck's Let's go
   href: string
+  opens: string
+  // Google Maps' train and bus directions, like the deck card's Train or bus
+  transit: string
   colour: string
 }
 
 // What the card over a tapped pin says, like "Park" and "0.7 km · ~11 min walk", or for an event
-// its price and when it's on. An event with a listing opens it, and anything else the maps.
+// its price and when it's on. Let's go is openFor's, so an event with a listing opens it and
+// anything else gets walking or driving directions by the switch.
 export function describePin(
   pick: Place | Event,
   here: LatLon,
@@ -39,20 +48,22 @@ export function describePin(
   now: Date,
 ): PinText {
   const km = distanceKm(here, pick)
-  const colour = `var(--kind-${KIND_COLOURS[pick.kind]})`
+  const links = {
+    ...openFor(pick, mode),
+    transit: googleDirectionsUrl(pick, 'transit'),
+    colour: `var(--kind-${KIND_COLOURS[pick.kind]})`,
+  }
   if ('venue' in pick) {
     return {
       label: eventLabel(pick),
       detail: describeEvent(pick, km, now),
-      href: pick.url ?? googleMapsUrl(pick),
-      colour,
+      ...links,
     }
   }
   return {
     label: kindLabel(pick.kind),
     detail: describePick(km, mode, describeOpening(pick, when, now)),
-    href: googleMapsUrl(pick),
-    colour,
+    ...links,
   }
 }
 

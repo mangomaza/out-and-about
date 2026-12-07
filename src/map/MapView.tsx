@@ -12,6 +12,7 @@ import {
 } from 'react'
 import type { LatLon } from '../distance.ts'
 import type { Event } from '../event.ts'
+import Icon from '../icons/Icon.tsx'
 import type { Look } from '../look.ts'
 import { keyOf } from '../pick-key.ts'
 import type { Place } from '../place.ts'
@@ -63,7 +64,8 @@ interface PinCardProps {
   ref: Ref<HTMLDivElement>
 }
 
-// Over a tapped pin, above the map's credit line, which has to stay in view
+// Over a tapped pin, above the map's credit line, which has to stay in view. Its links are the deck's:
+// Let's go by the Walk and Drive switch, and Train or bus beside the kind, where it fits.
 function PinCard({
   pick,
   text,
@@ -84,9 +86,21 @@ function PinCard({
       tabIndex={-1}
       onKeyDown={onKeyDown}
     >
-      <span className="map-card-kind" style={{ color: text.colour }}>
-        {text.label}
-      </span>
+      <div className="map-card-top">
+        <span className="map-card-kind" style={{ color: text.colour }}>
+          {text.label}
+        </span>
+        <a
+          className="map-card-transit"
+          href={text.transit}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Train or bus to ${pick.name}, in Google Maps`}
+        >
+          <Icon name="transit" />
+          Train or bus
+        </a>
+      </div>
       <h2 id="map-card-name" className="map-card-name">
         {pick.name}
       </h2>
@@ -97,7 +111,7 @@ function PinCard({
           href={text.href}
           target="_blank"
           rel="noreferrer"
-          aria-label={`Let's go to ${pick.name}`}
+          aria-label={`Let's go to ${pick.name}, in ${text.opens}`}
         >
           Let's go
         </a>
