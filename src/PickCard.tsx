@@ -133,10 +133,9 @@ function Picture({ pick, photo, fail }: PictureProps) {
 
 // "After: Gelare, ice cream · 200 m · till 10 pm" under an outdoor pick (ADR-020). VoiceOver
 // gets the whole line as the link's name, so the text around the link is hidden from it to save
-// reading it twice. The comma goes with the name, so it follows a cut-short name's ellipsis and
-// never starts the second line.
+// reading it twice. The comma goes with the name, so it never starts the second line.
 function AfterLine({ after }: { after: After }) {
-  const { kind, detail, label } = describeAfter(after)
+  const { name, kind, detail, label } = describeAfter(after)
   return (
     <p className="pick-after">
       <span aria-hidden="true">After: </span>
@@ -147,7 +146,7 @@ function AfterLine({ after }: { after: After }) {
           rel="noreferrer"
           aria-label={label}
         >
-          {after.place.name}
+          {name}
         </a>
         <span aria-hidden="true">, </span>
       </span>

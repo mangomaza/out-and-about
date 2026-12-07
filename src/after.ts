@@ -122,6 +122,8 @@ export function afterFor(
 const roughMetres = (km: number) => Math.max(50, Math.round(km * 20) * 50)
 
 export interface AfterText {
+  // The name on the link, cut short at a word when it's long, like "James Parker…"
+  name: string
   // "ice cream", in the food colour on the card
   kind: string
   // "200 m · till 10 pm"
@@ -130,12 +132,26 @@ export interface AfterText {
   label: string
 }
 
+// Long enough for most names, like The Brass Monkey, and short enough for the line to fit on a phone.
+// The cut is made here rather than with a CSS ellipsis, which leaves the rest of the name's box as a
+// gap before the comma.
+const LONGEST_NAME = 16
+
+function shortName(name: string): string {
+  if (name.length <= LONGEST_NAME) return name
+  const lastSpace = name.lastIndexOf(' ', LONGEST_NAME)
+  const kept =
+    lastSpace > 0 ? name.slice(0, lastSpace) : name.slice(0, LONGEST_NAME)
+  return `${kept.replace(/[\s&,:–-]+$/, '')}…`
+}
+
 // The card shows "After: Gelare, ice cream · 200 m · till 10 pm", with the name opening the same maps
 // search a card does
 export function describeAfter({ place, km, opening }: After): AfterText {
   const kind = kindLabel(place.kind).toLowerCase()
   const metres = roughMetres(km)
   return {
+    name: shortName(place.name),
     kind,
     detail: `${metres} m · ${opening}`,
     label: `After this, ${place.name}, ${kind}, ${metres} metres, open ${opening}, in Google Maps`,

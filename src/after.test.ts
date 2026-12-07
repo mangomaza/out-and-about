@@ -367,11 +367,28 @@ describe('describeAfter', () => {
     expect(
       describeAfter({ place: gelare, km: 0.2, opening: 'till 10 pm' }),
     ).toEqual({
+      name: 'Gelare',
       kind: 'ice cream',
       detail: '200 m · till 10 pm',
       label:
         'After this, Gelare, ice cream, 200 metres, open till 10 pm, in Google Maps',
     })
+  })
+
+  it('cuts a long name short at a word, with the whole name still read out', () => {
+    const named = (name: string) =>
+      describeAfter({
+        place: { ...pub, name },
+        km: 0.1,
+        opening: 'till 10:30 pm',
+      })
+    expect(named('James Parker Sushi & Sake').name).toBe('James Parker…')
+    expect(named('James Parker Sushi & Sake').label).toContain(
+      'James Parker Sushi & Sake',
+    )
+    expect(named('The Brass Monkey').name).toBe('The Brass Monkey')
+    expect(named('Northbridge Brewing Company').name).toBe('Northbridge…')
+    expect(named('Gelatissimo-Northbridge').name).toBe('Gelatissimo-Nort…')
   })
 
   it('reads the weekend evenings as part of the sentence', () => {
