@@ -4,8 +4,9 @@ export type { Venue }
 
 // The councils' listings name each event's venue but never say where it is, and their pages only
 // give a street address. These are the venues their outings used on 7 Dec 2026, by the name the
-// listing gives them, each with its point from the OpenStreetMap element in the comment. An event
-// anywhere else gets left out, and the run's log names the venue, so it's clear which one to add
+// listing gives them, each with its point from the OpenStreetMap element in the comment. A venue
+// that isn't here can still be one of the app's own parks, beaches or reserves, and an event
+// anywhere else gets left out, with the run's log naming the venue, so it's clear which one to add
 // here (ADR-040).
 export const STIRLING_VENUES = new Map<string, Venue>([
   // way/24973162
@@ -56,6 +57,17 @@ export const STIRLING_VENUES = new Map<string, Venue>([
     'Scarborough Primary School',
     { name: 'Scarborough Primary School', lat: -31.89697, lon: 115.76708 },
   ],
+  // way/468718995, the Herb Graham Recreation Centre on Ashbury Crescent, which the City renamed
+  // Stirling Leisure Mirrabooka. The listing has an en dash in the name.
+  [
+    'Stirling Leisure \u2013 Mirrabooka',
+    { name: 'Stirling Leisure Mirrabooka', lat: -31.86691, lon: 115.86131 },
+  ],
+  // way/145972277, Inglewood Library
+  [
+    'Stirling Libraries - Inglewood',
+    { name: 'Inglewood Library', lat: -31.92093, lon: 115.88551 },
+  ],
 ])
 
 export const WANNEROO_VENUES = new Map<string, Venue>([
@@ -88,6 +100,15 @@ export const WANNEROO_VENUES = new Map<string, Venue>([
     'The Central',
     { name: 'The Central, Butler', lat: -31.6365, lon: 115.6994 },
   ],
+  // way/243606447, which the library's events give by its own name
+  [
+    'Wanneroo Library and Cultural Centre',
+    {
+      name: 'Wanneroo Library and Cultural Centre',
+      lat: -31.75066,
+      lon: 115.80558,
+    },
+  ],
   // way/243606447, the Wanneroo Library and Cultural Centre, which has the gallery and museum in it
   [
     'Wanneroo Regional Gallery',
@@ -102,4 +123,79 @@ export const WANNEROO_VENUES = new Map<string, Venue>([
     'Wanneroo Showgrounds',
     { name: 'Wanneroo Showgrounds', lat: -31.75736, lon: 115.80396 },
   ],
+])
+
+// Each council's suburbs, so a venue the table doesn't have only matches one of the app's parks
+// whose nearest suburb is one of them. A box around Wanneroo would take in the whole City of
+// Joondalup, and one around Stirling bits of Cambridge, Vincent and Bayswater. Churchlands, Mount
+// Lawley and Wembley Downs are only partly Stirling's.
+export const STIRLING_SUBURBS = new Set([
+  'Balcatta',
+  'Balga',
+  'Carine',
+  'Churchlands',
+  'Coolbinia',
+  'Dianella',
+  'Doubleview',
+  'Glendalough',
+  'Gwelup',
+  'Hamersley',
+  'Herdsman',
+  'Inglewood',
+  'Innaloo',
+  'Joondanna',
+  'Karrinyup',
+  'Menora',
+  'Mirrabooka',
+  'Mount Lawley',
+  'Nollamara',
+  'North Beach',
+  'Osborne Park',
+  'Scarborough',
+  'Stirling',
+  'Trigg',
+  'Tuart Hill',
+  'Watermans Bay',
+  'Wembley Downs',
+  'Westminster',
+  'Woodlands',
+  'Yokine',
+])
+
+export const WANNEROO_SUBURBS = new Set([
+  'Alexander Heights',
+  'Alkimos',
+  'Ashby',
+  'Banksia Grove',
+  'Butler',
+  'Carabooda',
+  'Carramar',
+  'Clarkson',
+  'Darch',
+  'Eglinton',
+  'Girrawheen',
+  'Gnangara',
+  'Hocking',
+  'Jandabup',
+  'Jindalee',
+  'Koondoola',
+  'Landsdale',
+  'Madeley',
+  'Marangaroo',
+  'Mariginiup',
+  'Merriwa',
+  'Mindarie',
+  'Neerabup',
+  'Nowergup',
+  'Pearsall',
+  'Pinjar',
+  'Quinns Rocks',
+  'Ridgewood',
+  'Sinagra',
+  'Tamala Park',
+  'Tapping',
+  'Two Rocks',
+  'Wangara',
+  'Wanneroo',
+  'Yanchep',
 ])

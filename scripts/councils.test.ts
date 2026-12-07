@@ -16,12 +16,14 @@ import {
   searchUrl,
   toEvents,
   typeOf,
+  venueFromPlaces,
 } from './councils.ts'
+import type { Place } from '../src/place.ts'
 
 const [stirling, wanneroo] = COUNCILS
 
-// Event pages saved from the sites on 7 Dec 2026, trimmed to the title, the cost and the add to
-// calendar block, and the first few events of each site's search
+// Event pages saved from the sites on 7 Dec 2026, trimmed to the title, the cost, any list of
+// dates and the add to calendar block, and the first few events of each site's search
 const page = (slug: string) =>
   readFileSync(
     new URL(`./fixtures/councils/${slug}.html`, import.meta.url),
@@ -130,6 +132,24 @@ describe('isAnOuting', () => {
     expect(isAnOuting('Ordinary Council Meeting | December 2026', [])).toBe(
       false,
     )
+    expect(isAnOuting('Council Agenda Briefing', ['Council'])).toBe(false)
+    expect(isAnOuting('Resume help', ['Libraries'])).toBe(false)
+    expect(
+      isAnOuting('Personal and spiritual development classes', ['Libraries']),
+    ).toBe(false)
+  })
+
+  it('keeps community celebrations and visits from Santa, even at the library', () => {
+    expect(
+      isAnOuting('Alkimos Aquatic Recreation Centre | Community celebration', [
+        'Council',
+        'Sport and recreation',
+      ]),
+    ).toBe(true)
+    expect(isAnOuting('Once upon a community celebration', ['Libraries'])).toBe(
+      true,
+    )
+    expect(isAnOuting('Santa and his elf', ['Libraries'])).toBe(true)
   })
 })
 
@@ -137,6 +157,7 @@ describe('typeOf', () => {
   it('goes by the name first, then kids for an event filed under children or families', () => {
     expect(typeOf('Movie Night - Robin Hood', ['Families'])).toBe('film')
     expect(typeOf('Wanneroo Wonderland', ['Families'])).toBe('kids')
+    expect(typeOf('Santa and his elf', ['Libraries'])).toBe('kids')
     expect(
       typeOf('Quiz night at The Central', ['Community-led']),
     ).toBeUndefined()
@@ -158,6 +179,39 @@ describe('readEventPage', () => {
       to: { day: '2026-12-30', minutes: 20 * 60 + 30 },
       cost: 'Child: 4 to 13: $6 | Adult 14+: $8',
     })
+  })
+
+  it('reads the days a page lists under its dates heading', () => {
+    expect(
+      readEventPage(page('food-trucks-kingsbridge-park-butler')).dates,
+    ).toBe(
+      'Fortnightly on a Friday, 4.30pm to 8.30pm: 16 and 30 October 2026 13 and 27 November 2026 11 December 2026 22 January 2027 5 and 19 February 2027 5 and 19 March 2027 2, 16 and 30 April 2027',
+    )
+    expect(readEventPage(page('down-to-earth-upcycle-market')).dates).toContain(
+      'Sunday 13 December 2026 - 9:00am - 1:00pm',
+    )
+    expect(readEventPage(page('wanneroo-wonderland')).dates).toBeUndefined()
+  })
+
+  it('reads the dates under a label written the other ways the pages write it', () => {
+    const trucks = page('food-trucks-kingsbridge-park-butler')
+    const label = '<h3>Kingsbridge Park, Butler dates</h3>'
+    const marangaroo = trucks.replace(
+      label,
+      '<p><strong>Cabrini Park, Marangaroo dates</strong></p>',
+    )
+    const landsdale = trucks.replace(
+      label,
+      '<h3>Warradale Park, Landsdale<strong>&nbsp;dates</strong></h3>',
+    )
+    for (const html of [marangaroo, landsdale]) {
+      expect(readEventPage(html).dates).toMatch(
+        /^Fortnightly on a Friday, .* 11 December 2026 /,
+      )
+    }
+    // The section heading above the venues isn't a label for the days
+    const details = trucks.replace(label, '<h2>Venues and dates details</h2>')
+    expect(readEventPage(details).dates).toBeUndefined()
   })
 
   it('has no cost when the page leaves it out', () => {
@@ -277,6 +331,44 @@ describe('toEvents', () => {
     ])
   })
 
+  it("goes by the days a page lists when the listing only says it's on various dates", () => {
+    const trucks = toEvents(
+      wanneroo,
+      {
+        url: 'https://www.wanneroo.wa.gov.au/things-to-do/event-calendar/food-trucks-kingsbridge-park-butler',
+        name: 'Food trucks | Butler',
+        frequency: 'Various dates, see event listing',
+        categories: ['Community-led'],
+        venue: 'Kingsbridge Park, Butler',
+        fullyBooked: false,
+      },
+      { name: 'Kingsbridge Park, Butler', lat: -31.64661, lon: 115.7045 },
+      readEventPage(page('food-trucks-kingsbridge-park-butler')),
+    )
+    expect(
+      trucks.events.slice(0, 3).map(({ start, end }) => [start, end]),
+    ).toEqual([
+      ['2026-12-11T16:30:00+08:00', '2026-12-11T20:30:00+08:00'],
+      ['2027-01-22T16:30:00+08:00', '2027-01-22T20:30:00+08:00'],
+      ['2027-02-05T16:30:00+08:00', '2027-02-05T20:30:00+08:00'],
+    ])
+
+    const market = toEvents(
+      stirling,
+      listedFor(stirling, 'Down To Earth - Upcycle Market'),
+      { name: 'Main Street Piazza', lat: -31.9, lon: 115.82 },
+      readEventPage(page('down-to-earth-upcycle-market')),
+    )
+    expect(market.events.map(({ start }) => start.slice(0, 10))).toEqual([
+      '2026-12-13',
+      '2027-01-31',
+      '2027-02-28',
+      '2027-03-28',
+      '2027-04-25',
+      '2027-05-30',
+    ])
+  })
+
   it("leaves out a run of weeks that doesn't say which days, with why", () => {
     expect(
       toEvents(
@@ -286,6 +378,66 @@ describe('toEvents', () => {
         readEventPage(page('the-magic-of-christmas')),
       ),
     ).toEqual({ events: [], leftOut: 'no days' })
+  })
+})
+
+describe('venueFromPlaces', () => {
+  const park = (
+    id: string,
+    name: string,
+    suburb: string,
+    lat: number,
+    lon: number,
+  ): Place => ({ id, kind: 'park', name, lat, lon, suburb })
+  const places: Place[] = [
+    park('way/835244122', 'Kingsbridge Park', 'Butler', -31.6466, 115.7045),
+    park('way/175441581', 'Cabrini Park', 'Marangaroo', -31.8309, 115.8254),
+    park('way/745178249', 'Splendid Park', 'Yanchep', -31.5409, 115.6373),
+    // Two parks with the one name in Wanneroo, and one in Joondalup next door
+    park('way/1', 'Central Park', 'Butler', -31.64, 115.7),
+    park('way/2', 'Central Park', 'Clarkson', -31.68, 115.73),
+    park('way/3', 'Hillarys Park', 'Hillarys', -31.81, 115.74),
+    { id: 'node/4', kind: 'cafe', name: 'The Piazza', lat: -31.6, lon: 115.7 },
+  ]
+
+  it("finds a venue among the app's parks by its name and the suburb after the comma", () => {
+    expect(
+      venueFromPlaces('Kingsbridge Park, Butler', places, wanneroo.suburbs),
+    ).toEqual({
+      name: 'Kingsbridge Park, Butler',
+      lat: -31.6466,
+      lon: 115.7045,
+    })
+    expect(
+      venueFromPlaces('Cabrini Park, Marangaroo', places, wanneroo.suburbs),
+    ).toEqual(expect.objectContaining({ lat: -31.8309 }))
+    expect(venueFromPlaces('Splendid Park', places, wanneroo.suburbs)).toEqual(
+      expect.objectContaining({ lat: -31.5409 }),
+    )
+  })
+
+  it("only matches in the council's own suburbs, and only when one place does", () => {
+    expect(
+      venueFromPlaces('Kingsbridge Park, Butler', places, stirling.suburbs),
+    ).toBeUndefined()
+    expect(
+      venueFromPlaces('Hillarys Park', places, wanneroo.suburbs),
+    ).toBeUndefined()
+    expect(
+      venueFromPlaces('Central Park', places, wanneroo.suburbs),
+    ).toBeUndefined()
+    expect(
+      venueFromPlaces('Central Park, Clarkson', places, wanneroo.suburbs),
+    ).toEqual(expect.objectContaining({ lat: -31.68 }))
+    expect(
+      venueFromPlaces('Kingsbridge Park, Merriwa', places, wanneroo.suburbs),
+    ).toBeUndefined()
+  })
+
+  it("doesn't match a cafe or anything else that isn't open space", () => {
+    expect(
+      venueFromPlaces('The Piazza', places, wanneroo.suburbs),
+    ).toBeUndefined()
   })
 })
 
@@ -407,6 +559,38 @@ describe('councilEvents', () => {
       'Scarborough Amphitheatre (The Sandpit by WAZouk)',
     )
     expect(lines.join('\n')).toContain('none (Karrinyup SwapMart)')
+  })
+
+  it("places a venue the table doesn't have when it's one of the app's parks", async () => {
+    const lines: string[] = []
+    const site = fakeSite([listingFromToday()], {
+      ...pages,
+      'down-to-earth-upcycle-market': page('down-to-earth-upcycle-market'),
+    })
+    // Say the piazza were a park the app has, in Osborne Park
+    const piazza: Place = {
+      id: 'way/5',
+      kind: 'park',
+      name: 'Main Street Piazza',
+      lat: -31.9,
+      lon: 115.82,
+      suburb: 'Osborne Park',
+    }
+    const events = await councilEvents(stirling, {
+      pauseMs: 0,
+      log: (line) => lines.push(line),
+      places: [piazza],
+    }).fetchEvents(site.fetcher)
+    expect(lines.join('\n')).toContain(
+      "venues found among the app's parks: Main Street Piazza",
+    )
+    expect(events.find(({ name }) => name.startsWith('Down To Earth'))).toEqual(
+      expect.objectContaining({
+        start: '2026-12-13T09:00:00+08:00',
+        venue: 'Main Street Piazza',
+        lat: -31.9,
+      }),
+    )
   })
 
   it('skips a page that fails and keeps the rest', async () => {

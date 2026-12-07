@@ -1,7 +1,10 @@
 import type { Event, EventType, Price } from '../src/event.ts'
 import { addDays, toPerthIso } from '../src/perth-time.ts'
+import type { Place } from '../src/place.ts'
 import {
+  STIRLING_SUBURBS,
   STIRLING_VENUES,
+  WANNEROO_SUBURBS,
   WANNEROO_VENUES,
   type Venue,
 } from './council-venues.ts'
@@ -31,6 +34,8 @@ export interface Council {
   searchIndex: string
   // Its events' venues, by the name the listing gives them
   venues: Map<string, Venue>
+  // Its suburbs, for the venues that aren't in the table but are one of the app's parks
+  suburbs: Set<string>
 }
 
 export const COUNCILS: Council[] = [
@@ -40,6 +45,7 @@ export const COUNCILS: Council[] = [
     site: 'https://www.stirling.wa.gov.au',
     searchIndex: 'events',
     venues: STIRLING_VENUES,
+    suburbs: STIRLING_SUBURBS,
   },
   {
     id: 'wanneroo',
@@ -47,6 +53,7 @@ export const COUNCILS: Council[] = [
     site: 'https://www.wanneroo.wa.gov.au',
     searchIndex: 'eventlisting',
     venues: WANNEROO_VENUES,
+    suburbs: WANNEROO_SUBURBS,
   },
 ]
 
@@ -139,6 +146,9 @@ export function dueBy(listed: Listed[], lastDay: string): Listed[] {
 // club's Christmas show stays.
 const NOT_AN_OUTING_HERE =
   /\b(?:story ?times?|rhyme ?times?|toddler times?|groups?|meet-?ups?|crafternoons?|crafts?|chat|meetings?|briefings?|drop-in|cancell?ed|postponed|sold out|fully booked)\b|\bclubs?$/i
+// A community celebration or a visit from Santa counts whatever it's filed under, even the
+// library, since it's a day out for the family rather than a session you sign up to
+const CELEBRATION = /\b(?:celebrations?|santa)\b/i
 // A council's own festivals always count
 const FESTIVALS = new Set(['music and festivals', 'signature events'])
 // Categories that make it a program you sign up to or join every week, like the library's
@@ -173,6 +183,7 @@ const OUTING_TYPES = new Set<EventType>([
 // draws (ADR-025): festivals and shows are in, programs and the library's sessions are out
 export function isAnOuting(name: string, categories: string[]): boolean {
   if (NOT_AN_OUTING.test(name) || NOT_AN_OUTING_HERE.test(name)) return false
+  if (CELEBRATION.test(name)) return true
   const tags = categories.map((category) => category.toLowerCase())
   if (tags.some((tag) => FESTIVALS.has(tag))) return true
   const type = typeFromName(name)
@@ -199,6 +210,9 @@ export interface EventPage {
   to?: LocalTime
   // What the page says under Cost, like "Free" or "Child: 4 to 13: $6 | Adult 14+: $8"
   cost: string
+  // The days it lists under a label like "Market dates", for a series the listing only calls
+  // "Various dates"
+  dates?: string
 }
 
 // Stirling's add to calendar has a Google Calendar link in local time, like Fremantle's
@@ -207,6 +221,11 @@ const CALENDAR_LINK =
 // Wanneroo's has the days and times on the dialog, like data-startdate="December 12, 2026"
 // data-starttime="16:00"
 const CALENDAR_DIALOG = /<[^>]*\bdata-startdate="[^"]*"[^>]*>/
+// A label ending in "dates" and the list under it, as long as the list comes before the next
+// heading. Each page writes the label its own way, like <h3>Kingsbridge Park, Butler dates</h3>,
+// <p><strong>Cabrini Park, Marangaroo dates</strong></p> or <h3>Market dates</h3>.
+const DATES =
+  /(?:<h[2-4][^>]*>|<p>\s*<strong>)(?:[^<]|<\/?strong>)*?\bdates\s*(?:<\/strong>\s*)?<\/(?:h[2-4]|p)>((?:(?!<h[1-6][\s>])[\s\S])*?<\/ul>)/i
 const COST =
   /<(?:div class="title"|h6)>\s*Cost\s*<\/(?:div|h6)>\s*<p>([\s\S]*?)<\/p>/
 const MONTHS = [
@@ -247,6 +266,8 @@ const textOf = (html: string) =>
 // Throws on a page with no calendar on it, like a block page, so it counts as failed
 export function readEventPage(html: string): EventPage {
   const cost = textOf(COST.exec(html)?.[1] ?? '')
+  const datesHtml = DATES.exec(html)?.[1]
+  const dates = datesHtml ? { dates: textOf(datesHtml) } : {}
   const dialog = CALENDAR_DIALOG.exec(html)?.[0]
   if (dialog) {
     return {
@@ -259,6 +280,7 @@ export function readEventPage(html: string): EventPage {
         attribute(dialog, 'endtime'),
       ),
       cost,
+      ...dates,
     }
   }
   const link = CALENDAR_LINK.exec(html)
@@ -267,6 +289,7 @@ export function readEventPage(html: string): EventPage {
     from: localTime(link[1], link[2]),
     to: localTime(link[3], link[4]),
     cost,
+    ...dates,
   }
 }
 
@@ -306,11 +329,13 @@ export function toEvents(
   venue: Venue,
   page: EventPage,
 ): { events: Event[]; leftOut?: LeftOut } {
-  const frequency = frequencyOf(listed.frequency)
-  const sessions =
+  const sessionsFrom = (frequency: string | undefined) =>
     frequency === undefined
       ? undefined
       : sessionsOf({ frequency, from: page.from, to: page.to })
+  // The page's own list of days says more than the listing's "Various dates" or "Fortnightly"
+  const sessions =
+    sessionsFrom(page.dates) ?? sessionsFrom(frequencyOf(listed.frequency))
   if (!sessions) return { events: [], leftOut: 'no days' }
   const slug = new URL(listed.url).pathname.split('/').filter(Boolean).pop()
   const type = typeOf(listed.name, listed.categories)
@@ -442,14 +467,56 @@ const perthDate = (at: Date) => toPerthIso(at).slice(0, 10)
 const names = (listed: Listed[]) =>
   listed.map(({ name }) => name).join(', ') || 'none'
 
+const nameKey = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+
+// Parks, beaches and nature reserves, the places a venue's name can only be one of. A beach named
+// after its suburb because it has no name of its own doesn't count.
+const isOpenSpace = ({ kind, name, unnamed }: Place) =>
+  !unnamed &&
+  (kind === 'park' ||
+    kind === 'beach' ||
+    (kind === 'walk' && /\breserve\b/i.test(name)))
+
+// A venue the table doesn't have, like "Kingsbridge Park, Butler", found among the app's own
+// parks, beaches and reserves by its name and, after a comma, its suburb. Only in the council's
+// own suburbs, and only when exactly one place matches, so a same-named park somewhere else can't.
+export function venueFromPlaces(
+  venue: string,
+  places: Place[],
+  suburbs: Set<string>,
+): Venue | undefined {
+  const comma = venue.lastIndexOf(',')
+  const name = nameKey(comma < 0 ? venue : venue.slice(0, comma))
+  const suburb = comma < 0 ? undefined : nameKey(venue.slice(comma + 1))
+  const matches = places.filter(
+    (place) =>
+      isOpenSpace(place) &&
+      suburbs.has(place.suburb ?? '') &&
+      nameKey(place.name) === name &&
+      (suburb === undefined || nameKey(place.suburb ?? '') === suburb),
+  )
+  if (matches.length !== 1) return undefined
+  return { name: venue, lat: matches[0].lat, lon: matches[0].lon }
+}
+
 // One source per council, so each one's fetched alongside the others and one that fails only
-// leaves its own events out
+// leaves its own events out. The app's places are what's in places.json, for the venues the
+// table doesn't have.
 export function councilEvents(
   council: Council,
   {
     pauseMs = PAUSE_MS,
     log = console.log,
-  }: { pauseMs?: number; log?: (line: string) => void } = {},
+    places = [],
+  }: {
+    pauseMs?: number
+    log?: (line: string) => void
+    places?: Place[]
+  } = {},
 ): EventSource {
   return {
     name: council.name,
@@ -491,15 +558,24 @@ export function councilEvents(
           fullyBooked || !isAnOuting(name, categories),
       )
       const outings = due.filter((item) => !notOutings.includes(item))
+      const fromPlaces: string[] = []
       const placed = outings.flatMap((item) => {
-        const venue = council.venues.get(item.venue ?? '')
-        return venue ? [{ item, venue }] : []
+        const name = item.venue ?? ''
+        const listedVenue = council.venues.get(name)
+        if (listedVenue) return [{ item, venue: listedVenue }]
+        const venue = name && venueFromPlaces(name, places, council.suburbs)
+        if (!venue) return []
+        fromPlaces.push(name)
+        return [{ item, venue }]
       })
       const unplaced = outings.filter(
         (item) => !placed.some((entry) => entry.item === item),
       )
       log(
         `${council.name}, not outings or full, left out: ${names(notOutings)}`,
+      )
+      log(
+        `${council.name}, venues found among the app's parks: ${[...new Set(fromPlaces)].join(', ') || 'none'}`,
       )
       log(
         `${council.name}, unknown venues, left out: ${
