@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { EventsFile } from '../src/event.ts'
 import type { Place } from '../src/place.ts'
+import { canningEvents } from './canning.ts'
 import { cityOfPerth } from './city-of-perth.ts'
 import { COUNCILS, councilEvents } from './councils.ts'
 import { credentialsFrom, eventfinda } from './eventfinda.ts'
@@ -13,6 +14,7 @@ import {
 } from './events.ts'
 import { fremantle } from './fremantle.ts'
 import { fringeWorld } from './fringe-world.ts'
+import { subiacoEvents } from './subiaco.ts'
 import { visitPerth } from './visit-perth.ts'
 
 // The deploy runs build-places first, so the site's places.json is next to events.json, and the
@@ -41,6 +43,8 @@ function sourcesToFetch(places: Place[]): EventSource[] {
     fremantle(),
     fringeWorld(),
     ...COUNCILS.map((council) => councilEvents(council, { places })),
+    canningEvents({ places }),
+    subiacoEvents({ places }),
   ]
   if (credentials) return [...sources, eventfinda(credentials)]
   console.log(

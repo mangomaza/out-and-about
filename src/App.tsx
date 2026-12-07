@@ -55,7 +55,7 @@ import type { Choices } from './widen.ts'
 
 // Eventfinda's terms want this link on any page showing their events (ADR-014), so it's there
 // whenever events.json has one, and the sites the deploy reads get the same thanks when they're
-// in (ADR-018, ADR-025, ADR-035, ADR-040)
+// in (ADR-018, ADR-025, ADR-035, ADR-040, ADR-042)
 const EVENTFINDA = 'eventfinda'
 const THANKED = [
   {
@@ -85,6 +85,18 @@ const THANKED = [
     the: true,
     name: 'City of Wanneroo',
     href: 'https://www.wanneroo.wa.gov.au/things-to-do/event-calendar',
+  },
+  {
+    source: 'canning',
+    the: true,
+    name: 'City of Canning',
+    href: 'https://www.canning.wa.gov.au/events/',
+  },
+  {
+    source: 'subiaco',
+    the: true,
+    name: 'City of Subiaco',
+    href: 'https://www.subiaco.wa.gov.au/see-do/good-to-know/events/',
   },
 ]
 
