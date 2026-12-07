@@ -49,7 +49,8 @@ export interface MapViewProps {
   now: Date
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
-  // OpenFreeMap's tile index or MapLibre's worker couldn't load, which nearly always means no signal
+  // OpenFreeMap's tile index or MapLibre's worker couldn't load, or nothing had after 15 s, which
+  // nearly always means no signal
   failed: () => void
 }
 
@@ -171,7 +172,7 @@ function MapView({
       ready = true
       setLoaded(true)
     })
-    watchFirstLoad(made, fail)
+    const stopWatching = watchFirstLoad(made, fail)
     made.on('click', ({ point }) => {
       if (!ready) return
       const near = made.queryRenderedFeatures(
@@ -193,6 +194,7 @@ function MapView({
     })
     map.current = made
     return () => {
+      stopWatching()
       made.remove()
       map.current = null
     }
