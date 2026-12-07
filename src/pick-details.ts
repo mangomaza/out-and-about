@@ -69,33 +69,69 @@ function searchText(place: Place | Event): string | undefined {
     : `${name}, ${suburb}, Western Australia`
 }
 
-// Both links carry the place, never my position (ADR-007)
-export function googleMapsUrl(place: Place | Event): string {
+// The search text, or the position when a search could land anywhere
+function destination(place: Place | Event): string {
   const text = searchText(place)
-  const query = text ? encodeURIComponent(text) : `${place.lat},${place.lon}`
-  return `https://www.google.com/maps/search/?api=1&query=${query}`
+  return text ? encodeURIComponent(text) : `${place.lat},${place.lon}`
 }
 
-// Apple's unified Maps URLs, from iOS 18.4. The search centres on the place, since without a
-// centre it searches around wherever the phone is.
-export function appleMapsUrl(place: Place | Event): string {
-  const text = searchText(place)
-  const at = `${place.lat},${place.lon}`
-  return text
-    ? `https://maps.apple.com/search?query=${encodeURIComponent(text)}&center=${at}`
-    : `https://maps.apple.com/place?coordinate=${at}&name=${encodeURIComponent(place.name)}`
+// Every link carries the place, never my position (ADR-007). A search is what gets shared, since it's
+// the place itself and not a way there from wherever I was.
+export function googleMapsUrl(place: Place | Event): string {
+  return `https://www.google.com/maps/search/?api=1&query=${destination(place)}`
+}
+
+// How you're getting there: the Walk and Drive switch, or a train or a bus
+export type Travel = Mode | 'transit'
+
+const GOOGLE_TRAVEL: Record<Travel, string> = {
+  walk: 'walking',
+  drive: 'driving',
+  transit: 'transit',
+}
+
+const APPLE_TRAVEL: Record<Travel, string> = {
+  walk: 'w',
+  drive: 'd',
+  transit: 'r',
+}
+
+// Directions leave the start out, so the maps app starts from wherever the phone is and the link
+// still never carries my position (ADR-007)
+export function googleDirectionsUrl(
+  place: Place | Event,
+  travel: Travel,
+): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${destination(place)}&travelmode=${GOOGLE_TRAVEL[travel]}`
+}
+
+// Apple's older daddr links, since they work on every iPhone and the newer ones need iOS 18.4
+export function appleDirectionsUrl(
+  place: Place | Event,
+  travel: Travel,
+): string {
+  return `https://maps.apple.com/?daddr=${destination(place)}&dirflg=${APPLE_TRAVEL[travel]}`
+}
+
+// What Share sends, the event's listing or a search for the place
+export function shareUrlFor(pick: Place | Event): string {
+  return 'venue' in pick && pick.url ? pick.url : googleMapsUrl(pick)
 }
 
 // Where a card and its Let's go take you. An event with a listing opens it, since you need to know
-// what it is and when before you go, and anything else searches Google Maps for it.
-export function openFor(pick: Place | Event): { href: string; opens: string } {
+// what it is and when before you go. Anything else gets directions the way the Walk and Drive switch
+// says, and an event to its venue.
+export function openFor(
+  pick: Place | Event,
+  mode: Mode,
+): { href: string; opens: string } {
   return 'venue' in pick && pick.url
     ? { href: pick.url, opens: 'its listing' }
-    : { href: googleMapsUrl(pick), opens: 'Google Maps' }
+    : { href: googleDirectionsUrl(pick, mode), opens: 'Google Maps' }
 }
 
-// What goes into the share sheet: the name, and the same link the card opens, so a place sends
-// its maps search and an event its listing. Messages shows the name with the link's preview.
+// What goes into the share sheet: the name and its link from shareUrlFor. Messages shows the name
+// with the link's preview.
 export function shareData(name: string, url: string): ShareData {
   return { title: name, text: name, url }
 }

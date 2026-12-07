@@ -5,14 +5,16 @@ import { describeEvent, eventLabel } from './event-details.ts'
 import { describeFacilities } from './facilities.ts'
 import Icon from './icons/Icon.tsx'
 import {
-  appleMapsUrl,
+  appleDirectionsUrl,
   describePick,
   describeSunset,
+  googleDirectionsUrl,
   googleMapsUrl,
   kindLabel,
   openFor,
   photoCredit,
   shareData,
+  shareUrlFor,
 } from './pick-details.ts'
 import type { Photo, Place } from './place.ts'
 import type { Mode } from './ranking.ts'
@@ -26,8 +28,8 @@ interface CardText {
   opens: string
 }
 
-// Where it opens comes from openFor, the same as Let's go under the deck. A beach or a lookout gets
-// the sunset time when it's coming up.
+// Where it opens comes from openFor, the same as Let's go under the deck, so it's directions the way
+// the switch says. A beach or a lookout gets the sunset time when it's coming up.
 function cardText(
   pick: Place | Event,
   km: number,
@@ -40,7 +42,7 @@ function cardText(
     return {
       label: eventLabel(pick),
       detail: describeEvent(pick, km, now),
-      ...openFor(pick),
+      ...openFor(pick, mode),
     }
   }
   return {
@@ -50,7 +52,7 @@ function cardText(
       mode,
       describeOpening(pick, when, now) ?? describeSunset(pick.kind, sunset),
     ),
-    ...openFor(pick),
+    ...openFor(pick, mode),
   }
 }
 
@@ -249,18 +251,30 @@ function PickCard({
         <SaveButton name={pick.name} isSaved={isSaved} toggle={toggleSaved} />
       )}
       <span className="pick-links">
-        {canShare && <ShareButton name={pick.name} url={href} />}
+        {canShare && <ShareButton name={pick.name} url={shareUrlFor(pick)} />}
         <a
           className="pick-apple"
-          href={appleMapsUrl(pick)}
+          href={appleDirectionsUrl(pick, mode)}
           target="_blank"
           rel="noreferrer"
-          aria-label={`${pick.name} in Apple Maps`}
+          aria-label={`Directions to ${pick.name} in Apple Maps`}
           draggable={false}
         >
           Apple Maps
         </a>
       </span>
+      {/* Quieter than Let's go, for the times walking's too far and there's no car (ADR-007) */}
+      <a
+        className="pick-transit"
+        href={googleDirectionsUrl(pick, 'transit')}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`Train or bus to ${pick.name}, in Google Maps`}
+        draggable={false}
+      >
+        <Icon name="transit" />
+        Train or bus
+      </a>
       {after && <AfterLine after={after} />}
       {photo && <PhotoCredit photo={photo} />}
     </Card>

@@ -2,14 +2,16 @@ import { describe, expect, it } from 'vitest'
 import type { Event } from './event.ts'
 import type { Photo, Place } from './place.ts'
 import {
-  appleMapsUrl,
+  appleDirectionsUrl,
   describePick,
   describeSunset,
+  googleDirectionsUrl,
   googleMapsUrl,
+  openFor,
   kindLabel,
   photoCredit,
-  openFor,
   shareData,
+  shareUrlFor,
   type CreditPart,
 } from './pick-details.ts'
 
@@ -86,16 +88,25 @@ describe('kindLabel', () => {
   })
 })
 
-describe('maps links', () => {
+const market: Event = {
+  id: 'test:1',
+  kind: 'event',
+  name: 'Latin Market',
+  start: '2026-12-13T00:00:00+08:00',
+  end: '2026-12-14T00:00:00+08:00',
+  allDay: true,
+  venue: 'Wellington Square',
+  lat: -31.9535,
+  lon: 115.8728,
+  price: 'unknown',
+  source: 'test',
+  credit: 'Test data',
+}
+
+describe('maps search', () => {
   it('searches Google Maps for the name and suburb', () => {
     expect(googleMapsUrl(kingsPark)).toBe(
       'https://www.google.com/maps/search/?api=1&query=Kings%20Park%2C%20West%20Perth%2C%20Western%20Australia',
-    )
-  })
-
-  it('searches Apple Maps for the name and suburb around the place', () => {
-    expect(appleMapsUrl(kingsPark)).toBe(
-      'https://maps.apple.com/search?query=Kings%20Park%2C%20West%20Perth%2C%20Western%20Australia&center=-31.96,115.83',
     )
   })
 
@@ -111,9 +122,6 @@ describe('maps links', () => {
     }
     expect(googleMapsUrl(beach)).toBe(
       'https://www.google.com/maps/search/?api=1&query=-32.31,115.71',
-    )
-    expect(appleMapsUrl(beach)).toBe(
-      'https://maps.apple.com/place?coordinate=-32.31,115.71&name=Safety%20Bay%20Beach',
     )
   })
 
@@ -134,48 +142,64 @@ describe('maps links', () => {
       'https://www.google.com/maps/search/?api=1&query=Bread%20%26%20Butter%2C%20Mount%20Lawley%2C%20Western%20Australia',
     )
   })
-})
 
-describe('maps links for an event', () => {
-  const market: Event = {
-    id: 'test:1',
-    kind: 'event',
-    name: 'Latin Market',
-    start: '2026-12-13T00:00:00+08:00',
-    end: '2026-12-14T00:00:00+08:00',
-    allDay: true,
-    venue: 'Wellington Square',
-    lat: -31.9535,
-    lon: 115.8728,
-    price: 'unknown',
-    source: 'test',
-    credit: 'Test data',
-  }
-
-  it('searches for the venue, since the event itself is not on a map', () => {
+  it('searches for an event by its venue, since the event itself is not on a map', () => {
     expect(googleMapsUrl(market)).toBe(
       'https://www.google.com/maps/search/?api=1&query=Wellington%20Square%2C%20Western%20Australia',
     )
-    expect(appleMapsUrl(market)).toBe(
-      'https://maps.apple.com/search?query=Wellington%20Square%2C%20Western%20Australia&center=-31.9535,115.8728',
-    )
-  })
-
-  it('goes by position when there is no venue', () => {
     expect(googleMapsUrl({ ...market, venue: '' })).toBe(
       'https://www.google.com/maps/search/?api=1&query=-31.9535,115.8728',
     )
   })
+})
 
-  it("opens an event's listing, and anything else in Google Maps", () => {
-    expect(openFor({ ...market, url: 'https://example.com/market' })).toEqual({
-      href: 'https://example.com/market',
-      opens: 'its listing',
-    })
-    expect(openFor(market)).toEqual({
-      href: googleMapsUrl(market),
-      opens: 'Google Maps',
-    })
+describe('directions', () => {
+  it('gets Google Maps directions to the name and suburb, the way the switch says', () => {
+    expect(googleDirectionsUrl(kingsPark, 'walk')).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=Kings%20Park%2C%20West%20Perth%2C%20Western%20Australia&travelmode=walking',
+    )
+    expect(googleDirectionsUrl(kingsPark, 'drive')).toMatch(
+      /&travelmode=driving$/,
+    )
+  })
+
+  it('gets directions by train or bus', () => {
+    expect(googleDirectionsUrl(kingsPark, 'transit')).toMatch(
+      /&travelmode=transit$/,
+    )
+    expect(appleDirectionsUrl(kingsPark, 'transit')).toMatch(/&dirflg=r$/)
+  })
+
+  it('gets Apple Maps directions to the same place', () => {
+    expect(appleDirectionsUrl(kingsPark, 'walk')).toBe(
+      'https://maps.apple.com/?daddr=Kings%20Park%2C%20West%20Perth%2C%20Western%20Australia&dirflg=w',
+    )
+    expect(appleDirectionsUrl(kingsPark, 'drive')).toMatch(/&dirflg=d$/)
+  })
+
+  it('goes to the position when a search could land anywhere', () => {
+    const nowhere = { ...kingsPark, suburb: undefined }
+    expect(googleDirectionsUrl(nowhere, 'walk')).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=-31.96,115.83&travelmode=walking',
+    )
+    expect(appleDirectionsUrl(nowhere, 'drive')).toBe(
+      'https://maps.apple.com/?daddr=-31.96,115.83&dirflg=d',
+    )
+  })
+
+  it("goes to an event's venue", () => {
+    expect(googleDirectionsUrl(market, 'transit')).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=Wellington%20Square%2C%20Western%20Australia&travelmode=transit',
+    )
+  })
+
+  it('never says where the phone is', () => {
+    for (const url of [
+      googleDirectionsUrl(kingsPark, 'walk'),
+      appleDirectionsUrl(kingsPark, 'walk'),
+    ]) {
+      expect(url).not.toMatch(/origin=|saddr=/)
+    }
   })
 })
 
@@ -214,8 +238,55 @@ describe('photoCredit', () => {
   })
 })
 
+const show: Event = {
+  id: 'eventfinda:1:2026-12-12T19:00',
+  kind: 'event',
+  name: 'Carols by Candlelight',
+  start: '2026-12-12T19:00:00+08:00',
+  end: '2026-12-12T21:00:00+08:00',
+  allDay: false,
+  venue: 'Supreme Court Gardens',
+  lat: -31.957,
+  lon: 115.861,
+  price: 'paid',
+  url: 'https://www.eventfinda.com.au/2026/carols/perth',
+  source: 'eventfinda',
+  credit: 'Powered by Eventfinda',
+}
+
+describe('openFor', () => {
+  it('opens directions to a place, walking or driving the way the switch says', () => {
+    expect(openFor(kingsPark, 'drive')).toEqual({
+      href: googleDirectionsUrl(kingsPark, 'drive'),
+      opens: 'Google Maps',
+    })
+  })
+
+  it("opens an event's listing, or directions to its venue when it has none", () => {
+    expect(openFor(show, 'walk')).toEqual({
+      href: show.url,
+      opens: 'its listing',
+    })
+    expect(openFor({ ...show, url: undefined }, 'walk')).toEqual({
+      href: googleDirectionsUrl(show, 'walk'),
+      opens: 'Google Maps',
+    })
+  })
+})
+
+describe('shareUrlFor', () => {
+  it('sends a search for the place, not directions from where I am', () => {
+    expect(shareUrlFor(kingsPark)).toBe(googleMapsUrl(kingsPark))
+  })
+
+  it("sends an event's listing, or a search for its venue", () => {
+    expect(shareUrlFor(show)).toBe(show.url)
+    expect(shareUrlFor({ ...show, url: undefined })).toBe(googleMapsUrl(show))
+  })
+})
+
 describe('shareData', () => {
-  it("sends the place's name with the link its card opens", () => {
+  it("sends the place's name with its link", () => {
     const url = googleMapsUrl(kingsPark)
     expect(shareData(kingsPark.name, url)).toEqual({
       title: 'Kings Park',

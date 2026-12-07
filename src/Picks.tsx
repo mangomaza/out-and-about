@@ -224,7 +224,7 @@ function Picks({
       inDeck
     />
   )
-  const go = top && openFor(top)
+  const go = top && openFor(top, choices.mode)
 
   return (
     <section

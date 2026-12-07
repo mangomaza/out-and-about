@@ -4,7 +4,14 @@ import type { Kind } from '../place.ts'
 // and no request. Bold for everything, and Fill for the tab that's chosen and a saved heart. Each
 // one draws in currentColor, so it takes the colour of the text it sits in (DESIGN.md).
 export type IconName =
-  Kind | 'deck' | 'deck-fill' | 'saved' | 'saved-fill' | 'skip' | 'go'
+  | Kind
+  | 'deck'
+  | 'deck-fill'
+  | 'saved'
+  | 'saved-fill'
+  | 'skip'
+  | 'go'
+  | 'transit'
 
 const PATHS: Record<IconName, string> = {
   // tree
@@ -42,6 +49,9 @@ const PATHS: Record<IconName, string> = {
   skip: 'M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z',
   // arrow-right
   go: 'M224.49,136.49l-72,72a12,12,0,0,1-17-17L187,140H40a12,12,0,0,1,0-24H187L135.51,64.48a12,12,0,0,1,17-17l72,72A12,12,0,0,1,224.49,136.49Z',
+  // train
+  transit:
+    'M184,20H72A36,36,0,0,0,36,56V184a36,36,0,0,0,36,36h0l-9.6,12.8a12,12,0,1,0,19.2,14.4L102,220h52l20.4,27.2a12,12,0,0,0,19.2-14.4L184,220h0a36,36,0,0,0,36-36V56A36,36,0,0,0,184,20ZM60,116V84h56v32Zm80-32h56v32H140ZM72,44H184a12,12,0,0,1,12,12v4H60V56A12,12,0,0,1,72,44ZM184,196H72a12,12,0,0,1-12-12V140H196v44A12,12,0,0,1,184,196Zm-80-28a16,16,0,1,1-16-16A16,16,0,0,1,104,168Zm80,0a16,16,0,1,1-16-16A16,16,0,0,1,184,168Z',
   // cards (Fill)
   'deck-fill':
     'M200,88V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V88A16,16,0,0,1,40,72H184A16,16,0,0,1,200,88Zm16-48H64a8,8,0,0,0,0,16H216V176a8,8,0,0,0,16,0V56A16,16,0,0,0,216,40Z',
