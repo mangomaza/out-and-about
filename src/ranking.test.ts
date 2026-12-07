@@ -258,6 +258,28 @@ describe('pickPlaces before sunset', () => {
   })
 })
 
+describe('pickPlaces after dark', () => {
+  const park = place('park', 0.1)
+  const art = place('art', 0.15)
+  const cafe = place('cafe', 0.4)
+  const bar = place('bar', 0.6)
+  const museum = place('museum', 0.8)
+
+  it('puts the park under the bar and the café, even though it is closer', () => {
+    expect(pickPlaces([park, cafe, bar], here, 'walk', 0, 'dark')).toEqual([
+      cafe,
+      bar,
+      park,
+    ])
+  })
+
+  it('gives a spare slot to a bar before a second outdoor place', () => {
+    expect(
+      pickPlaces([park, art, cafe, bar, museum], here, 'walk', 0, 'dark'),
+    ).toEqual([cafe, bar, museum, park])
+  })
+})
+
 describe('pickPlaces in the rain', () => {
   const wet = 'wet'
   const park = place('park', 0.1)
