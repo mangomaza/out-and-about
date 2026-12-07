@@ -61,8 +61,8 @@ const NAMED: Record<string, string> = {
   nbsp: ' ',
 }
 
-// Titles come with &amp; and &#8211; in them
-function decodeEntities(text: string): string {
+// Titles come with &amp; and &#8211; in them, and FRINGE WORLD's names with &#39;
+export function decodeEntities(text: string): string {
   return text.replace(ENTITY, (_entity, body: string) => {
     if (body[0] !== '#') return NAMED[body.toLowerCase()]
     const isHex = body[1] === 'x' || body[1] === 'X'
