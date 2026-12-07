@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { Event } from './event.ts'
 import Icon, { type IconName } from './icons/Icon.tsx'
@@ -39,11 +39,27 @@ import { describeWhereAndWhen, speakWhereAndWhen } from './where-and-when.ts'
 import type { Choices } from './widen.ts'
 
 // Eventfinda's terms want this link on any page showing their events (ADR-014), so it's there
-// whenever events.json has one, and Visit Perth and the City of Fremantle get the same thanks
-// when they're in (ADR-018, ADR-025)
+// whenever events.json has one, and the sites the deploy reads get the same thanks when they're
+// in (ADR-018, ADR-025, ADR-035)
 const EVENTFINDA = 'eventfinda'
-const VISIT_PERTH = 'visit-perth'
-const FREMANTLE = 'fremantle'
+const THANKED = [
+  {
+    source: 'visit-perth',
+    name: 'Visit Perth',
+    href: 'https://www.visitperth.com/',
+  },
+  {
+    source: 'fremantle',
+    the: true,
+    name: 'City of Fremantle',
+    href: 'https://www.fremantle.wa.gov.au/arts-and-culture/whats-on/',
+  },
+  {
+    source: 'fringe-world',
+    name: 'FRINGE WORLD',
+    href: 'https://fringeworld.com.au/',
+  },
+]
 
 type Tab = 'picks' | 'map' | 'saved'
 
@@ -360,8 +376,9 @@ interface CreditsProps {
 // sea temperature it passes on from Copernicus wants Copernicus named as well (ADR-028)
 function Credits({ events, hasWeather, hasSea }: CreditsProps) {
   const hasEventfinda = events?.some(({ source }) => source === EVENTFINDA)
-  const hasVisitPerth = events?.some(({ source }) => source === VISIT_PERTH)
-  const hasFremantle = events?.some(({ source }) => source === FREMANTLE)
+  const thanked = THANKED.filter(({ source }) =>
+    events?.some((event) => event.source === source),
+  )
   return (
     <footer>
       <p>
@@ -417,31 +434,15 @@ function Credits({ events, hasWeather, hasSea }: CreditsProps) {
           City of Perth
         </a>{' '}
         (CC BY 4.0)
-        {hasVisitPerth && (
-          <>
-            {hasFremantle ? ', ' : ' and '}
-            <a
-              href="https://www.visitperth.com/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Visit Perth
+        {thanked.map(({ source, the, name, href }, index) => (
+          <Fragment key={source}>
+            {index === thanked.length - 1 ? ' and ' : ', '}
+            {the && 'the '}
+            <a href={href} target="_blank" rel="noreferrer">
+              {name}
             </a>
-          </>
-        )}
-        {hasFremantle && (
-          <>
-            {' '}
-            and the{' '}
-            <a
-              href="https://www.fremantle.wa.gov.au/arts-and-culture/whats-on/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              City of Fremantle
-            </a>
-          </>
-        )}
+          </Fragment>
+        ))}
         .
       </p>
       {hasEventfinda && (
