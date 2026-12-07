@@ -74,14 +74,22 @@ The calls so far, all mine on 7 Dec:
 | Beaches and walks | Sea breeze timing and water temperature on beaches, length, loop and start point on walks, and water, shade, showers, accessible toilets and dogs on parks |
 | More kinds        | Markets, public art, the zoo and aquarium, restaurants for dinner, and directions by train and bus                                                         |
 | Photos            | Search Wikimedia Commons for freely licensed photos taken near each place, checked by eye before they ship                                                 |
+| Card art          | Today's ten scenes recoloured, not redrawn, with a lighter plum sky at night so the silhouettes show. New kinds get new drawings in the same eight colours |
+| Photo treatment   | Soft grade, one CSS layer that pulls the real colours a little towards the palette, so one file serves day and night                                       |
+| Icons             | Phosphor Bold for kinds and buttons and Phosphor Fill for the chosen tab (MIT), copied in as SVG files                                                     |
+| App icon          | The coral swim ring floating between lane ropes on pool teal, with the wordmark's O drawn as the ring                                                      |
+| Map               | MapLibre with OpenFreeMap's free tiles, restyled in both looks, and only downloaded the first time the Map tab opens                                       |
+| Motion            | CSS only: the card tilts as it's dragged, a Save or Skip stamp, and a small ripple on the Saved tab                                                        |
 
-Still open: which assets go with Sky pool (card art for places with no photo, how photos get treated, icons, the app icon, the map style and motion). An agent's comparing the free options with samples, and I'll pick from those. Then DESIGN.md gets rewritten, the brand and layout get ADRs, and it gets built in pieces, the deck first, then the map tab, then the features. Once it's live the same shots get taken again for `docs/showcase/`.
+An agent compared the free options for every asset with real samples on 7 Dec, and I picked the rows from Card art down from those. The pmtiles comparison it couldn't run doesn't matter now, since the map is OpenFreeMap.
+
+The build goes in pieces, each one live when it merges. First the brand on today's layout (ADR-030): the colour tokens, Gabarito, the recoloured scenes, night after sunset, the new icon and link preview. Alongside it, three data pieces that any layout can use, event types and what's on tonight, beach, walk and park details, and the wider Commons photo search with a check by eye before anything ships. Then the deck with mood chips and With kids, then the Map tab, then more kinds of place and train and bus directions. Once it's all live the same shots get taken again for `docs/showcase/`.
 
 ## Checks on my iPhone
 
 These can only be done on the phone, and they're what's left before I'd call it finished.
 
-1. Delete the old home screen app, open https://mangomaza.github.io/out-and-about/ in Safari (the plain address, not one with `?at=` on the end) and add it to the home screen again. The icon should be the pine against the sun. iOS often holds on to an old icon, which is why it needs deleting first.
+1. Delete the old home screen app, open https://mangomaza.github.io/out-and-about/ in Safari (the plain address, not one with `?at=` on the end) and add it to the home screen again. The icon should be the coral swim ring on pool teal. iOS often holds on to an old icon, which is why it needs deleting first.
 2. Tap a pick. Does it open the Google Maps app, or Google's site in a sheet? If it's the site, the two links swap so Apple Maps is the main tap.
 3. Turn location off for it and see what the message looks like, and whether its Safari Websites step is the right switch. Then check whether the home screen app asks for location every time it opens or only after the 10 minute re-check.
 4. Open it once with signal, swipe it away, turn on flight mode and open it again. The picks should still show. Does location still work in flight mode, or does it say it couldn't find where I am?
