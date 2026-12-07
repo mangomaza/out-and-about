@@ -121,6 +121,7 @@ These can only be done on the phone, and they're what's left before I'd call it 
 24. Open the Map tab on mobile data. The first open downloads the map, so note how long it takes, and the second should be quick. Tap a pin, then Let's go and Train or bus, which should open the same as on a card. Go to Picks and back, and the same pin should still be open with the map where I left it. Pinch to zoom, which shouldn't rotate it. Then in flight mode the tab should say the map needs signal while Picks still works, and after sunset the map should be in the Pink Lake look.
 25. At lunchtime, tap the Dinner chip. It should say "Dinner picks start at 5 pm." with Try tonight, which should show restaurants open this evening with when they open. After 5 pm the chip should show restaurants near me straight away.
 26. From 13 Jan, open it in Northbridge or the city in the evening with What's on chosen. FRINGE WORLD shows should be there, each opening its show page, at the times the page says, and the deploy's log should say how many sessions it listed (it starts finding them about 9 Jan).
+27. Save something in Safari and open Saved. Under the list it should say Safari can clear it after a week without a visit, and that the Home Screen app keeps its own. Then in the Home Screen app, Saved shouldn't have that line.
 
 ## Later
 
