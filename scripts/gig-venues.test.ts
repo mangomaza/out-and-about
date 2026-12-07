@@ -53,6 +53,10 @@ function fakeSite(pages: Record<string, string>) {
 const on7Dec = new Date('2026-12-07T20:00:00+08:00')
 const quiet = { pauseMs: 0, log: () => {}, now: on7Dec }
 
+// A venue that gives no end ends up at midnight, which the reader marks as a guess
+const endGuess = (end: string) =>
+  end.endsWith('T00:00:00+08:00') ? { endGuessed: true } : {}
+
 describe('showType', () => {
   it("doesn't take a show's tour for a tour you go on", () => {
     expect(showType('Joost Klein – World Tour')).toBeUndefined()
@@ -107,6 +111,7 @@ describe('RAC Arena', () => {
     type,
     start,
     end,
+    ...endGuess(end),
     allDay: false,
     ...VENUE,
     price: 'paid',
@@ -310,6 +315,7 @@ describe('Astor Theatre', () => {
     name,
     start,
     end,
+    ...endGuess(end),
     allDay: false,
     venue: 'Astor Theatre',
     lat: -31.93409,
@@ -385,7 +391,14 @@ describe('Astor Theatre', () => {
     expect(events.find(({ name }) => name === 'PALEFACE SWISS')).toMatchObject({
       start: '2027-01-27T19:30:00+08:00',
       end: '2027-01-28T00:00:00+08:00',
+      endGuessed: true,
     })
+  })
+
+  it('does not mark a show that has an end as guessed', async () => {
+    const site = fakeSite({ [LIST]: fixture('astor-theatre/event.html') })
+    const events = await astorTheatre(quiet).fetchEvents(site.fetcher)
+    expect(events[0]).not.toHaveProperty('endGuessed')
   })
 
   it('fails on a page with no shows on it', async () => {
@@ -411,6 +424,7 @@ describe("Lyric's Underground", () => {
     type: 'live music',
     start,
     end,
+    ...endGuess(end),
     allDay: false,
     venue: downstairs ? "Lyric's Underground" : "Lyric's Bar",
     lat: -31.93015,
@@ -561,6 +575,7 @@ describe('Metro City', () => {
         name: 'SUBTRONICS - OFFICIAL AFTER PARTY',
         start: '2026-12-11T23:00:00+08:00',
         end: '2026-12-12T00:00:00+08:00',
+        endGuessed: true,
         allDay: false,
         adultsOnly: true,
         ...VENUE,

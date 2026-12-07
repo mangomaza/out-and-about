@@ -231,6 +231,7 @@ function perthLocal(text: string | null | undefined): Date | undefined {
 interface Run {
   start: Date
   end: Date
+  endGuessed?: true
 }
 
 // With no end, or one before the start, it counts as on until midnight
@@ -241,10 +242,8 @@ function runOf(
   const start = perthLocal(startText)
   if (!start) return undefined
   const end = perthLocal(endText)
-  return {
-    start,
-    end: end && end > start ? end : addDays(startOfPerthDay(start), 1),
-  }
+  if (end && end > start) return { start, end }
+  return { start, end: addDays(startOfPerthDay(start), 1), endGuessed: true }
 }
 
 // Each session is its own run, leaving out cancelled ones and the ones that only exist to sell a
@@ -333,13 +332,14 @@ export function toEvents(listed: ApiEvent[]): Event[] {
     if (!isAnOuting(event)) return []
     const price = priceOf(event)
     const type = typeOf(event)
-    return runsOf(event).map(({ start, end }) => ({
+    return runsOf(event).map(({ start, end, endGuessed }) => ({
       id: `eventfinda:${event.id}:${toPerthIso(start).slice(0, 16)}`,
       kind: 'event' as const,
       name,
       ...(type && { type }),
       start: toPerthIso(start),
       end: toPerthIso(end),
+      ...(endGuessed && { endGuessed }),
       allDay: false,
       venue: venueOf(event),
       ...position,
