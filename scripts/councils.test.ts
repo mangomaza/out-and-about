@@ -16,7 +16,9 @@ import {
   searchUrl,
   toEvents,
   typeOf,
+  venueFromPlaces,
 } from './councils.ts'
+import type { Place } from '../src/place.ts'
 
 const [stirling, wanneroo] = COUNCILS
 
@@ -379,6 +381,66 @@ describe('toEvents', () => {
   })
 })
 
+describe('venueFromPlaces', () => {
+  const park = (
+    id: string,
+    name: string,
+    suburb: string,
+    lat: number,
+    lon: number,
+  ): Place => ({ id, kind: 'park', name, lat, lon, suburb })
+  const places: Place[] = [
+    park('way/835244122', 'Kingsbridge Park', 'Butler', -31.6466, 115.7045),
+    park('way/175441581', 'Cabrini Park', 'Marangaroo', -31.8309, 115.8254),
+    park('way/745178249', 'Splendid Park', 'Yanchep', -31.5409, 115.6373),
+    // Two parks with the one name in Wanneroo, and one in Joondalup next door
+    park('way/1', 'Central Park', 'Butler', -31.64, 115.7),
+    park('way/2', 'Central Park', 'Clarkson', -31.68, 115.73),
+    park('way/3', 'Hillarys Park', 'Hillarys', -31.81, 115.74),
+    { id: 'node/4', kind: 'cafe', name: 'The Piazza', lat: -31.6, lon: 115.7 },
+  ]
+
+  it("finds a venue among the app's parks by its name and the suburb after the comma", () => {
+    expect(
+      venueFromPlaces('Kingsbridge Park, Butler', places, wanneroo.suburbs),
+    ).toEqual({
+      name: 'Kingsbridge Park, Butler',
+      lat: -31.6466,
+      lon: 115.7045,
+    })
+    expect(
+      venueFromPlaces('Cabrini Park, Marangaroo', places, wanneroo.suburbs),
+    ).toEqual(expect.objectContaining({ lat: -31.8309 }))
+    expect(venueFromPlaces('Splendid Park', places, wanneroo.suburbs)).toEqual(
+      expect.objectContaining({ lat: -31.5409 }),
+    )
+  })
+
+  it("only matches in the council's own suburbs, and only when one place does", () => {
+    expect(
+      venueFromPlaces('Kingsbridge Park, Butler', places, stirling.suburbs),
+    ).toBeUndefined()
+    expect(
+      venueFromPlaces('Hillarys Park', places, wanneroo.suburbs),
+    ).toBeUndefined()
+    expect(
+      venueFromPlaces('Central Park', places, wanneroo.suburbs),
+    ).toBeUndefined()
+    expect(
+      venueFromPlaces('Central Park, Clarkson', places, wanneroo.suburbs),
+    ).toEqual(expect.objectContaining({ lat: -31.68 }))
+    expect(
+      venueFromPlaces('Kingsbridge Park, Merriwa', places, wanneroo.suburbs),
+    ).toBeUndefined()
+  })
+
+  it("doesn't match a cafe or anything else that isn't open space", () => {
+    expect(
+      venueFromPlaces('The Piazza', places, wanneroo.suburbs),
+    ).toBeUndefined()
+  })
+})
+
 describe('councilEvents', () => {
   const quiet = { pauseMs: 0, log: () => {} }
   const today = toPerthIso(new Date()).slice(0, 10)
@@ -497,6 +559,38 @@ describe('councilEvents', () => {
       'Scarborough Amphitheatre (The Sandpit by WAZouk)',
     )
     expect(lines.join('\n')).toContain('none (Karrinyup SwapMart)')
+  })
+
+  it("places a venue the table doesn't have when it's one of the app's parks", async () => {
+    const lines: string[] = []
+    const site = fakeSite([listingFromToday()], {
+      ...pages,
+      'down-to-earth-upcycle-market': page('down-to-earth-upcycle-market'),
+    })
+    // Say the piazza were a park the app has, in Osborne Park
+    const piazza: Place = {
+      id: 'way/5',
+      kind: 'park',
+      name: 'Main Street Piazza',
+      lat: -31.9,
+      lon: 115.82,
+      suburb: 'Osborne Park',
+    }
+    const events = await councilEvents(stirling, {
+      pauseMs: 0,
+      log: (line) => lines.push(line),
+      places: [piazza],
+    }).fetchEvents(site.fetcher)
+    expect(lines.join('\n')).toContain(
+      "venues found among the app's parks: Main Street Piazza",
+    )
+    expect(events.find(({ name }) => name.startsWith('Down To Earth'))).toEqual(
+      expect.objectContaining({
+        start: '2026-12-13T09:00:00+08:00',
+        venue: 'Main Street Piazza',
+        lat: -31.9,
+      }),
+    )
   })
 
   it('skips a page that fails and keeps the rest', async () => {

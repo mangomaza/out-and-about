@@ -1,6 +1,7 @@
-import { mkdir, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import type { EventsFile } from '../src/event.ts'
+import type { Place } from '../src/place.ts'
 import { cityOfPerth } from './city-of-perth.ts'
 import { COUNCILS, councilEvents } from './councils.ts'
 import { credentialsFrom, eventfinda } from './eventfinda.ts'
@@ -14,15 +15,32 @@ import { fremantle } from './fremantle.ts'
 import { fringeWorld } from './fringe-world.ts'
 import { visitPerth } from './visit-perth.ts'
 
+// The deploy runs build-places first, so the site's places.json is next to events.json, and the
+// councils look up the venues their table doesn't have among its parks (ADR-040). On a laptop
+// that hasn't run build-places it isn't there, and they go by the table alone.
+async function shippedPlaces(path: string): Promise<Place[]> {
+  try {
+    const file = JSON.parse(await readFile(path, 'utf8')) as {
+      places?: Place[]
+    }
+    return Array.isArray(file.places) ? file.places : []
+  } catch {
+    console.log(
+      `No places at ${path}, so the councils only place venues from their own table`,
+    )
+    return []
+  }
+}
+
 // Eventfinda needs its login, which only the deploy has, so CI and a laptop just skip it
-function sourcesToFetch(): EventSource[] {
+function sourcesToFetch(places: Place[]): EventSource[] {
   const credentials = credentialsFrom(process.env)
   const sources = [
     cityOfPerth,
     visitPerth(),
     fremantle(),
     fringeWorld(),
-    ...COUNCILS.map((council) => councilEvents(council)),
+    ...COUNCILS.map((council) => councilEvents(council, { places })),
   ]
   if (credentials) return [...sources, eventfinda(credentials)]
   console.log(
@@ -34,7 +52,8 @@ function sourcesToFetch(): EventSource[] {
 // Runs in every deploy and writes straight into the site, never onto a branch (ADR-014)
 async function main(outputPath: string) {
   const now = new Date()
-  const collected = await collectEvents(sourcesToFetch(), fetch, now)
+  const places = await shippedPlaces(join(dirname(outputPath), 'places.json'))
+  const collected = await collectEvents(sourcesToFetch(places), fetch, now)
   for (const { source, reason } of collected.failures) {
     // A GitHub Actions annotation, so it shows on the run's summary
     console.log(

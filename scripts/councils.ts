@@ -1,7 +1,10 @@
 import type { Event, EventType, Price } from '../src/event.ts'
 import { addDays, toPerthIso } from '../src/perth-time.ts'
+import type { Place } from '../src/place.ts'
 import {
+  STIRLING_SUBURBS,
   STIRLING_VENUES,
+  WANNEROO_SUBURBS,
   WANNEROO_VENUES,
   type Venue,
 } from './council-venues.ts'
@@ -31,6 +34,8 @@ export interface Council {
   searchIndex: string
   // Its events' venues, by the name the listing gives them
   venues: Map<string, Venue>
+  // Its suburbs, for the venues that aren't in the table but are one of the app's parks
+  suburbs: Set<string>
 }
 
 export const COUNCILS: Council[] = [
@@ -40,6 +45,7 @@ export const COUNCILS: Council[] = [
     site: 'https://www.stirling.wa.gov.au',
     searchIndex: 'events',
     venues: STIRLING_VENUES,
+    suburbs: STIRLING_SUBURBS,
   },
   {
     id: 'wanneroo',
@@ -47,6 +53,7 @@ export const COUNCILS: Council[] = [
     site: 'https://www.wanneroo.wa.gov.au',
     searchIndex: 'eventlisting',
     venues: WANNEROO_VENUES,
+    suburbs: WANNEROO_SUBURBS,
   },
 ]
 
@@ -460,14 +467,56 @@ const perthDate = (at: Date) => toPerthIso(at).slice(0, 10)
 const names = (listed: Listed[]) =>
   listed.map(({ name }) => name).join(', ') || 'none'
 
+const nameKey = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+
+// Parks, beaches and nature reserves, the places a venue's name can only be one of. A beach named
+// after its suburb because it has no name of its own doesn't count.
+const isOpenSpace = ({ kind, name, unnamed }: Place) =>
+  !unnamed &&
+  (kind === 'park' ||
+    kind === 'beach' ||
+    (kind === 'walk' && /\breserve\b/i.test(name)))
+
+// A venue the table doesn't have, like "Kingsbridge Park, Butler", found among the app's own
+// parks, beaches and reserves by its name and, after a comma, its suburb. Only in the council's
+// own suburbs, and only when exactly one place matches, so a same-named park somewhere else can't.
+export function venueFromPlaces(
+  venue: string,
+  places: Place[],
+  suburbs: Set<string>,
+): Venue | undefined {
+  const comma = venue.lastIndexOf(',')
+  const name = nameKey(comma < 0 ? venue : venue.slice(0, comma))
+  const suburb = comma < 0 ? undefined : nameKey(venue.slice(comma + 1))
+  const matches = places.filter(
+    (place) =>
+      isOpenSpace(place) &&
+      suburbs.has(place.suburb ?? '') &&
+      nameKey(place.name) === name &&
+      (suburb === undefined || nameKey(place.suburb ?? '') === suburb),
+  )
+  if (matches.length !== 1) return undefined
+  return { name: venue, lat: matches[0].lat, lon: matches[0].lon }
+}
+
 // One source per council, so each one's fetched alongside the others and one that fails only
-// leaves its own events out
+// leaves its own events out. The app's places are what's in places.json, for the venues the
+// table doesn't have.
 export function councilEvents(
   council: Council,
   {
     pauseMs = PAUSE_MS,
     log = console.log,
-  }: { pauseMs?: number; log?: (line: string) => void } = {},
+    places = [],
+  }: {
+    pauseMs?: number
+    log?: (line: string) => void
+    places?: Place[]
+  } = {},
 ): EventSource {
   return {
     name: council.name,
@@ -509,15 +558,24 @@ export function councilEvents(
           fullyBooked || !isAnOuting(name, categories),
       )
       const outings = due.filter((item) => !notOutings.includes(item))
+      const fromPlaces: string[] = []
       const placed = outings.flatMap((item) => {
-        const venue = council.venues.get(item.venue ?? '')
-        return venue ? [{ item, venue }] : []
+        const name = item.venue ?? ''
+        const listedVenue = council.venues.get(name)
+        if (listedVenue) return [{ item, venue: listedVenue }]
+        const venue = name && venueFromPlaces(name, places, council.suburbs)
+        if (!venue) return []
+        fromPlaces.push(name)
+        return [{ item, venue }]
       })
       const unplaced = outings.filter(
         (item) => !placed.some((entry) => entry.item === item),
       )
       log(
         `${council.name}, not outings or full, left out: ${names(notOutings)}`,
+      )
+      log(
+        `${council.name}, venues found among the app's parks: ${[...new Set(fromPlaces)].join(', ') || 'none'}`,
       )
       log(
         `${council.name}, unknown venues, left out: ${

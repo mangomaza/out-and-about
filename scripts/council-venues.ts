@@ -4,8 +4,9 @@ export type { Venue }
 
 // The councils' listings name each event's venue but never say where it is, and their pages only
 // give a street address. These are the venues their outings used on 7 Dec 2026, by the name the
-// listing gives them, each with its point from the OpenStreetMap element in the comment. An event
-// anywhere else gets left out, and the run's log names the venue, so it's clear which one to add
+// listing gives them, each with its point from the OpenStreetMap element in the comment. A venue
+// that isn't here can still be one of the app's own parks, beaches or reserves, and an event
+// anywhere else gets left out, with the run's log naming the venue, so it's clear which one to add
 // here (ADR-040).
 export const STIRLING_VENUES = new Map<string, Venue>([
   // way/24973162
@@ -102,4 +103,79 @@ export const WANNEROO_VENUES = new Map<string, Venue>([
     'Wanneroo Showgrounds',
     { name: 'Wanneroo Showgrounds', lat: -31.75736, lon: 115.80396 },
   ],
+])
+
+// Each council's suburbs, so a venue the table doesn't have only matches one of the app's parks
+// whose nearest suburb is one of them. A box around Wanneroo would take in the whole City of
+// Joondalup, and one around Stirling bits of Cambridge, Vincent and Bayswater. Churchlands, Mount
+// Lawley and Wembley Downs are only partly Stirling's.
+export const STIRLING_SUBURBS = new Set([
+  'Balcatta',
+  'Balga',
+  'Carine',
+  'Churchlands',
+  'Coolbinia',
+  'Dianella',
+  'Doubleview',
+  'Glendalough',
+  'Gwelup',
+  'Hamersley',
+  'Herdsman',
+  'Inglewood',
+  'Innaloo',
+  'Joondanna',
+  'Karrinyup',
+  'Menora',
+  'Mirrabooka',
+  'Mount Lawley',
+  'Nollamara',
+  'North Beach',
+  'Osborne Park',
+  'Scarborough',
+  'Stirling',
+  'Trigg',
+  'Tuart Hill',
+  'Watermans Bay',
+  'Wembley Downs',
+  'Westminster',
+  'Woodlands',
+  'Yokine',
+])
+
+export const WANNEROO_SUBURBS = new Set([
+  'Alexander Heights',
+  'Alkimos',
+  'Ashby',
+  'Banksia Grove',
+  'Butler',
+  'Carabooda',
+  'Carramar',
+  'Clarkson',
+  'Darch',
+  'Eglinton',
+  'Girrawheen',
+  'Gnangara',
+  'Hocking',
+  'Jandabup',
+  'Jindalee',
+  'Koondoola',
+  'Landsdale',
+  'Madeley',
+  'Marangaroo',
+  'Mariginiup',
+  'Merriwa',
+  'Mindarie',
+  'Neerabup',
+  'Nowergup',
+  'Pearsall',
+  'Pinjar',
+  'Quinns Rocks',
+  'Ridgewood',
+  'Sinagra',
+  'Tamala Park',
+  'Tapping',
+  'Two Rocks',
+  'Wangara',
+  'Wanneroo',
+  'Yanchep',
 ])
