@@ -254,7 +254,8 @@ function daysLeft(event: Event, copies: Event[]): Event[] {
 }
 
 // A venue's own list has its own times, like the Astor's 8 pm for Joost Klein where Eventfinda had
-// 5 pm, which is 8 pm in Sydney (ADR-048, ADR-050). Perth Festival's copy has the show's own start, where
+// 5 pm, which is 8 pm in Sydney (ADR-048, ADR-050), and the Arts and Culture Trust's sessions and prices come
+// from its own box office (ADR-049). Perth Festival's copy has the show's own start, where
 // Visit Perth's films start when the doors open, and Eventfinda's sessions and prices come from
 // the tickets, so theirs are the copies that stay, in that order (ADR-018, ADR-046).
 const FIRST_CHOICES = [
@@ -268,6 +269,7 @@ const FIRST_CHOICES = [
   'crown-theatre',
   'hbf-park',
   'perth-zoo',
+  'arts-culture-trust',
   'perth-festival',
   'eventfinda',
 ]

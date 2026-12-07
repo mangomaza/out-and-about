@@ -55,7 +55,7 @@ import type { Choices } from './widen.ts'
 
 // Eventfinda's terms want this link on any page showing their events (ADR-014), so it's there
 // whenever events.json has one, and the sites the deploy reads get the same thanks when they're
-// in (ADR-018, ADR-025, ADR-035, ADR-040, ADR-042, ADR-043, ADR-044, ADR-047, ADR-048, ADR-050)
+// in (ADR-018, ADR-025, ADR-035, ADR-040, ADR-042, ADR-043, ADR-044, ADR-047, ADR-048, ADR-049, ADR-050)
 const EVENTFINDA = 'eventfinda'
 const THANKED = [
   {
@@ -235,6 +235,30 @@ const THANKED = [
     source: 'perth-zoo',
     name: 'Perth Zoo',
     href: 'https://perthzoo.wa.gov.au/events',
+  },
+  {
+    source: 'waso',
+    the: true,
+    name: 'West Australian Symphony Orchestra',
+    href: 'https://www.waso.com.au/whats-on',
+  },
+  {
+    source: 'art-gallery',
+    the: true,
+    name: 'Art Gallery of Western Australia',
+    href: 'https://artgallery.wa.gov.au/whats-on/',
+  },
+  {
+    source: 'state-library',
+    the: true,
+    name: 'State Library of Western Australia',
+    href: 'https://slwa.wa.gov.au/whats-on/events',
+  },
+  {
+    source: 'arts-culture-trust',
+    the: true,
+    name: 'Arts and Culture Trust',
+    href: 'https://www.artsculturetrust.wa.gov.au/all-events',
   },
 ]
 
