@@ -116,6 +116,12 @@ const THANKED = [
     name: 'City of Kwinana',
     href: 'https://www.kwinana.wa.gov.au/city-life/things-to-do/what-s-on',
   },
+  {
+    source: 'rockingham',
+    the: true,
+    name: 'City of Rockingham',
+    href: 'https://rockingham.wa.gov.au/events,-culture-and-tourism/events/what-s-on-calendar',
+  },
 ]
 
 type Tab = 'picks' | 'map' | 'saved'
