@@ -19,6 +19,7 @@ import { RANGE_KM, type Mode } from '../ranking.ts'
 import type { When } from '../switches.ts'
 import { LookContext } from '../use-look.ts'
 import day from './day.json'
+import { watchFirstLoad } from './first-load.ts'
 import { PIN_LAYERS, withPins, type Style } from './map-style.ts'
 import './map-view.css'
 import night from './night.json'
@@ -48,7 +49,7 @@ export interface MapViewProps {
   now: Date
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
-  // The style's tiles or the first ones couldn't load, which nearly always means no signal
+  // OpenFreeMap's tile index or MapLibre's worker couldn't load, which nearly always means no signal
   failed: () => void
 }
 
@@ -170,10 +171,7 @@ function MapView({
       ready = true
       setLoaded(true)
     })
-    // Once it's up, a tile that fails is just a gap, but before then it means no signal
-    made.on('error', () => {
-      if (!ready) fail()
-    })
+    watchFirstLoad(made, fail)
     made.on('click', ({ point }) => {
       if (!ready) return
       const near = made.queryRenderedFeatures(
