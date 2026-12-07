@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   cacheFirst,
   cacheKeyFor,
+  carryOver,
   isHandled,
   isHashed,
   networkFirst,
@@ -126,6 +127,34 @@ describe('oldCaches', () => {
 
   it('leaves caches from other apps on the same address alone', () => {
     expect(oldCaches(['seatwatch-v1'], 'out-and-about-bbb')).toEqual([])
+  })
+})
+
+describe('carryOver', () => {
+  const MAPLIBRE = `${SCOPE}assets/maplibre-B0AEejCj.js`
+  const OLD_MAP = `${SCOPE}assets/MapView-CfbuNEY9.js`
+
+  function oldStore(entries: Record<string, string>) {
+    const { store } = fakeStore(entries)
+    return store.then((found) => ({
+      ...found,
+      keys: async () => Object.keys(entries).map((url) => ({ url })),
+    }))
+  }
+
+  it("copies the map's files the new build still uses into its cache", async () => {
+    const old = await oldStore({ [MAPLIBRE]: 'maplibre', [OLD_MAP]: 'map' })
+    const { saved, store } = fakeStore()
+    await carryOver(old, await store, new Set([MAPLIBRE]))
+    expect([...saved.keys()]).toEqual([MAPLIBRE])
+    expect(await saved.get(MAPLIBRE)?.text()).toBe('maplibre')
+  })
+
+  it('leaves behind the old code and photos, which the new build lists or caches itself', async () => {
+    const old = await oldStore({ [SCRIPT]: 'old code', [PHOTO]: 'photo' })
+    const { saved, store } = fakeStore()
+    await carryOver(old, await store, new Set([MAPLIBRE]))
+    expect(saved.size).toBe(0)
   })
 })
 

@@ -5,3 +5,5 @@ public/weather.json
 package-lock.json
 data
 scripts/fixtures
+# Written by npm run map-styles
+src/map/*.json
