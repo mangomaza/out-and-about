@@ -83,6 +83,19 @@ describe('perthZoo', () => {
     expect(lines.at(-1)).toMatch(/^Perth Zoo took 2 requests in [\d.]+ s$/)
   })
 
+  it('marks a day whose end is not after its start as a guess, and a real end as not', async () => {
+    const overnight = PAGES[SANTA].replace('9:30am - 1:30pm', '9:30pm - 1:30am')
+    const real = await perthZoo(quiet).fetchEvents(fakeSite().fetcher)
+    const guessed = await perthZoo(quiet).fetchEvents(
+      fakeSite({ ...PAGES, [SANTA]: overnight }).fetcher,
+    )
+    expect(real[0]).not.toHaveProperty('endGuessed')
+    expect(guessed[0]).toMatchObject({
+      end: '2026-12-13T00:00:00+08:00',
+      endGuessed: true,
+    })
+  })
+
   it('leaves out what is not an outing, and a page with no hours', async () => {
     const lines: string[] = []
     const site = fakeSite({

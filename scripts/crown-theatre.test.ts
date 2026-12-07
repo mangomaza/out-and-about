@@ -222,6 +222,27 @@ describe('readCrownShows', () => {
   })
 })
 
+describe('crownTheatre ends', () => {
+  it('marks a show with no length as a guess, and one with a length as real', async () => {
+    const noLength = fixture('the-everly-brothers-and-roy-orbison').replace(
+      /Show runs for/g,
+      'Show goes for',
+    )
+    const options = { ...quiet, now: new Date('2027-05-30T10:00:00+08:00') }
+    const real = await crownTheatre(options).fetchEvents(fakeSite().fetcher)
+    const guessed = await crownTheatre(options).fetchEvents(
+      fakeSite({ ...PAGES, [EVERLY]: noLength }).fetcher,
+    )
+    const everly = (events: typeof real) =>
+      events.find(({ name }) => name.startsWith('The Everly'))
+    expect(everly(real)).not.toHaveProperty('endGuessed')
+    expect(everly(guessed)).toMatchObject({
+      end: '2027-06-03T00:00:00+08:00',
+      endGuessed: true,
+    })
+  })
+})
+
 describe('readCrownShow', () => {
   it('reads what the blurb says the show is', () => {
     expect(

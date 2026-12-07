@@ -194,6 +194,7 @@ function toEvent(show: CrownShow, page: CrownShowPage, start: Date): Event {
     ...(type && { type }),
     start: at,
     end: toPerthIso(end),
+    ...(!page.runsFor && { endGuessed: true as const }),
     allDay: false,
     venue: VENUE.name,
     lat: VENUE.lat,
