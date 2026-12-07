@@ -3,6 +3,8 @@ import { dirname, join } from 'node:path'
 import type { EventsFile } from '../src/event.ts'
 import type { Place } from '../src/place.ts'
 import { armadaleEvents } from './armadale.ts'
+import { bayswaterEvents } from './bayswater.ts'
+import { belmontEvents } from './belmont.ts'
 import { canningEvents } from './canning.ts'
 import { communityCinemas, lunaOutdoor, rooftopMovies } from './cinemas.ts'
 import { cityOfPerth } from './city-of-perth.ts'
@@ -17,6 +19,7 @@ import {
 } from './events.ts'
 import { fremantle } from './fremantle.ts'
 import { fringeWorld } from './fringe-world.ts'
+import { perthFestival } from './perth-festival.ts'
 import { subiacoEvents } from './subiaco.ts'
 import { visitPerth } from './visit-perth.ts'
 
@@ -45,10 +48,13 @@ function sourcesToFetch(places: Place[]): EventSource[] {
     visitPerth(),
     fremantle(),
     fringeWorld(),
+    perthFestival(),
     ...COUNCILS.map((council) => councilEvents(council, { places })),
     canningEvents({ places }),
     subiacoEvents({ places }),
     armadaleEvents({ places }),
+    belmontEvents({ places }),
+    bayswaterEvents({ places }),
     ...CONNECT_COUNCILS.map((council) =>
       councilConnectEvents(council, { places }),
     ),

@@ -75,6 +75,11 @@ const THANKED = [
     href: 'https://fringeworld.com.au/',
   },
   {
+    source: 'perth-festival',
+    name: 'Perth Festival',
+    href: 'https://www.perthfestival.com.au/program',
+  },
+  {
     source: 'stirling',
     the: true,
     name: 'City of Stirling',
@@ -115,6 +120,24 @@ const THANKED = [
     the: true,
     name: 'City of Kwinana',
     href: 'https://www.kwinana.wa.gov.au/city-life/things-to-do/what-s-on',
+  },
+  {
+    source: 'rockingham',
+    the: true,
+    name: 'City of Rockingham',
+    href: 'https://rockingham.wa.gov.au/events,-culture-and-tourism/events/what-s-on-calendar',
+  },
+  {
+    source: 'belmont',
+    the: true,
+    name: 'City of Belmont',
+    href: 'https://www.belmont.wa.gov.au/discover/what-s-happening/events-in-the-city/events-calendar',
+  },
+  {
+    source: 'bayswater',
+    the: true,
+    name: 'City of Bayswater',
+    href: 'https://www.bayswater.wa.gov.au/arts-and-leisure/what-s-on-calendar',
   },
   {
     source: 'vincent',

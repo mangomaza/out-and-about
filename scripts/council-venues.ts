@@ -7,8 +7,8 @@ export type { Venue }
 // name the listing gives them, each with its point from the OpenStreetMap element in the comment. A
 // venue that isn't here can still be one of the app's own parks, beaches or reserves, and an event
 // anywhere else gets left out, with the run's log naming the venue, so it's clear which one to add
-// here (ADR-040). Joondalup's and Kwinana's pages have a map with the venue's point, so they have
-// no table.
+// here (ADR-040). Joondalup's, Kwinana's and Rockingham's pages have a map with the venue's point,
+// so they have no table.
 export const STIRLING_VENUES = new Map<string, Venue>([
   // way/24973162
   [
@@ -414,6 +414,89 @@ export const KWINANA_SUBURBS = new Set([
   'The Spectacles',
   'Wandi',
   'Wellard',
+])
+
+// Rockingham's pages have a map like Joondalup's, so it only needs its suburbs, for a page without
+// one
+export const ROCKINGHAM_SUBURBS = new Set([
+  'Baldivis',
+  'Cooloongup',
+  'East Rockingham',
+  'Garden Island',
+  'Golden Bay',
+  'Hillman',
+  'Karnup',
+  'Keralup',
+  'Peron',
+  'Port Kennedy',
+  'Rockingham',
+  'Safety Bay',
+  'Secret Harbour',
+  'Shoalwater',
+  'Singleton',
+  'Waikiki',
+  'Warnbro',
+])
+
+// Belmont's listing names the venue but doesn't say where it is, and puts the room first, like
+// "Events Room, Ruth Faulkner Library", so these go by any part of it between commas. Miles Park is
+// one of the app's parks.
+export const BELMONT_VENUES = new Map<string, Venue>([
+  // way/1205901373
+  [
+    'Ruth Faulkner Library',
+    { name: 'Ruth Faulkner Library', lat: -31.96302, lon: 115.93407 },
+  ],
+  // node/311310219
+  [
+    'Reading Cinemas',
+    { name: 'Reading Cinemas Belmont', lat: -31.96748, lon: 115.93335 },
+  ],
+])
+
+export const BELMONT_SUBURBS = new Set([
+  'Ascot',
+  'Belmont',
+  'Cloverdale',
+  'Kewdale',
+  'Perth Airport',
+  'Redcliffe',
+  'Rivervale',
+])
+
+// Bayswater's pages name the venue with its address after it, like "Bert Wright Park, Bayswater",
+// so these go by the part before the comma
+export const BAYSWATER_VENUES = new Map<string, Venue>([
+  // node/1542960864, Bayswater Library at 25 King William St, since OpenStreetMap doesn't have the
+  // community centre next door at 27
+  [
+    'Bayswater Community Centre',
+    { name: 'Bayswater Community Centre', lat: -31.92002, lon: 115.91371 },
+  ],
+  // way/37405572
+  [
+    'Bert Wright Park',
+    { name: 'Bert Wright Park', lat: -31.91982, lon: 115.91387 },
+  ],
+  // way/268639081
+  [
+    "Hawaiian's Noranda Shopping Centre",
+    { name: "Hawaiian's Noranda", lat: -31.87688, lon: 115.89535 },
+  ],
+  // way/299863101, Peninsula Farm, which its page only gives the address of
+  ['2C Johnson Rd', { name: 'Peninsula Farm', lat: -31.94277, lon: 115.91033 }],
+])
+
+// The suburbs the City's own events filter lists
+export const BAYSWATER_SUBURBS = new Set([
+  'Bayswater',
+  'Bedford',
+  'Dianella',
+  'Embleton',
+  'Maylands',
+  'Morley',
+  'Mount Lawley',
+  'Noranda',
 ])
 
 // Vincent's event pages give each venue as it'd be written on an envelope, sometimes with the
