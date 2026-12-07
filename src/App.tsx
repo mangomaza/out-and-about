@@ -116,6 +116,21 @@ const THANKED = [
     name: 'City of Kwinana',
     href: 'https://www.kwinana.wa.gov.au/city-life/things-to-do/what-s-on',
   },
+  {
+    source: 'community-cinemas',
+    name: 'Telethon Community Cinemas',
+    href: 'https://communitycinemas.com.au/',
+  },
+  {
+    source: 'luna-outdoor',
+    name: 'Luna Palace Cinemas',
+    href: 'https://www.lunapalace.com.au/cinemas/outdoor',
+  },
+  {
+    source: 'rooftop-movies',
+    name: 'Rooftop Movies',
+    href: 'https://rooftopmovies.com.au/whats-on',
+  },
 ]
 
 type Tab = 'picks' | 'map' | 'saved'
