@@ -10,6 +10,7 @@ import { communityCinemas, lunaOutdoor, rooftopMovies } from './cinemas.ts'
 import { cityOfPerth } from './city-of-perth.ts'
 import { CONNECT_COUNCILS, councilConnectEvents } from './council-connect.ts'
 import { COUNCILS, councilEvents } from './councils.ts'
+import { crownTheatre } from './crown-theatre.ts'
 import { credentialsFrom, eventfinda } from './eventfinda.ts'
 import {
   collectEvents,
@@ -26,8 +27,12 @@ import {
   racArena,
 } from './gig-venues.ts'
 import { gosnellsEvents } from './gosnells.ts'
+import { hbfPark } from './hbf-park.ts'
 import { kingsParkEvents } from './kings-park.ts'
+import { moshtixEvents } from './moshtix.ts'
 import { perthFestival } from './perth-festival.ts'
+import { perthZoo } from './perth-zoo.ts'
+import { rosemountEvents } from './rosemount.ts'
 import { subiacoEvents } from './subiaco.ts'
 import { visitPerth } from './visit-perth.ts'
 import { waMuseum } from './wa-museum.ts'
@@ -77,6 +82,11 @@ function sourcesToFetch(places: Place[]): EventSource[] {
     astorTheatre(),
     lyricsUnderground(),
     metroCity(),
+    rosemountEvents(),
+    moshtixEvents(),
+    crownTheatre(),
+    hbfPark(),
+    perthZoo(),
   ]
   if (credentials) return [...sources, eventfinda(credentials)]
   console.log(

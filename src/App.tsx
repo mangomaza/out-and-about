@@ -55,7 +55,7 @@ import type { Choices } from './widen.ts'
 
 // Eventfinda's terms want this link on any page showing their events (ADR-014), so it's there
 // whenever events.json has one, and the sites the deploy reads get the same thanks when they're
-// in (ADR-018, ADR-025, ADR-035, ADR-040, ADR-042, ADR-043, ADR-044, ADR-047, ADR-048)
+// in (ADR-018, ADR-025, ADR-035, ADR-040, ADR-042, ADR-043, ADR-044, ADR-047, ADR-048, ADR-050)
 const EVENTFINDA = 'eventfinda'
 const THANKED = [
   {
@@ -204,6 +204,37 @@ const THANKED = [
     source: 'metro-city',
     name: 'Metro City',
     href: 'https://metroconcertclub.com/events',
+  },
+  {
+    source: 'rosemount',
+    the: true,
+    name: 'Rosemount Hotel',
+    href: 'https://www.rosemounthotel.com.au/live-stuff/',
+  },
+  {
+    source: 'mojos',
+    name: 'Mojos Bar',
+    href: 'https://www.mojosbar.com.au/shows',
+  },
+  {
+    source: 'freo-social',
+    name: 'Freo.Social',
+    href: 'https://www.freo.social/',
+  },
+  {
+    source: 'crown-theatre',
+    name: 'Crown Theatre Perth',
+    href: 'https://www.crownperth.com.au/entertainment/crown-theatre',
+  },
+  {
+    source: 'hbf-park',
+    name: 'HBF Park',
+    href: 'https://www.hbfpark.com.au/events/upcoming-events',
+  },
+  {
+    source: 'perth-zoo',
+    name: 'Perth Zoo',
+    href: 'https://perthzoo.wa.gov.au/events',
   },
 ]
 
