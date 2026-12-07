@@ -335,8 +335,8 @@ interface SavedRowProps {
   toggleSaved: () => void
 }
 
-// One line of the Saved tab: a small picture, the name and the detail, opening the same link the
-// card does, with remove on the end
+// One line of the Saved tab: a small picture, the kind, the name and the detail, opening the
+// same link the card does, with remove on the end
 export function SavedRow({
   pick,
   km,
@@ -361,11 +361,10 @@ export function SavedRow({
       <a className="saved-main" href={href} target="_blank" rel="noreferrer">
         <Picture pick={pick} photo={photo} fail={fail} />
         <span className="saved-words">
+          <span className="saved-kind">{label}</span>
           <h3 className="saved-name">{pick.name}</h3>
           <span className="saved-detail">{detail}</span>
-          <span className="visually-hidden">
-            , {label}, in {opens}
-          </span>
+          <span className="visually-hidden">, in {opens}</span>
         </span>
       </a>
       <button
