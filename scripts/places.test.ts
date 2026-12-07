@@ -199,7 +199,7 @@ describe('toPlaces', () => {
     expect(park.outline).toEqual([square])
   })
 
-  it('drops a lookout inside a zoo, and the zoo itself', () => {
+  it('drops a lookout inside a zoo, and a zoo with no opening hours', () => {
     const places = toPlaces([
       {
         type: 'way',
@@ -520,6 +520,105 @@ describe('toPlaces', () => {
       'museum',
       'gallery',
     ])
+  })
+
+  it('sorts restaurants, markets, zoos and aquariums out by their tags', () => {
+    const hours = { opening_hours: 'Sa 08:00-12:00' }
+    const kinds = (
+      [
+        { amenity: 'restaurant' },
+        { amenity: 'marketplace' },
+        { tourism: 'zoo' },
+        { tourism: 'aquarium' },
+      ] as Record<string, string>[]
+    ).map(
+      (tags, index) =>
+        toPlaces([
+          {
+            type: 'node',
+            id: index,
+            lat: -31.95,
+            lon: 115.86,
+            tags: { ...tags, ...hours, name: `Place ${index}` },
+          },
+        ])[0].kind,
+    )
+    expect(kinds).toEqual(['restaurant', 'market', 'zoo', 'aquarium'])
+  })
+
+  const artwork = (id: number, tags: Record<string, string>) => ({
+    type: 'node' as const,
+    id,
+    lat: -31.95,
+    lon: 115.86,
+    tags: { tourism: 'artwork', name: `Artwork ${id}`, ...tags },
+  })
+
+  it('turns sculptures, statues, murals and installations into public art, with no hours', () => {
+    const places = toPlaces([
+      artwork(1, { artwork_type: 'sculpture' }),
+      artwork(2, { artwork_type: 'statue' }),
+      artwork(3, { artwork_type: 'mural' }),
+      artwork(4, { artwork_type: 'installation' }),
+    ])
+    expect(places.map(({ kind }) => kind)).toEqual(['art', 'art', 'art', 'art'])
+    expect(places[0]).toEqual({
+      id: 'node/1',
+      kind: 'art',
+      name: 'Artwork 1',
+      lat: -31.95,
+      lon: 115.86,
+    })
+  })
+
+  it('leaves out plaques, memorial stones and art with no type', () => {
+    expect(
+      toPlaces([
+        artwork(5, { artwork_type: 'plaque' }),
+        artwork(6, { artwork_type: 'stone' }),
+        artwork(7, {}),
+      ]),
+    ).toEqual([])
+  })
+
+  const perthZoo: OverpassElement = {
+    type: 'way',
+    id: 60,
+    bounds: { minlat: -31.91, minlon: 115.8, maxlat: -31.9, maxlon: 115.81 },
+    geometry: square.map(([lat, lon]) => ({ lat, lon })),
+    tags: {
+      tourism: 'zoo',
+      name: 'Perth Zoo',
+      opening_hours: 'Mo-Su,PH 09:00-17:00',
+    },
+  }
+
+  it('keeps a zoo with opening hours, though its pin is inside its own fence', () => {
+    expect(toPlaces([perthZoo])).toMatchObject([
+      { id: 'way/60', kind: 'zoo', name: 'Perth Zoo' },
+    ])
+  })
+
+  it('drops an exhibit mapped as a zoo inside the zoo, and the art in there', () => {
+    const places = toPlaces([
+      perthZoo,
+      {
+        type: 'way',
+        id: 61,
+        center: { lat: -31.905, lon: 115.805 },
+        tags: {
+          tourism: 'zoo',
+          name: 'Australian Wetlands',
+          opening_hours: 'Mo-Su,PH 09:00-17:00',
+        },
+      },
+      {
+        ...artwork(62, { artwork_type: 'sculpture' }),
+        lat: -31.905,
+        lon: 115.805,
+      },
+    ])
+    expect(places.map(({ name }) => name)).toEqual(['Perth Zoo'])
   })
 
   it('keeps the fee tag on a museum but not on a park', () => {
@@ -1309,6 +1408,79 @@ describe('shippedPlaces with opening hours', () => {
       ),
     )
     expect(shipped.map((place) => place.id)).toEqual(['node/11'])
+  })
+
+  it('drops a restaurant that always shuts by 6 pm, since it only shows for dinner', () => {
+    const shipped = shippedPlaces(
+      placesWithHours(
+        [
+          venue('node/13', 'restaurant', 'Mo-Su 07:00-15:00'),
+          venue('node/14', 'restaurant', 'Tu-Sa 11:30-14:30,17:30-21:00'),
+          venue('node/15', 'restaurant', 'Mo-Su 11:00-18:00'),
+        ],
+        monday,
+      ),
+    )
+    expect(shipped.map((place) => place.id)).toEqual(['node/14'])
+  })
+
+  it('drops a market that is on every day, which is a food hall or shops', () => {
+    const shipped = shippedPlaces(
+      placesWithHours(
+        [
+          venue('node/16', 'market', 'Mo-Su 07:00-21:00'),
+          venue('node/17', 'market', 'Fr 09:00-20:00; Sa-Su 09:00-18:00'),
+        ],
+        monday,
+      ),
+    )
+    expect(shipped.map((place) => place.id)).toEqual(['node/17'])
+  })
+
+  it('drops a place whose hours give the days but no times', () => {
+    const shipped = shippedPlaces(
+      placesWithHours([venue('node/18', 'market', 'Sa,Su')], monday),
+    )
+    expect(shipped).toEqual([])
+  })
+
+  it('never marks a zoo, market or restaurant as free', () => {
+    const shipped = shippedPlaces(
+      placesWithHours(
+        [
+          venue('node/19', 'zoo', 'Mo-Su 09:00-17:00', { fee: 'no' }),
+          venue('node/20', 'market', 'Sa 08:00-12:00', { fee: 'no' }),
+          venue('node/21', 'restaurant', 'Mo-Su 17:00-22:00', { fee: 'no' }),
+        ],
+        monday,
+      ),
+    )
+    expect(shipped.map(({ free }) => free)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ])
+  })
+
+  it('keeps two statues with the same name a kilometre apart, and joins a mural mapped twice', () => {
+    const art = (id: string, name: string, lat: number): Place => ({
+      id,
+      kind: 'art',
+      name,
+      lat,
+      lon: 115.86,
+    })
+    const shipped = shippedPlaces([
+      art('node/22', 'Numbat', -31.95),
+      art('node/23', 'Numbat', -31.959),
+      art('node/24', 'Flora and Fauna', -31.97),
+      art('node/25', 'Flora and Fauna', -31.9701),
+    ])
+    expect(shipped.map((place) => place.id)).toEqual([
+      'node/22',
+      'node/23',
+      'node/24',
+    ])
   })
 })
 

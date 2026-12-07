@@ -259,6 +259,23 @@ describe('placeOf', () => {
     expect(placeOf(north(socialCricket), places)).toBe(wellingtonSquare)
   })
 
+  it("reaches a zoo's middle from its gate, the same as a park", () => {
+    // The middle of Perth Zoo's outline, and a concert at its gate about 280 m away
+    const perthZoo = place(
+      'way/8046233',
+      'zoo',
+      'Perth Zoo',
+      -31.97696,
+      115.85438,
+      'South Perth',
+    )
+    expect(
+      placeOf(event('Zoo Twilights', 'Perth Zoo', -31.9747, 115.85315), [
+        perthZoo,
+      ]),
+    ).toBe(perthZoo)
+  })
+
   it('never matches a beach named after its suburb', () => {
     const unnamed: Place = {
       ...place('way/1', 'beach', 'Cottesloe', -31.99, 115.75, 'Cottesloe'),

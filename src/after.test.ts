@@ -92,7 +92,7 @@ describe('afterFor, now', () => {
     ).toBe(pub)
   })
 
-  it('only ever suggests cafés, ice cream shops and bars', () => {
+  it('only ever suggests cafés, ice cream shops, bars and restaurants', () => {
     const museum = metresAway(100, 'museum', 'Museum', lateNights)
     const park = metresAway(50, 'park', 'Park')
     expect(
@@ -100,16 +100,24 @@ describe('afterFor, now', () => {
     ).toBeUndefined()
   })
 
-  it('gives nothing under a café, a museum or an event', () => {
-    for (const kind of ['cafe', 'museum', 'event'] as const) {
+  it('gives nothing under a café, a museum, an event, a zoo or a market', () => {
+    for (const kind of [
+      'cafe',
+      'museum',
+      'event',
+      'zoo',
+      'aquarium',
+      'market',
+      'restaurant',
+    ] as const) {
       expect(
         afterFor({ ...beach, kind }, [gelare], [], now, fridayEvening),
       ).toBeUndefined()
     }
   })
 
-  it('gives something under every outdoor kind', () => {
-    for (const kind of ['park', 'walk', 'lookout', 'beach'] as const) {
+  it('gives something under every outdoor kind and public art', () => {
+    for (const kind of ['park', 'walk', 'lookout', 'beach', 'art'] as const) {
       expect(
         afterFor({ ...beach, kind }, [gelare], [], now, fridayEvening)?.place,
       ).toBe(gelare)
@@ -133,6 +141,33 @@ describe('afterFor, now', () => {
         fridayEvening,
       ),
     ).toBeUndefined()
+  })
+})
+
+describe('afterFor, restaurants', () => {
+  const restaurant = metresAway(150, 'restaurant', 'Il Lido', lateNights)
+
+  it('suggests a restaurant for dinner from 5 pm', () => {
+    expect(
+      afterFor(beach, [gelare, restaurant], [], now, fridayEvening)?.place,
+    ).toBe(restaurant)
+  })
+
+  it('never suggests one before 5 pm for Now, even when it is open', () => {
+    expect(
+      afterFor(beach, [gelare, restaurant], [], now, perth('2026-12-11T15:00'))
+        ?.place,
+    ).toBe(gelare)
+  })
+
+  it('suggests one for Tonight and This weekend, which go from 7 pm', () => {
+    const fridayAfternoon = perth('2026-12-11T14:00')
+    expect(
+      afterFor(beach, [restaurant], [], tonight, fridayAfternoon)?.place,
+    ).toBe(restaurant)
+    expect(
+      afterFor(beach, [restaurant], [], weekend, fridayAfternoon)?.place,
+    ).toBe(restaurant)
   })
 })
 

@@ -49,10 +49,11 @@ export function buildQuery(bbox: typeof PERTH_BBOX): string {
   // river or a lake (ADR-028). Walking trails come with their ways for the length, shape and start,
   // and the car parks near them for the start (ADR-027). The suburbs and towns name the unnamed
   // beaches and go on every place for its maps links, along with Perth itself, which OpenStreetMap
-  // maps as a city. Cafés, bars and
-  // the rest only count with opening hours (ADR-012). Playgrounds, dog parks, toilets, barbecues,
-  // shelters, taps and showers are for the trim to give to the park they're in or the beach
-  // they're by (ADR-024, ADR-033). Everything else just needs a point.
+  // maps as a city. Cafés, bars, restaurants, markets and the rest only count with opening hours
+  // (ADR-012, ADR-034), and the zoos with them come from the first statement, so only a zoo mapped
+  // as a point needs asking for again. Playgrounds, dog parks, toilets, barbecues, shelters, taps
+  // and showers are for the trim to give to the park they're in or the beach they're by (ADR-024,
+  // ADR-033). Everything else just needs a point.
   return `[out:json][timeout:180][bbox:${box}];
 (way[leisure=park][name];relation[leisure=park][name];
 way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];
@@ -76,13 +77,20 @@ node[place~"^(city|suburb|town)$"][name];
 out;
 (node[tourism=viewpoint][name];
 node[natural=beach][name];way[natural=beach][name];relation[natural=beach][name];
-nwr[amenity~"^(cafe|ice_cream|bar|pub)$"][name][opening_hours];
+nwr[amenity~"^(cafe|ice_cream|bar|pub|restaurant|marketplace)$"][name][opening_hours];
 nwr[shop=ice_cream][name][opening_hours];
-nwr[tourism~"^(museum|gallery)$"][name][opening_hours];
+nwr[tourism~"^(museum|gallery|aquarium)$"][name][opening_hours];
+node[tourism=zoo][name][opening_hours];
+nwr[tourism=artwork][name];
 nwr[leisure~"^(playground|dog_park)$"];
 nwr[amenity~"^(toilets|bbq|shelter|drinking_water|shower)$"];);
 out center;`
 }
+
+// The public art worth going to see. Plaques and memorial stones aren't, and neither is art with no
+// type, which on 7 Dec was mostly shops and galleries tagged by mistake, at the cost of the odd
+// statue nobody gave a type, like Bon Scott's in Fremantle (ADR-034).
+const ART_TYPES = ['sculpture', 'statue', 'mural', 'installation']
 
 function kindOf(tags: Record<string, string>): Kind | undefined {
   if (tags.leisure === 'park') return 'park'
@@ -97,6 +105,12 @@ function kindOf(tags: Record<string, string>): Kind | undefined {
   if (tags.amenity === 'bar' || tags.amenity === 'pub') return 'bar'
   if (tags.tourism === 'museum') return 'museum'
   if (tags.tourism === 'gallery') return 'gallery'
+  if (tags.amenity === 'restaurant') return 'restaurant'
+  if (tags.amenity === 'marketplace') return 'market'
+  if (tags.tourism === 'zoo') return 'zoo'
+  if (tags.tourism === 'aquarium') return 'aquarium'
+  if (tags.tourism === 'artwork' && ART_TYPES.includes(tags.artwork_type ?? ''))
+    return 'art'
   return undefined
 }
 
@@ -107,6 +121,10 @@ export const NEEDS_HOURS: Kind[] = [
   'bar',
   'museum',
   'gallery',
+  'restaurant',
+  'market',
+  'zoo',
+  'aquarium',
 ]
 
 const round = (value: number) => Math.round(value * 1e5) / 1e5
@@ -303,23 +321,25 @@ export function seaIslandsIn(elements: OverpassElement[]): OverpassElement[] {
 const isInsideAny = (point: Point, rings: Point[][]) =>
   rings.some((ring) => isInsideRing(point, ring))
 
-// Perth Zoo tags its enclosures as viewpoints and has a nature reserve inside it, and a zoo
-// costs money and shuts at night. Penguin Island and Carnac Island need a boat and Garden Island
-// is a naval base. So nothing inside a zoo or on an island out in the sea counts. A strip of sand
-// round an island's edge, or a reserve made of a few islets, can have its pin out in the water, so
-// a corner of the outline on an island is enough. Zoos only go by the pin, since a park next door
-// can share the zoo's fence line.
+// Perth Zoo tags its enclosures as viewpoints, and its exhibits as zoos, and has a nature reserve
+// and a dozen sculptures inside it, and a zoo costs money and shuts at night. Penguin Island and
+// Carnac Island need a boat and Garden Island is a naval base. So nothing inside a zoo, apart from
+// the zoo itself, or on an island out in the sea counts. A strip of sand round an island's edge,
+// or a reserve made of a few islets, can have its pin out in the water, so a corner of the outline
+// on an island is enough. Zoos only go by the pin, since a park next door can share the zoo's
+// fence line.
 export function toPlaces(elements: OverpassElement[]): Place[] {
   const zoos = elements
     .filter(({ tags = {} }) => tags.tourism === 'zoo')
-    .flatMap(outlineOf)
+    .map((zoo) => ({ id: keyOf(zoo), rings: outlineOf(zoo) }))
   const seaIslands = seaIslandsIn(elements).flatMap(outlineOf)
   const isOffLimits = (place: Place) => {
     const pin: Point = [place.lat, place.lon]
     const corners = place.outline?.flat() ?? []
     return (
-      isInsideAny(pin, zoos) ||
-      [pin, ...corners].some((point) => isInsideAny(point, seaIslands))
+      zoos.some(
+        ({ id, rings }) => id !== place.id && isInsideAny(pin, rings),
+      ) || [pin, ...corners].some((point) => isInsideAny(point, seaIslands))
     )
   }
 
@@ -386,8 +406,11 @@ const isInPerth = ({ lat, lon }: Place) =>
 
 const SAME_PLACE_KM = 4
 const TOUCHING_KM = 0.05
-// A café can be mapped as a point and as its building, but chains have branches a kilometre apart
+// A café can be mapped as a point and as its building, but chains have branches a kilometre apart,
+// and two statues across town can have the same name
 const SAME_VENUE_KM = 0.1
+
+const isOneSpot = (kind: Kind) => NEEDS_HOURS.includes(kind) || kind === 'art'
 
 const isReserve = (place: Place) =>
   place.kind === 'walk' && place.outline !== undefined
@@ -415,7 +438,7 @@ function outlineGapKm(a: Place, b: Place): number {
 const isSamePlace = (a: Place, b: Place) =>
   a.name === b.name &&
   isSameSort(a, b) &&
-  (NEEDS_HOURS.includes(a.kind)
+  (isOneSpot(a.kind)
     ? distanceKm(a, b) <= SAME_VENUE_KM
     : distanceKm(a, b) <= SAME_PLACE_KM || outlineGapKm(a, b) <= TOUCHING_KM)
 

@@ -10,6 +10,7 @@ export type Mood =
   | 'coffee'
   | 'sweet treat'
   | 'drink'
+  | 'dinner'
   | 'culture'
   | 'whats on'
 
@@ -19,6 +20,7 @@ export const MOODS: { value: Mood; label: string }[] = [
   { value: 'coffee', label: 'Coffee' },
   { value: 'sweet treat', label: 'Sweet treat' },
   { value: 'drink', label: 'A drink' },
+  { value: 'dinner', label: 'Dinner' },
   { value: 'culture', label: 'Culture' },
   { value: 'whats on', label: "What's on" },
 ]
@@ -28,8 +30,9 @@ const KINDS_IN: Record<Exclude<Mood, 'all'>, readonly Kind[]> = {
   coffee: ['cafe'],
   'sweet treat': ['dessert'],
   drink: ['bar'],
-  culture: ['museum', 'gallery'],
-  'whats on': ['event'],
+  dinner: ['restaurant'],
+  culture: ['museum', 'gallery', 'art', 'zoo', 'aquarium'],
+  'whats on': ['event', 'market'],
 }
 
 // What the chips decide. With kids sits on top of whichever mood is chosen.
@@ -38,15 +41,24 @@ export interface MoodChoice {
   withKids: boolean
 }
 
-// Beaches, ice cream and museums are fine for kids as they are, and a park needs a playground
-const KIDS_KINDS: readonly Kind[] = ['beach', 'dessert', 'museum']
+// Beaches, ice cream, museums, the zoo and aquarium, markets and public art are fine for kids as
+// they are, and a park needs a playground (ADR-034)
+const KIDS_KINDS: readonly Kind[] = [
+  'beach',
+  'dessert',
+  'museum',
+  'zoo',
+  'aquarium',
+  'market',
+  'art',
+]
 
 // An event has one type, and a more particular one wins, so a kids' comedy show is comedy (ADR-026).
 // Its name still counts, so that show's still in.
 const FOR_KIDS = /\b(kids?|family|families|children)\b/i
 
-// Parks with a playground, beaches, ice cream shops, museums and events that are for kids, by their
-// type or their name. Cafés, bars and everything else drop out.
+// Parks with a playground, the kinds above and events that are for kids, by their type or their
+// name. Cafés, bars, restaurants and everything else drop out.
 export function isForKids(pick: Place | Event): boolean {
   if ('venue' in pick) return pick.type === 'kids' || FOR_KIDS.test(pick.name)
   if (pick.kind === 'park')

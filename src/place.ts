@@ -10,6 +10,12 @@ export type Kind =
   | 'bar'
   | 'museum'
   | 'gallery'
+  // The kinds from 7 Dec (ADR-034)
+  | 'restaurant'
+  | 'market'
+  | 'art'
+  | 'zoo'
+  | 'aquarium'
   // Events aren't places (src/event.ts), but they share the kind so the ranking and the labels
   // can take them alongside the places
   | 'event'
@@ -33,8 +39,29 @@ export const GROUP_OF: Record<Kind, Group> = {
   bar: 'food and drink',
   museum: 'culture',
   gallery: 'culture',
+  restaurant: 'food and drink',
+  art: 'culture',
+  zoo: 'culture',
+  aquarium: 'culture',
+  // A market is on at set times like an event, and What's on is where you'd look for one
+  market: 'events',
   event: 'events',
 }
+
+// Out in the open and there any time, so they need no hours, count for Free only and get an after
+// line. That's the outdoors group and public art, which you walk up to like a park (ADR-020,
+// ADR-034).
+export const FREE_ANY_TIME: readonly Kind[] = [
+  'park',
+  'walk',
+  'lookout',
+  'beach',
+  'art',
+]
+
+// What rain spoils, so it goes last when rain's likely (ADR-019). Most markets are stalls out in
+// the open, and the zoo is all paths between enclosures.
+export const NO_ROOF: readonly Kind[] = [...FREE_ANY_TIME, 'zoo', 'market']
 
 // The places to watch the sun go down from, which come first in the hour and a half before sunset
 // (ADR-017)
@@ -103,7 +130,8 @@ export interface Place {
   fee?: string
   // Cafés, bars, museums and the rest only, Monday first
   hours?: WeeklyHours
-  // A museum or gallery tagged fee=no. Outdoor places are always free, so they don't carry it.
+  // A museum or gallery tagged fee=no. Outdoor places and public art are always free, so they don't
+  // carry it.
   free?: boolean
   // Added by the trim, for places whose Wikidata item has a photo that passes the rules
   photo?: Photo

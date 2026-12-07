@@ -311,6 +311,27 @@ describe('pickPlaces in the rain', () => {
   })
 })
 
+describe('pickPlaces in the rain, with the new kinds', () => {
+  const art = place('art', 0.1)
+  const zoo = place('zoo', 0.2)
+  const aquarium = place('aquarium', 0.3)
+  const museum = place('museum', 0.4)
+  const market = place('market', 0.5)
+  const event = place('event', 0.6)
+
+  it('puts public art and the zoo under the aquarium and the museum', () => {
+    const [first] = roundsOf([art, zoo, aquarium, museum], here, 'walk', 'wet')
+    expect(first).toEqual([aquarium, museum, art, zoo])
+  })
+
+  it('puts a market under an event, since most are stalls out in the open', () => {
+    expect(roundsOf([market, event], here, 'walk', 'wet', true)[0]).toEqual([
+      event,
+      market,
+    ])
+  })
+})
+
 describe('pickPlaces on a hot afternoon', () => {
   const hot = 'hot'
   const cafe = place('cafe', 0.1)
@@ -338,6 +359,17 @@ describe('pickPlaces on a hot afternoon', () => {
     expect(pickPlaces(places, here, 'walk', 0)).toContain(park)
     expect(pickPlaces(places, here, 'walk', 0, hot)).toContain(beach)
     expect(pickPlaces(places, here, 'walk', 0, hot)).not.toContain(park)
+  })
+
+  it('counts the aquarium as cool like a gallery, and public art and the zoo as not', () => {
+    const art = place('art', 0.1)
+    const zoo = place('zoo', 0.2)
+    const aquarium = place('aquarium', 0.9)
+    expect(roundsOf([art, zoo, aquarium], here, 'walk', hot, true)[0]).toEqual([
+      aquarium,
+      art,
+      zoo,
+    ])
   })
 
   it('puts the beach on top, then the gallery, then the rest closest first', () => {

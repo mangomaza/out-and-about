@@ -48,6 +48,14 @@ export function minutesLeftOpen(hours: WeeklyHours, at: number): number {
   return left
 }
 
+// Restaurants only show for dinner, from 5 pm, since that's when Perth's kitchens open for it. Of the
+// restaurants with hours in the 7 Dec pull, more opened for the evening at 5 on a Friday than at any
+// other time, and the ones open went from 174 at 4:30 to 246 at 5 (ADR-034).
+export const DINNER_FROM = 17 * 60
+
+// From 5 pm to midnight, for a minute of the week
+export const isDinnerTime = (at: number) => at % DAY >= DINNER_FROM
+
 // "10 pm", "7:30 am", "midnight"
 export function clockTime(minutes: number): string {
   const inDay = minutes % DAY
