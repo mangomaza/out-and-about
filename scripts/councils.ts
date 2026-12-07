@@ -232,8 +232,12 @@ const NOT_AN_OUTING_HERE =
 // A community celebration or a visit from Santa counts whatever it's filed under, even the
 // library, since it's a day out for the family rather than a session you sign up to
 const CELEBRATION = /\b(?:celebrations?|santa)\b/i
-// A council's own festivals always count
-const FESTIVALS = new Set(['music and festivals', 'signature events'])
+// A council's own festivals and music always count, so a music session at the library is an outing
+const FESTIVALS = new Set([
+  'music and concerts',
+  'music and festivals',
+  'signature events',
+])
 // Categories that make it a program you sign up to or join every week, like the library's
 // sessions, a seniors' club, youth programs, fitness, workshops and school holiday activities
 const PROGRAMS = new Set([
@@ -298,6 +302,8 @@ export interface EventPage {
   dates?: string
   // Where its map has the venue, on Joondalup's pages
   point?: Pick<Venue, 'lat' | 'lon'>
+  // Who a Joondalup page says it suits, like All ages or Seniors
+  suitableFor?: string[]
 }
 
 // Stirling's add to calendar has a Google Calendar link in local time, like Fremantle's
@@ -315,6 +321,8 @@ const DATES =
 const COST =
   /<(?:div class="title"|h6)>\s*Cost\s*<\/(?:div|h6)>\s*<p>([\s\S]*?)<\/p>|<span>Cost:<\/span>\s*<\/span>([\s\S]*?)<\/li>/
 const MAP = /<div class="googlemapcontainer[^>]*>/
+const SUITABLE_FOR =
+  /<span>Suitable for:<\/span>\s*<\/span>\s*<span class="tags">([\s\S]*?)<\/span>\s*<\/li>/
 const MONTHS = [
   'january',
   'february',
@@ -364,10 +372,14 @@ export function readEventPage(html: string): EventPage {
   const cost = textOf(costMatch?.[1] ?? costMatch?.[2] ?? '')
   const datesHtml = DATES.exec(html)?.[1]
   const point = pointOf(html)
+  const suitableFor = [
+    ...(SUITABLE_FOR.exec(html)?.[1] ?? '').matchAll(TAG),
+  ].map(([, tag]) => cleanText(tag))
   // What only some pages have
   const extras = {
     ...(datesHtml ? { dates: textOf(datesHtml) } : {}),
     ...(point && { point }),
+    ...(suitableFor.length > 0 && { suitableFor }),
   }
   const dialog = CALENDAR_DIALOG.exec(html)?.[0]
   if (dialog) {
@@ -420,7 +432,7 @@ export function frequencyOf(text: string): string | undefined {
   return STARTS_WITH_A_WEEKDAY.test(text) ? `Every ${text}` : text
 }
 
-export type LeftOut = 'no days' | 'no venue'
+export type LeftOut = 'no days' | 'no venue' | 'for seniors'
 
 // One event per session, each linking back to its page. One that doesn't say which days it's on is
 // left out, with why.
@@ -478,16 +490,21 @@ function describePages(council: Council, outcomes: PageOutcome[]): string[] {
   const noVenue = outcomes
     .filter(({ leftOut }) => leftOut === 'no venue')
     .map(({ listed }) => `${listed.venue ?? 'none'} (${listed.name})`)
+  const forSeniors = outcomes
+    .filter(({ leftOut }) => leftOut === 'for seniors')
+    .map(({ listed }) => listed)
   return [
     [
       `${council.name} event pages: ${outcomes.length - failed} fetched`,
       `${failed} failed`,
       `${noDays.length} that don't say which days`,
       `${noVenue.length} with an unknown venue`,
+      `${forSeniors.length} only for seniors`,
       `${sessions} sessions from ${kept.length} events`,
     ].join(', '),
     `${council.name}, no days to go by, left out: ${noDays.join(', ') || 'none'}`,
     `${council.name}, no map on the page and an unknown venue, left out: ${noVenue.join(', ') || 'none'}`,
+    `${council.name}, only for seniors, left out: ${names(forSeniors)}`,
   ]
 }
 
@@ -617,6 +634,12 @@ const listUpcoming = (council: Council, request: Request, pauseMs: number) =>
     ? listCards(council, request, pauseMs)
     : listFromSearch(council, council.listFrom.searchIndex, request, pauseMs)
 
+// Joondalup files its seniors' clubs under Community event, and only the page says they're for
+// seniors, so a page that only suits seniors counts the same as Stirling's Senior category
+const isForSeniors = (listed: Listed, page: EventPage) =>
+  page.suitableFor?.every((who) => /^seniors?$/i.test(who)) === true &&
+  !isAnOuting(listed.name, [...listed.categories, 'Senior'])
+
 // Where an event is, from the point on its page's map if it has one
 type VenueOf = (listed: Listed, point?: EventPage['point']) => Venue | undefined
 
@@ -629,6 +652,9 @@ async function fetchPage(
 ): Promise<PageOutcome> {
   try {
     const page = readEventPage(await (await request(listed.url)).text())
+    if (isForSeniors(listed, page)) {
+      return { listed, leftOut: 'for seniors', events: [] }
+    }
     const venue = venueOf(listed, page.point)
     if (!venue) return { listed, leftOut: 'no venue', events: [] }
     return { listed, ...toEvents(council, listed, venue, page) }
