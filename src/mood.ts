@@ -59,12 +59,15 @@ const KIDS_KINDS: readonly Kind[] = [
 const FOR_KIDS = /\b(kids?|family|families|children)\b/i
 
 // Parks with a playground, the kinds above and events that are for kids, by their type or their
-// name, plus markets, the same as a market place. Cafés, bars, restaurants and everything else drop
-// out.
+// name, plus markets, the same as a market place, unless the venue says it's 18+. Cafés, bars,
+// restaurants and everything else drop out.
 export function isForKids(pick: Place | Event): boolean {
   if ('venue' in pick)
     return (
-      pick.type === 'kids' || pick.type === 'market' || FOR_KIDS.test(pick.name)
+      !pick.adultsOnly &&
+      (pick.type === 'kids' ||
+        pick.type === 'market' ||
+        FOR_KIDS.test(pick.name))
     )
   if (pick.kind === 'park')
     return pick.facilities?.includes('playground') ?? false

@@ -27,9 +27,10 @@ const NAME_WORDS: [EventType, RegExp][] = [
     'exhibition',
     /\b(?:exhibitions?|exhibits?|galler(?:y|ies)|artists?|sculptures?|installations?)\b/i,
   ],
+  // Boxing Day is a day, not a bout
   [
     'sport',
-    /\b(?:sports?|cricket|footy|football|afl|rugby|soccer|netball|basketball|tennis|golf|cycling|marathon|fun run|run|parkrun|races?|racing|swim(?:ming)?|triathlon|surfing|boxing)\b/i,
+    /\b(?:sports?|cricket|footy|football|afl|rugby|soccer|netball|basketball|tennis|golf|cycling|marathon|fun run|run|parkrun|races?|racing|swim(?:ming)?|triathlon|surfing|boxing(?!\s+day\b))\b/i,
   ],
   ['festival', /\b(?:festivals?|fiesta|mela|carnivals?|\w*fest)\b/i],
   ['kids', /\b(?:kids?|children|family|families|toddlers?|santa)\b/i],

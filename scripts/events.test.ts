@@ -565,6 +565,44 @@ describe('withoutDuplicates', () => {
     }
     expect(withoutDuplicates([morning, listing])).toEqual([morning, listing])
   })
+
+  // Eventfinda had Joost Klein at the Astor at 5 pm on 7 Dec, which is the Astor's 8 pm on Sydney's
+  // clock, and pinned it 22 m from the Astor's point (ADR-048)
+  const joostFromAstor: Event = {
+    ...event(
+      'astor-theatre:joost-klein-world-tour',
+      '2026-12-08T20:00:00+08:00',
+      '2026-12-08T22:45:00+08:00',
+    ),
+    name: 'Joost Klein – World Tour',
+    venue: 'Astor Theatre',
+    lat: -31.93409,
+    lon: 115.8721,
+    price: 'paid',
+    source: 'astor-theatre',
+  }
+  const joostFromEventfinda: Event = {
+    ...event(
+      'eventfinda:402609:2026-12-08T17:00',
+      '2026-12-08T17:00:00+08:00',
+      '2026-12-08T23:59:59+08:00',
+    ),
+    name: 'Joost Klein',
+    type: 'live music',
+    venue: 'Astor Theatre',
+    lat: -31.9342,
+    lon: 115.8723,
+    source: 'eventfinda',
+  }
+
+  it("keeps a venue's own copy of its show over Eventfinda's, since the venue has the real time", () => {
+    expect(withoutDuplicates([joostFromEventfinda, joostFromAstor])).toEqual([
+      joostFromAstor,
+    ])
+    expect(withoutDuplicates([joostFromAstor, joostFromEventfinda])).toEqual([
+      joostFromAstor,
+    ])
+  })
 })
 
 describe('similarNames', () => {

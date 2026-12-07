@@ -42,6 +42,9 @@ export interface Event {
   lat: number
   lon: number
   price: Price
+  // Only when the venue says it's 18+, like every night at Metro City, so With kids never keeps it
+  // whatever its name says (ADR-048)
+  adultsOnly?: boolean
   // Dollars, only when the source gives a real price
   priceFrom?: number
   url?: string

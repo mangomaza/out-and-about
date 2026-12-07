@@ -19,6 +19,12 @@ import {
 } from './events.ts'
 import { fremantle } from './fremantle.ts'
 import { fringeWorld } from './fringe-world.ts'
+import {
+  astorTheatre,
+  lyricsUnderground,
+  metroCity,
+  racArena,
+} from './gig-venues.ts'
 import { gosnellsEvents } from './gosnells.ts'
 import { kingsParkEvents } from './kings-park.ts'
 import { perthFestival } from './perth-festival.ts'
@@ -67,6 +73,10 @@ function sourcesToFetch(places: Place[]): EventSource[] {
     rooftopMovies(),
     waMuseum(),
     kingsParkEvents({ places }),
+    racArena(),
+    astorTheatre(),
+    lyricsUnderground(),
+    metroCity(),
   ]
   if (credentials) return [...sources, eventfinda(credentials)]
   console.log(

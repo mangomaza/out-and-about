@@ -55,7 +55,7 @@ import type { Choices } from './widen.ts'
 
 // Eventfinda's terms want this link on any page showing their events (ADR-014), so it's there
 // whenever events.json has one, and the sites the deploy reads get the same thanks when they're
-// in (ADR-018, ADR-025, ADR-035, ADR-040, ADR-042, ADR-043, ADR-044, ADR-047)
+// in (ADR-018, ADR-025, ADR-035, ADR-040, ADR-042, ADR-043, ADR-044, ADR-047, ADR-048)
 const EVENTFINDA = 'eventfinda'
 const THANKED = [
   {
@@ -183,6 +183,27 @@ const THANKED = [
     the: true,
     name: 'Botanic Gardens and Parks Authority',
     href: 'https://www.bgpa.wa.gov.au/events',
+  },
+  {
+    source: 'rac-arena',
+    name: 'RAC Arena',
+    href: 'https://www.racarena.com.au/whats-on/',
+  },
+  {
+    source: 'astor-theatre',
+    the: true,
+    name: 'Astor Theatre',
+    href: 'https://astortheatreperth.com/event/',
+  },
+  {
+    source: 'lyrics-underground',
+    name: "Lyric's Underground",
+    href: 'https://www.lyriclane.com.au/lyrics-underground',
+  },
+  {
+    source: 'metro-city',
+    name: 'Metro City',
+    href: 'https://metroconcertclub.com/events',
   },
 ]
 

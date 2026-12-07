@@ -26,6 +26,11 @@ describe('typeFromName', () => {
     expect(typeFromName('Golden Hour: Perth Sunset Dinner Cruise')).toBe('tour')
   })
 
+  it("doesn't take Boxing Day for boxing", () => {
+    expect(typeFromName('Netsky | Boxing Day 2026 - Perth')).toBeUndefined()
+    expect(typeFromName('Fight Night Boxing')).toBe('sport')
+  })
+
   it('goes by whole words, so a word inside another one never counts', () => {
     expect(typeFromName('Martial Arts Display')).toBeUndefined()
     expect(typeFromName('Bandicoot Walk')).toBeUndefined()
