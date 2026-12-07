@@ -5,6 +5,7 @@ import {
   type Company,
   type Listing,
   clockOf,
+  monthlyOf,
   quizSource,
   weekdayOf,
 } from './trivia.ts'
@@ -26,8 +27,8 @@ const SECTION =
 const BANNER = /data-marquee-items="[^"]*?(\w+DAY)/
 const HEADING = /<h2[^>]*>([\s\S]*?)<\/h2>/
 const ADDRESS = /<strong>([\s\S]*?)<\/strong>/
-// "Every Monday @ 7pm" or "Weekly @ 7.30pm". "Fortnightly @ 7pm" doesn't say which weeks, and
-// "First Wednesday of the month @ 7pm" stays out with it for now (ADR-051).
+// "Every Monday @ 7pm" or "Weekly @ 7.30pm". Monthly schedules go through monthlyOf.
+// "Fortnightly @ 7pm" still stays out because it doesn't say which weeks (ADR-051).
 const WEEKLY = /^(?:every \w+day|weekly)\s*@/i
 const WHEN = /([^>]*@[^<]*)/
 
@@ -61,10 +62,12 @@ export function readBamboozled([html]: string[]): Listing {
     if (!address) continue
     const after = section.slice(address.index + address[0].length)
     const when = textOf(WHEN.exec(after)?.[1] ?? '')
-    const time = clockOf(when)
+    const [schedule, start = ''] = when.split('@')
+    const monthly = monthlyOf(schedule)
+    const time = clockOf(start)
     const venue = textOf(HEADING.exec(section)?.[1] ?? '')
     if (!venue || weekday === undefined) continue
-    if (!WEEKLY.test(when) || !time) {
+    if (!time || !(monthly ? monthly.weekday === weekday : WEEKLY.test(when))) {
       listing.notWeekly.push(`${venue} (${when})`)
       continue
     }
@@ -73,6 +76,7 @@ export function readBamboozled([html]: string[]): Listing {
       venue,
       suburb: textOf(address[1]).split(',').pop()?.trim() ?? '',
       weekday,
+      ...(monthly && { week: monthly.week }),
       time,
       price,
       url: LIST_URL,

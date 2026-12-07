@@ -319,6 +319,26 @@ export const TRIVIA_VENUES = new Map<string, Venue>([
     'The White Horse Tavern',
     { name: 'The White Horse Tavern', lat: -32.31285, lon: 115.81435 },
   ],
+  // way/1216666073, 48 Barry Marshall Parade, the closest mapped building to 11/44
+  [
+    'Bar Apothecary',
+    { name: 'Bar Apothecary', lat: -32.06836, lon: 115.84714 },
+  ],
+  // node/13460498801, Last Drop Elizabethan Pub on Canns Road, Bedfordale
+  [
+    'Last Drop Elizabethan',
+    { name: 'Last Drop Elizabethan', lat: -32.14084, lon: 116.03567 },
+  ],
+  // way/1339831213, the middle of Richardson Street, about 390 m end to end. No. 25 isn't mapped.
+  [
+    'Serpentine Falls Tavern',
+    { name: 'Serpentine Falls Tavern', lat: -32.3602, lon: 115.9761 },
+  ],
+  // way/253553711
+  [
+    'Secret Harbour Golf Links',
+    { name: 'Secret Harbour Golf Links', lat: -32.40804, lon: 115.74912 },
+  ],
   // Quiz Meisters' list only gives the suburb, but each venue's own page has its address
   // node/13762976487, The Berwick Bar and Kitchen at the same 15 Hill View Terrace
   ['Baillie Hill', { name: 'Baillie Hill', lat: -31.99337, lon: 115.90823 }],

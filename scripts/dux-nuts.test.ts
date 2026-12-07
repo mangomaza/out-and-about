@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Place, Suburb } from '../src/place.ts'
-import { VENUES_URL, WHATS_ON_URL, duxNuts, suburbPart } from './dux-nuts.ts'
+import {
+  VENUES_URL,
+  WHATS_ON_URL,
+  duxNuts,
+  readVenues,
+  suburbPart,
+} from './dux-nuts.ts'
 
 // Saved from Dux Nuts' venues and what's on pages on 7 Dec 2026 and cut to 19 of the venues and
 // the first page of specials, without the phone numbers, emails or blurbs
@@ -34,6 +40,7 @@ const SUBURBS: Suburb[] = [
   { name: 'Mount Hawthorn', lat: -31.91972, lon: 115.83536 },
   { name: 'Cannington', lat: -32.01654, lon: 115.93478 },
   { name: 'Guildford', lat: -31.89931, lon: 115.97324 },
+  { name: 'Secret Harbour', lat: -32.4009, lon: 115.75293 },
   { name: 'Scarborough', lat: -31.89489, lon: 115.76385 },
 ]
 const PLACES = [
@@ -148,6 +155,25 @@ describe('duxNuts', () => {
     expect(names.filter((name) => /bingo|TSG/i.test(name))).toEqual([])
   })
 
+  it('reads the last Thursday night and uses the quiz start, with fortnightly nights left out', async () => {
+    const { nights, notWeekly } = readVenues(PAGES[VENUES_URL])
+    expect(
+      nights.find(({ venue }) => venue === 'Secret Harbour Golf Links'),
+    ).toMatchObject({
+      weekday: 4,
+      week: 'last',
+      time: '18:30',
+    })
+    expect(notWeekly).toEqual(['The Hampden Hotel (Every 2nd Thursday)'])
+
+    const events = await eventsFrom(fakeSite(), {
+      now: new Date('2026-12-24T08:00:00+08:00'),
+    })
+    expect(
+      events.filter(({ venue }) => venue === 'Secret Harbour Golf Links'),
+    ).toEqual([expect.objectContaining({ start: '2026-12-31T18:30:00+08:00' })])
+  })
+
   it('leaves out venues on a break, closed, not every week or outside Perth, and says so', async () => {
     const lines: string[] = []
     const events = await eventsFrom(fakeSite(), {
@@ -156,12 +182,12 @@ describe('duxNuts', () => {
 
     expect(lines).toEqual(
       expect.arrayContaining([
-        'Dux Nuts listed 18 quiz nights',
+        'Dux Nuts listed 19 quiz nights',
         'Dux Nuts, on a break or closed, left out: Hotel Rottnest (On break for summer), The Brisbane Hotel – Closed for Renovations (Back later 2026.), Divers Tavern (On Break for Wet Season)',
-        'Dux Nuts, not every week, left out: The Hampden Hotel (Every 2nd Thursday), Secret Harbour Golf Links (Last Thursday of the Month)',
+        'Dux Nuts, not every week, left out: The Hampden Hotel (Every 2nd Thursday)',
         'Dux Nuts, outside Perth, left out: Varsity Ringwood (Ringwood), The Brighton Hotel (Mandurah)',
         "Dux Nuts, venues found among the app's places: 2 (Varsity Cannington, Paddington Ale House)",
-        'Dux Nuts, venues from the table: 10',
+        'Dux Nuts, venues from the table: 11',
         'Dux Nuts, unknown venues, left out: none',
         'Dux Nuts: 25 sessions',
         'Dux Nuts took 2 requests in 0.0 s',

@@ -5,6 +5,7 @@ import {
   type Listing,
   type QuizNight,
   clockOf,
+  monthlyOf,
   quizSource,
   weekdayOf,
 } from './trivia.ts'
@@ -93,9 +94,11 @@ export function readVenues(html: string): Venues {
     )
     const time = clockOf(starts)
     const every = EVERY.exec(often)
+    const monthly = monthlyOf(often)
+    const listedWeekday = monthly?.weekday ?? weekdayOf(every?.[1] ?? '')
     if (ON_BREAK.test(`${venue} ${often}`)) {
       listing.onBreak.push(`${venue} (${often})`)
-    } else if (!every || weekdayOf(every[1]) !== weekday || !time) {
+    } else if (listedWeekday !== weekday || !time) {
       listing.notWeekly.push(`${venue} (${often})`)
     } else {
       listing.nights.push({
@@ -103,6 +106,7 @@ export function readVenues(html: string): Venues {
         venue,
         suburb: suburbPart(textOf(ADDRESS.exec(box)?.[1] ?? '')),
         weekday,
+        ...(monthly && { week: monthly.week }),
         time,
         // Its home page says every weekly quiz night in Perth is free to play
         price: 'free',
@@ -151,8 +155,9 @@ export function withSpecials(
   specials: Special[],
 ): QuizNight[] {
   const oneOffs = specials.flatMap((special) => {
-    const at = nights.filter((night) =>
-      similarNames(night.venue, special.venue),
+    const at = nights.filter(
+      (night) =>
+        night.week === undefined && similarNames(night.venue, special.venue),
     )
     if (!IS_A_QUIZ.test(special.name) || at.length !== 1) return []
     const [weekly] = at
