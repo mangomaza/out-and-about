@@ -28,6 +28,10 @@ describe('sceneFor', () => {
     expect(sceneFor(event('exhibition'))).toBe('gallery')
   })
 
+  it('draws a quiz night as the pub it is usually at', () => {
+    expect(sceneFor(event('quiz'))).toBe('bar')
+  })
+
   it("draws any other event, or one whose type isn't known, as the general event scene", () => {
     expect(sceneFor(event('comedy'))).toBe('event')
     expect(sceneFor(event())).toBe('event')
