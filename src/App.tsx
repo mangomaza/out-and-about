@@ -128,6 +128,12 @@ const THANKED = [
     name: 'City of Belmont',
     href: 'https://www.belmont.wa.gov.au/discover/what-s-happening/events-in-the-city/events-calendar',
   },
+  {
+    source: 'bayswater',
+    the: true,
+    name: 'City of Bayswater',
+    href: 'https://www.bayswater.wa.gov.au/arts-and-leisure/what-s-on-calendar',
+  },
 ]
 
 type Tab = 'picks' | 'map' | 'saved'

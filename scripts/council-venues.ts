@@ -463,3 +463,38 @@ export const BELMONT_SUBURBS = new Set([
   'Redcliffe',
   'Rivervale',
 ])
+
+// Bayswater's pages name the venue with its address after it, like "Bert Wright Park, Bayswater",
+// so these go by the part before the comma
+export const BAYSWATER_VENUES = new Map<string, Venue>([
+  // node/1542960864, Bayswater Library at 25 King William St, since OpenStreetMap doesn't have the
+  // community centre next door at 27
+  [
+    'Bayswater Community Centre',
+    { name: 'Bayswater Community Centre', lat: -31.92002, lon: 115.91371 },
+  ],
+  // way/37405572
+  [
+    'Bert Wright Park',
+    { name: 'Bert Wright Park', lat: -31.91982, lon: 115.91387 },
+  ],
+  // way/268639081
+  [
+    "Hawaiian's Noranda Shopping Centre",
+    { name: "Hawaiian's Noranda", lat: -31.87688, lon: 115.89535 },
+  ],
+  // way/299863101, Peninsula Farm, which its page only gives the address of
+  ['2C Johnson Rd', { name: 'Peninsula Farm', lat: -31.94277, lon: 115.91033 }],
+])
+
+// The suburbs the City's own events filter lists
+export const BAYSWATER_SUBURBS = new Set([
+  'Bayswater',
+  'Bedford',
+  'Dianella',
+  'Embleton',
+  'Maylands',
+  'Morley',
+  'Mount Lawley',
+  'Noranda',
+])
