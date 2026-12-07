@@ -10,7 +10,7 @@ import { afterFor } from './after.ts'
 import { announce } from './announce.ts'
 import { roundsToDeal } from './deal.ts'
 import {
-  addsSomething,
+  countNew,
   deckOf,
   describeTop,
   pass,
@@ -36,6 +36,7 @@ import {
   describeEnd,
   describeNothing,
   wideningsFor,
+  widenCount,
   type Choices,
   type Widening,
 } from './widen.ts'
@@ -49,20 +50,21 @@ const WIDEN_LABELS: Record<Widening, (now: Date) => string> = {
 }
 
 interface WidenButtonsProps {
-  widenings: { widening: Widening; choices: Choices }[]
+  widenings: { widening: Widening; choices: Choices; count: number }[]
+  where: 'nothing yet' | 'end of deck'
   now: Date
   choose: (choices: Choices) => void
 }
 
-function WidenButtons({ widenings, now, choose }: WidenButtonsProps) {
-  return widenings.map(({ widening, choices: wider }) => (
+function WidenButtons({ widenings, where, now, choose }: WidenButtonsProps) {
+  return widenings.map(({ widening, choices: wider, count }) => (
     <button
       key={widening}
       type="button"
       className="retry"
       onClick={() => choose(wider)}
     >
-      {WIDEN_LABELS[widening](now)}
+      {WIDEN_LABELS[widening](now)}, {widenCount(count, where)}
     </button>
   ))
 }
@@ -154,9 +156,7 @@ function Picks({
   const widenings = top
     ? []
     : wideningsFor(choices, (wider) =>
-        total === 0
-          ? roundsFor(wider).length > 0
-          : addsSomething(deckOf(roundsFor(wider)), order, keyOf),
+        countNew(deckOf(roundsFor(wider)), order, keyOf),
       )
   const isSaved = (key: string) => savedIds.has(key)
   const again = startAgain(passed, isSaved)
@@ -196,7 +196,12 @@ function Picks({
         <p>{spoken}</p>
         {widenings.length > 0 && (
           <div className="widen">
-            <WidenButtons widenings={widenings} now={now} choose={choose} />
+            <WidenButtons
+              widenings={widenings}
+              where="nothing yet"
+              now={now}
+              choose={choose}
+            />
           </div>
         )}
       </div>
@@ -269,7 +274,12 @@ function Picks({
           <div ref={end} className="deck-card deck-end" tabIndex={-1}>
             <p>{spoken}</p>
             <div className="widen">
-              <WidenButtons widenings={widenings} now={now} choose={choose} />
+              <WidenButtons
+                widenings={widenings}
+                where="end of deck"
+                now={now}
+                choose={choose}
+              />
               {canStartAgain && (
                 <button
                   type="button"

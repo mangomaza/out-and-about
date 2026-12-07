@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addsSomething,
+  countNew,
   deckOf,
   describeTop,
   pass,
@@ -178,13 +178,13 @@ describe('swiping', () => {
   })
 })
 
-describe('addsSomething', () => {
-  it('is true when a wider search has a card this deck did not', () => {
-    expect(addsSomething([a, b, c], [a, b], keyOf)).toBe(true)
+describe('countNew', () => {
+  it('counts the cards a wider search has that this deck did not', () => {
+    expect(countNew([a, b, c], [a], keyOf)).toBe(2)
   })
 
-  it('is false when it would only bring up the same cards again', () => {
-    expect(addsSomething([b, a], [a, b, c], keyOf)).toBe(false)
-    expect(addsSomething([], [a], keyOf)).toBe(false)
+  it('is nothing when it would only bring up the same cards again', () => {
+    expect(countNew([b, a], [a, b, c], keyOf)).toBe(0)
+    expect(countNew([], [a], keyOf)).toBe(0)
   })
 })

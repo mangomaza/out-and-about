@@ -96,12 +96,13 @@ export function stampsFor(
   return { save: Math.max(0, amount), skip: Math.max(0, -amount) }
 }
 
-// The end card only offers a wider search that would bring up cards this deck didn't have
-export const addsSomething = <T>(
+// How many cards a wider search would bring up that this deck didn't have, so the end card only
+// offers one that finds something and says how many
+export const countNew = <T>(
   wider: T[],
   order: T[],
   keyOf: (pick: T) => string,
-): boolean => {
+): number => {
   const had = new Set(order.map(keyOf))
-  return wider.some((pick) => !had.has(keyOf(pick)))
+  return wider.filter((pick) => !had.has(keyOf(pick))).length
 }
