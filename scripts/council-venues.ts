@@ -42,6 +42,13 @@ export const STIRLING_VENUES = new Map<string, Venue>([
     'North Beach Primary School Oval',
     { name: 'North Beach Primary School', lat: -31.85989, lon: 115.76083 },
   ],
+  // A stand-in: way/141331765, the Scarborough Beach point, the same as Scarborough Foreshore.
+  // OpenStreetMap doesn't have the amphitheatre, but it's on that foreshore, a couple of minutes'
+  // walk from the point.
+  [
+    'Scarborough Amphitheatre',
+    { name: 'Scarborough Amphitheatre', lat: -31.89697, lon: 115.75464 },
+  ],
   // node/12682658942
   [
     'Scarborough Community Hub',
@@ -57,8 +64,9 @@ export const STIRLING_VENUES = new Map<string, Venue>([
     'Scarborough Primary School',
     { name: 'Scarborough Primary School', lat: -31.89697, lon: 115.76708 },
   ],
-  // way/468718995, the Herb Graham Recreation Centre on Ashbury Crescent, which the City renamed
-  // Stirling Leisure Mirrabooka. The listing has an en dash in the name.
+  // way/468718995, the Herb Graham Recreation Centre. The market's page gives Stirling Leisure
+  // Mirrabooka's address as 38 Ashbury Crescent and says the market's behind Herb Graham. The
+  // listing has an en dash in the name.
   [
     'Stirling Leisure \u2013 Mirrabooka',
     { name: 'Stirling Leisure Mirrabooka', lat: -31.86691, lon: 115.86131 },
@@ -76,10 +84,34 @@ export const WANNEROO_VENUES = new Map<string, Venue>([
     'Addison Park, Merriwa',
     { name: 'Addison Park, Merriwa', lat: -31.67051, lon: 115.71337 },
   ],
+  // way/1587960491
+  [
+    'Alkimos Aquatic Recreation Centre',
+    {
+      name: 'Alkimos Aquatic Recreation Centre',
+      lat: -31.6164,
+      lon: 115.69424,
+    },
+  ],
   // way/184811895
   [
     'Belhaven Park, Quinns Rocks',
     { name: 'Belhaven Park, Quinns Rocks', lat: -31.65652, lon: 115.69447 },
+  ],
+  // node/276380169
+  [
+    'Clarkson Library',
+    { name: 'Clarkson Library', lat: -31.68938, lon: 115.71733 },
+  ],
+  // way/1531554267, Dordaak Kepup - Library and Youth Innovation Hub, in Landsdale
+  [
+    'Dordaak Kepup Library',
+    { name: 'Dordaak Kepup Library', lat: -31.80701, lon: 115.86334 },
+  ],
+  // way/686011892
+  [
+    'Girrawheen Library',
+    { name: 'Girrawheen Library', lat: -31.83969, lon: 115.83872 },
   ],
   // way/25635435
   [
