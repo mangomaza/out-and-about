@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Event } from './event.ts'
-import {
-  describeOnHere,
-  eventsAtPlaces,
-  nameMatch,
-  placeOf,
-} from './on-here.ts'
+import { describeOnHere, eventsAtPlaces, placeOf } from './on-here.ts'
 import type { Kind, Place } from './place.ts'
+import { nameMatch } from './venue-names.ts'
 
 // Given as Perth time
 const perth = (dateAndTime: string) => new Date(`${dateAndTime}:00+08:00`)
