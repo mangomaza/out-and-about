@@ -264,6 +264,35 @@ function StarterSpots({
   )
 }
 
+// The 15 second timeout only starts once there's permission, and a laptop's browser leaves its
+// prompt up by the address bar for as long as it's ignored, so the wait could go on for good.
+// After a few seconds the suburbs come up as a way in that doesn't need it (ADR-038).
+const SLOW_FIX_MS = 5000
+
+function Finding({
+  waitingOnFix,
+  starters,
+}: {
+  waitingOnFix: boolean
+  starters?: Starters
+}) {
+  const [isSlow, setIsSlow] = useState(false)
+  useEffect(() => {
+    if (!waitingOnFix) return
+    const timer = setTimeout(() => setIsSlow(true), SLOW_FIX_MS)
+    return () => clearTimeout(timer)
+  }, [waitingOnFix])
+  if (isSlow && waitingOnFix && starters) {
+    return (
+      <Problem
+        text="Still finding where you are. If the browser's asking to use your location, the question might be up by the address bar."
+        starters={starters}
+      />
+    )
+  }
+  return <p className="status loading">Finding where you are...</p>
+}
+
 interface BodyProps {
   tab: Tab
   location: LocationState
@@ -346,7 +375,12 @@ function Body({
     !events ||
     weather === undefined
   ) {
-    return <p className="status loading">Finding where you are...</p>
+    return (
+      <Finding
+        waitingOnFix={location.status === 'locating'}
+        starters={starters}
+      />
+    )
   }
 
   const { here } = location
