@@ -26,6 +26,19 @@ describe('typeFromName', () => {
     expect(typeFromName('Golden Hour: Perth Sunset Dinner Cruise')).toBe('tour')
   })
 
+  it('takes a single, album or EP launch for a gig, and keeps a book launch a talk', () => {
+    expect(typeFromName("SIOBHAN COTCHIN - 'TOP SHELF' SINGLE LAUNCH")).toBe(
+      'live music',
+    )
+    expect(typeFromName('Ojay "Saviour (Save Me)" Single Launch')).toBe(
+      'live music',
+    )
+    expect(typeFromName('Debut Album Launch')).toBe('live music')
+    expect(typeFromName('Big Sky EP Launch')).toBe('live music')
+    expect(typeFromName('Book Launch: Salt Lines')).toBe('talk')
+    expect(typeFromName('Let Truth Be Told | Anthology Launch')).toBe('talk')
+  })
+
   it("doesn't take Boxing Day for boxing", () => {
     expect(typeFromName('Netsky | Boxing Day 2026 - Perth')).toBeUndefined()
     expect(typeFromName('Fight Night Boxing')).toBe('sport')

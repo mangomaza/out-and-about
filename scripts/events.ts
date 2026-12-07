@@ -219,11 +219,15 @@ function nearAndAlike(a: Event, b: Event): boolean {
 }
 
 // One source only lists a thing twice as two pages for the same session, so from the same source
-// they need to start together too, or two gigs at one bar the same night would be one
+// they need to start together in the same room too, or two gigs at one bar the same night would be
+// one, like the Rosemount's The Chats and Alexandria in its front bar, which share "Australia Tour"
+// (ADR-050)
 const sameEvent = (a: Event, b: Event) =>
   overlap(a, b) &&
   (a.source !== b.source ||
-    (a.start === b.start && !LISTS_EACH_SESSION_ONCE.has(a.source))) &&
+    (a.start === b.start &&
+      a.venue === b.venue &&
+      !LISTS_EACH_SESSION_ONCE.has(a.source))) &&
   nearAndAlike(a, b)
 
 // The days of an all-day event that none of its copies touch, with days in a row joined back up
@@ -250,7 +254,7 @@ function daysLeft(event: Event, copies: Event[]): Event[] {
 }
 
 // A venue's own list has its own times, like the Astor's 8 pm for Joost Klein where Eventfinda had
-// 5 pm, which is 8 pm in Sydney (ADR-048), and the Arts and Culture Trust's sessions and prices come
+// 5 pm, which is 8 pm in Sydney (ADR-048, ADR-050), and the Arts and Culture Trust's sessions and prices come
 // from its own box office (ADR-049). Perth Festival's copy has the show's own start, where
 // Visit Perth's films start when the doors open, and Eventfinda's sessions and prices come from
 // the tickets, so theirs are the copies that stay, in that order (ADR-018, ADR-046).
@@ -259,6 +263,12 @@ const FIRST_CHOICES = [
   'astor-theatre',
   'lyrics-underground',
   'metro-city',
+  'rosemount',
+  'mojos',
+  'freo-social',
+  'crown-theatre',
+  'hbf-park',
+  'perth-zoo',
   'arts-culture-trust',
   'perth-festival',
   'eventfinda',

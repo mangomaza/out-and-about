@@ -457,6 +457,27 @@ describe('withoutDuplicates', () => {
     ])
   })
 
+  it("keeps two of one venue's gigs in different rooms at the same time, even when their names share a tour", () => {
+    // The Rosemount's Oztix list on 12 Dec 2026, with the front bar 43 m from the band room
+    const chats: Event = {
+      ...event(
+        'rosemount:251305',
+        '2026-12-12T20:00:00+08:00',
+        '2026-12-13T00:00:00+08:00',
+      ),
+      name: 'The Chats Australia Tour 2026',
+      venue: 'Rosemount Hotel',
+      source: 'rosemount',
+    }
+    const alexandria: Event = {
+      ...chats,
+      id: 'rosemount:251472',
+      name: 'Alexandria "The Fool: Chapter 0" Australia Tour',
+      venue: 'Rosemount Hotel (Four5Nine Bar)',
+    }
+    expect(withoutDuplicates([chats, alexandria])).toEqual([chats, alexandria])
+  })
+
   it('keeps a different film at the same cinema the same night', () => {
     const minotaur = {
       ...horsesFromVisitPerth,

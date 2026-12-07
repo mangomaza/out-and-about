@@ -1,0 +1,396 @@
+{
+  "results": [
+    {
+      "hits": [
+        {
+          "EventId": 252229,
+          "EventName": "Goin' Out West Tuesdays",
+          "DateStart": "2026-12-08T09:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/def695bb-0f53-4a7e-9bac-5e3880529df0?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Community",
+            "Rockabilly",
+            "Country",
+            "Bluegrass",
+            "Blues",
+            "Food",
+            "Alt Country",
+            "DJ",
+            "Free Event",
+            "Public Event"
+          ],
+          "PriceFrom": null,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 253498,
+          "EventName": "Rock Wax Thursdays",
+          "DateStart": "2026-12-10T09:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/4ee3db33-c2be-484a-8338-cd49006bc1c7?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "DJ",
+            "Free Event"
+          ],
+          "PriceFrom": null,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 239797,
+          "EventName": "Rock Wax Thursdays - CBGB Celebration: The Ramones, Television, Blondie, Talking Heads & more",
+          "DateStart": "2026-12-10T09:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/04c676f0-2ba1-4890-badb-d5da908a2b1e?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "DJ"
+          ],
+          "PriceFrom": null,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 254961,
+          "EventName": "30 Rocks - North Metropolitan TAFE Music  Awards Night",
+          "DateStart": "2026-12-10T11:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/c68736bf-4e13-43c5-95d2-784a79b4dcf5?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Music",
+            "POP",
+            "Alternative",
+            "Indie",
+            "Rock",
+            "Folk",
+            "Acoustic"
+          ],
+          "PriceFrom": 13.8,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 253501,
+          "EventName": "Friday Happy Hour ft. Diger Rokwell",
+          "DateStart": "2026-12-11T09:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/478550f7-e234-4790-9d4e-41ce5dcd3271?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Electronic",
+            "Food",
+            "Beer",
+            "DJ",
+            "Free Event",
+            "Public Event"
+          ],
+          "PriceFrom": null,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 234215,
+          "EventName": "KISS by STRUTT’R & ACDC Tribute ‘HEATSEEKER’",
+          "DateStart": "2026-12-11T11:30:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/155530ec-25ac-4325-bddc-e46bcd35cdda?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Rock",
+            "Metal / Hard Rock"
+          ],
+          "PriceFrom": 30.1,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 254162,
+          "EventName": "Ojay \"Saviour (Save Me)\" Single Launch",
+          "DateStart": "2026-12-11T12:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/e34841bc-4700-4605-a392-6a521c198161?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Indie",
+            "Rock",
+            "Metal / Hard Rock",
+            "Australian Artists"
+          ],
+          "PriceFrom": 30.1,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Four5Nine Bar",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 253845,
+          "EventName": "The Australian Pop Academy",
+          "DateStart": "2026-12-12T04:30:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/5a3fa2a0-6bed-4545-80c6-d53646e51e60?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Dinner & Show",
+            "All Ages / Under 18’s",
+            "Choir",
+            "Community",
+            "POP",
+            "Dance"
+          ],
+          "PriceFrom": 18.9,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 255255,
+          "EventName": "Social Saturdays ft. Lee Vixen & DJ Sly",
+          "DateStart": "2026-12-12T06:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/065e09b6-3ff6-451d-8a10-e06db8cf9aa2?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Food",
+            "Beer",
+            "DJ",
+            "Free Event"
+          ],
+          "PriceFrom": null,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 251472,
+          "EventName": "Alexandria \"The Fool: Chapter 0\" Australia Tour",
+          "DateStart": "2026-12-12T12:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/860e0cde-34ab-4f1e-a868-6dc184d11154?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "POP",
+            "Alternative",
+            "Indie",
+            "Australian Artists"
+          ],
+          "PriceFrom": null,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Four5Nine Bar",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 251305,
+          "EventName": "The Chats Australia Tour 2026",
+          "DateStart": "2026-12-12T12:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/d70c5e55-b342-4226-9ab7-d0640b451af4?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Rock",
+            "Punk",
+            "Australian Artists"
+          ],
+          "PriceFrom": null,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 253504,
+          "EventName": "Pure Vibe Sundays",
+          "DateStart": "2026-12-13T04:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/21b22c77-0dad-48d9-8805-771c444ff51e?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Community",
+            "Electronic",
+            "Funk",
+            "Soul",
+            "Nu-Disco",
+            "Food",
+            "Beer",
+            "DJ",
+            "Free Event",
+            "Public Event",
+            "Disco"
+          ],
+          "PriceFrom": null,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 251307,
+          "EventName": "The Chats Australia Tour 2026",
+          "DateStart": "2026-12-13T10:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/5b21d638-b503-48de-be9f-90b2fa95a31d?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Rock",
+            "Punk",
+            "Australian Artists"
+          ],
+          "PriceFrom": 47.45,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 252230,
+          "EventName": "Goin' Out West Tuesdays",
+          "DateStart": "2026-12-15T09:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/5d956d41-ea19-42b0-bb5d-383b30fdb6b7?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Community",
+            "Rockabilly",
+            "Country",
+            "Bluegrass",
+            "Blues",
+            "Food",
+            "Alt Country",
+            "DJ",
+            "Free Event",
+            "Public Event"
+          ],
+          "PriceFrom": null,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 254161,
+          "EventName": "End of Term Shenanigans",
+          "DateStart": "2026-12-16T11:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/4d0c5e6d-9d9e-464b-b3b7-4a7bfe23dbca?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "All Ages / Under 18’s",
+            "POP",
+            "Alternative",
+            "Grunge",
+            "Indie",
+            "Rock",
+            "Metal / Hard Rock"
+          ],
+          "PriceFrom": 0.0,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Four5Nine Bar",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 255259,
+          "EventName": "Festivus",
+          "DateStart": "2026-12-17T10:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/8af46004-9e75-42ea-b208-3341f9ccfccf?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Music",
+            "All Ages / Under 18’s",
+            "POP",
+            "Grunge",
+            "Indie",
+            "Rock",
+            "Progressive Rock"
+          ],
+          "PriceFrom": 0.0,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 254164,
+          "EventName": "Personality Higher Band Launch",
+          "DateStart": "2026-12-17T10:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/9b758de7-e6d9-407a-9b2d-a1d75c8523bb?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Indie",
+            "Jazz"
+          ],
+          "PriceFrom": 18.9,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Four5Nine Bar",
+            "Timezone": "Australia/Perth"
+          }
+        },
+        {
+          "EventId": 253502,
+          "EventName": "Friday Happy Hour ft. Diger Rokwell",
+          "DateStart": "2026-12-18T09:00:00",
+          "DateEnd": null,
+          "EventUrl": "https://rosemounthotel.oztix.com.au/outlet/event/bee182e7-aa51-4823-9f4a-585635a04520?utm_source=RosemountHotel&utm_medium=Website",
+          "Categories": [
+            "Electronic",
+            "Food",
+            "Beer",
+            "DJ",
+            "Free Event",
+            "Public Event"
+          ],
+          "PriceFrom": null,
+          "IsCancelled": false,
+          "IsPostponed": false,
+          "Venue": {
+            "Name": "Rosemount Hotel",
+            "Timezone": "Australia/Perth"
+          }
+        }
+      ],
+      "nbHits": 67,
+      "page": 0,
+      "nbPages": 1,
+      "hitsPerPage": 200,
+      "index": "prod_rosemounthotel_eventguide"
+    }
+  ]
+}
