@@ -128,6 +128,10 @@ export async function collectEvents(
 
 // About the size of a park or a square, so one market doesn't match the next street's
 const SAME_SPOT_KM = 0.2
+// Two sources can pin one venue on a big site a few hundred metres apart, like Visit Perth's
+// Lotterywest Films 280 m from the festival's Somerville Auditorium at UWA. So two sources' copies
+// with the very same name can be about a campus apart (ADR-046).
+const SAME_SITE_KM = 0.5
 // Words that don't tell two events apart, and a year on the end
 const FILLER = new Set([
   'the',
@@ -151,6 +155,20 @@ function nameWords(name: string): Set<string> {
   )
 }
 
+// Each name's words without its venue's, unless that leaves one of them with none
+function telling(
+  a: string,
+  b: string,
+  venues: string[],
+): [Set<string>, Set<string>] {
+  const venueWords = new Set(venues.flatMap((venue) => [...nameWords(venue)]))
+  const withoutVenues = (words: Set<string>) =>
+    new Set([...words].filter((word) => !venueWords.has(word)))
+  const [allA, allB] = [nameWords(a), nameWords(b)]
+  const [restA, restB] = [withoutVenues(allA), withoutVenues(allB)]
+  return restA.size === 0 || restB.size === 0 ? [allA, allB] : [restA, restB]
+}
+
 // Most of the shorter name's words are in the longer one, so "Latin Market" matches "Perth Latin
 // Market at Wellington Square" but "Christmas Concert" doesn't match "Christmas Market". The venue's
 // words don't count, so two films at Lotterywest Films don't match on the cinema's name, unless
@@ -160,17 +178,21 @@ export function similarNames(
   b: string,
   venues: string[] = [],
 ): boolean {
-  const venueWords = new Set(venues.flatMap((venue) => [...nameWords(venue)]))
-  const withoutVenues = (words: Set<string>) =>
-    new Set([...words].filter((word) => !venueWords.has(word)))
-  const [allA, allB] = [nameWords(a), nameWords(b)]
-  const [restA, restB] = [withoutVenues(allA), withoutVenues(allB)]
-  const venueOnly = restA.size === 0 || restB.size === 0
-  const wordsA = venueOnly ? allA : restA
-  const wordsB = venueOnly ? allB : restB
+  const [wordsA, wordsB] = telling(a, b, venues)
   const shared = [...wordsA].filter((word) => wordsB.has(word)).length
   const fewer = Math.min(wordsA.size, wordsB.size)
   return fewer > 0 && shared / fewer >= 0.6
+}
+
+// Word for word the same once the venue's left out, like Visit Perth's "Guided by Horses at
+// Lotterywest Films" and the festival's "Guided by Horses"
+export function sameName(a: string, b: string, venues: string[] = []): boolean {
+  const [wordsA, wordsB] = telling(a, b, venues)
+  return (
+    wordsA.size > 0 &&
+    wordsA.size === wordsB.size &&
+    [...wordsA].every((word) => wordsB.has(word))
+  )
 }
 
 type Span = Pick<Event, 'start' | 'end'>
@@ -181,8 +203,20 @@ const overlap = (a: Span, b: Span) =>
 
 // FRINGE WORLD's list has its own id on every session and never has one twice, while its venues
 // have shows in different rooms at the same time, like The Office Comedy Show and 100% Dark Comedy
-// Show at MC Hub, which match on "comedy show" (ADR-035)
-const LISTS_EACH_SESSION_ONCE = new Set(['fringe-world'])
+// Show at MC Hub, which match on "comedy show" (ADR-035). Perth Festival's program has each
+// session once too (ADR-046).
+const LISTS_EACH_SESSION_ONCE = new Set(['fringe-world', 'perth-festival'])
+
+function nearAndAlike(a: Event, b: Event): boolean {
+  const venues = [a.venue, b.venue]
+  const distance = distanceKm(a, b)
+  if (distance <= SAME_SPOT_KM) return similarNames(a.name, b.name, venues)
+  return (
+    a.source !== b.source &&
+    distance <= SAME_SITE_KM &&
+    sameName(a.name, b.name, venues)
+  )
+}
 
 // One source only lists a thing twice as two pages for the same session, so from the same source
 // they need to start together too, or two gigs at one bar the same night would be one
@@ -190,8 +224,7 @@ const sameEvent = (a: Event, b: Event) =>
   overlap(a, b) &&
   (a.source !== b.source ||
     (a.start === b.start && !LISTS_EACH_SESSION_ONCE.has(a.source))) &&
-  distanceKm(a, b) <= SAME_SPOT_KM &&
-  similarNames(a.name, b.name, [a.venue, b.venue])
+  nearAndAlike(a, b)
 
 // The days of an all-day event that none of its copies touch, with days in a row joined back up
 function daysLeft(event: Event, copies: Event[]): Event[] {
@@ -216,18 +249,23 @@ function daysLeft(event: Event, copies: Event[]): Event[] {
   return runs
 }
 
-// Its sessions and prices come from the tickets, so its copy is the one that stays (ADR-018)
-const FIRST_CHOICE = 'eventfinda'
+// Perth Festival's copy has the show's own start, where Visit Perth's films start when the doors
+// open, and Eventfinda's sessions and prices come from the tickets, so theirs are the copies that
+// stay, in that order (ADR-018, ADR-046)
+const FIRST_CHOICES = ['perth-festival', 'eventfinda']
 
-// When two listings with times are the same thing, Eventfinda's copy stays over Visit Perth's, and
-// between two from the same source, like two Visit Perth pages for one free film, the one whose id
-// comes first does. The sources' order can change between runs, and the id is what a saved pick
-// and a shared link hold on to, so it has to be the same one every time.
+const choice = ({ source }: Event) => {
+  const index = FIRST_CHOICES.indexOf(source)
+  return index < 0 ? FIRST_CHOICES.length : index
+}
+
+// When two listings with times are the same thing, the festival's copy stays, then Eventfinda's
+// over Visit Perth's, and between two from the same source, like two Visit Perth pages for one
+// free film, the one whose id comes first does. The sources' order can change between runs, and
+// the id is what a saved pick and a shared link hold on to, so it has to be the same one every time.
 function listingsToKeep(listings: Event[]): Set<Event> {
   const firstChoiceFirst = [...listings].sort(
-    (a, b) =>
-      Number(b.source === FIRST_CHOICE) - Number(a.source === FIRST_CHOICE) ||
-      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    (a, b) => choice(a) - choice(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   )
   const kept: Event[] = []
   for (const listing of firstChoiceFirst) {
