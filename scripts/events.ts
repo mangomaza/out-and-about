@@ -281,7 +281,6 @@ const FIRST_CHOICES = [
   'freo-social',
   'crown-theatre',
   'hbf-park',
-  'perth-zoo',
   'arts-culture-trust',
   'dux-nuts',
   'quizmeisters',
