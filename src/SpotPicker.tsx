@@ -81,7 +81,7 @@ function Search({ ref, suburbs, pick, backToLocation, close }: SearchProps) {
 type SpotPickerProps = Omit<SearchProps, 'ref'> & { open: boolean }
 
 // A native modal dialog, so VoiceOver can't wander onto the page behind it, Escape works and it sits
-// above Shuffle without a z-index. Whether it's open is React's call. Every way out goes through
+// above the tab bar without a z-index. Whether it's open is React's call. Every way out goes through
 // close, since headless Chrome stops firing the dialog's close event after the second Escape.
 function SpotPicker({ open, close, ...search }: SpotPickerProps) {
   const dialog = useRef<HTMLDialogElement>(null)

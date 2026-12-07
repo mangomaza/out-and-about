@@ -224,9 +224,9 @@ describe('withPhotos', () => {
       new Set(),
     )
     expect(beach.photo).toEqual({
-      src: 'photos/abc-960-9x2-q30.webp',
-      width: 960,
-      height: 213,
+      src: 'photos/abc-960-4x3-720-q35.webp',
+      width: 720,
+      height: 540,
       author: 'Evad37',
       licence: 'CC BY-SA 4.0',
       licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
@@ -241,8 +241,8 @@ describe('withPhotos', () => {
       new Set(),
     )
     expect(places.map(({ photo }) => photo?.src)).toEqual([
-      'photos/abc-960-9x2-q30.webp',
-      'photos/abc-960-9x2-q30.webp',
+      'photos/abc-960-4x3-720-q35.webp',
+      'photos/abc-960-4x3-720-q35.webp',
     ])
   })
 
@@ -293,7 +293,7 @@ describe('withFoundPhotos', () => {
       new Set(),
     )
     expect(beach.photo).toMatchObject({
-      src: 'photos/def-960-9x2-q30.webp',
+      src: 'photos/def-960-4x3-720-q35.webp',
       author: 'Evad37',
     })
   })
@@ -325,7 +325,7 @@ describe('withFoundPhotos', () => {
       new Set(),
     )
     const [beach] = withFoundPhotos([withWikidata], lookups, checked, new Set())
-    expect(beach.photo?.src).toBe('photos/abc-960-9x2-q30.webp')
+    expect(beach.photo?.src).toBe('photos/abc-960-4x3-720-q35.webp')
   })
 
   it('leaves off a checked photo that has gone on the skip list', () => {

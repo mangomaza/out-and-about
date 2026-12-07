@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (6 Dec 2026)
+Accepted (6 Dec 2026, a 4:3 crop at 720 px since 7 Dec 2026)
 
 ## Context
 
@@ -29,3 +29,5 @@ The first real pull on GitHub's runner went flat out, about 15 downloads a secon
 Google Places photos were the other real option, and they'd cover far more places. But they cost money per photo, Google's terms don't let you keep them, and every view would need an API key, so a backend, and would tell Google where you are. Loading the photos straight from Commons (hotlinking) costs nothing to store, but every card would tell Wikimedia roughly where you are, and it breaks offline. Looking the photos up in every deploy would mean every push hits Wikimedia, and a Wikimedia outage would block a code deploy.
 
 On 7 Dec the places with no Wikidata photo got a Commons search too (ADR-029). Those photos follow the same rules and get stored the same way, but they only ship once they're on an allow-list in `scripts/checked-photos.ts`, and the search's calls get spaced out further, as Wikimedia's robot policy asks.
+
+On 7 Dec the deck (ADR-031) made the picture most of a big card, roughly square at 390 by 844, so the 9:2 strip was far too thin. The deploy crops to 4:3 from the middle now and resizes to 720 px wide, at WebP quality 35, named `<sha1>-960-4x3-720-q35.webp` (`shippedSize` in `scripts/photos.ts`). I encoded 189 photos at 720 by 540 at 30, 35 and 40, which averaged 52, 57 and 61 KB, and compared three tree-heavy ones side by side. 30 got a little blotchy in the canopies, while 40 looked the same as 35 and cost about 8% more. On the 7 Dec data the 160 files went from 5.3 MB to 9.0 MB, about 58 KB each instead of 34 KB, but the deck only loads the top card's photo and the next one's, so a first screen is about 115 KB instead of the list's 135 KB. 720 is plenty for a 348 px wide card on a 2x screen, and on a 3x one it's a touch soft. The list cards in a shared link still show the 9:2 strip, cut from the 4:3 file by CSS. The CSS soft grade over every photo changes its colours, so the credit says "colours changed" now, which CC BY and BY-SA ask for when a work's been changed.

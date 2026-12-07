@@ -6,6 +6,7 @@ import { CHECKED_PHOTOS } from './checked-photos.ts'
 import {
   type LookupsFile,
   type StoredPhoto,
+  CARD_ASPECT,
   checkedEntry,
   uncheckedPhotos,
 } from './photos.ts'
@@ -13,7 +14,7 @@ import { placesThatShip } from './places.ts'
 import { SKIPPED_PHOTOS } from './skipped-photos.ts'
 
 // Contact sheets of the photos the search found that nobody's checked yet (ADR-029), for a quick
-// look before they ship. Each tile shows the whole photo with the strip the card shows left bright,
+// look before they ship. Each tile shows the whole photo with the part the card shows left bright,
 // and the place, its kind and the Commons file name under it. It prints each photo's line for
 // checked-photos.ts, so the right ones get pasted in there and the wrong ones' file names go in
 // skipped-photos.ts, which also makes the next pull look for another. Dev only, never in a deploy.
@@ -61,17 +62,20 @@ function label({ number, place, photo }: Waiting): Buffer {
   )
 }
 
-// Everything but the middle 9:2 strip gets dimmed, since that's all a card shows (ADR-011)
+// Everything but the middle 4:3 gets dimmed, since that's all the deck's card shows (ADR-011,
+// ADR-031)
 async function photoTile(path: string): Promise<Buffer> {
   const { width = 1, height = 1 } = await sharp(path).metadata()
   const scale = Math.min(TILE_WIDTH / width, PHOTO_HEIGHT / height)
   const shown = { width: width * scale, height: height * scale }
-  const top = (PHOTO_HEIGHT - shown.height) / 2
-  const stripHeight = shown.width / 4.5
-  const stripTop = top + (shown.height - stripHeight) / 2
+  const crop = {
+    width: Math.min(shown.width, shown.height * CARD_ASPECT),
+    height: Math.min(shown.height, shown.width / CARD_ASPECT),
+  }
+  const left = (TILE_WIDTH - crop.width) / 2
+  const top = (PHOTO_HEIGHT - crop.height) / 2
   const dim = `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_WIDTH}" height="${PHOTO_HEIGHT}">
-    <rect x="0" y="0" width="${TILE_WIDTH}" height="${stripTop}" fill="black" fill-opacity="0.5"/>
-    <rect x="0" y="${stripTop + stripHeight}" width="${TILE_WIDTH}" height="${PHOTO_HEIGHT}" fill="black" fill-opacity="0.5"/>
+    <path d="M0 0H${TILE_WIDTH}V${PHOTO_HEIGHT}H0Z M${left} ${top}h${crop.width}v${crop.height}h${-crop.width}Z" fill="black" fill-opacity="0.5" fill-rule="evenodd"/>
   </svg>`
   return sharp(path)
     .resize(TILE_WIDTH, PHOTO_HEIGHT, {
