@@ -1,4 +1,5 @@
 import { weekendName } from './event-filters.ts'
+import { isDinnerTime, perthWeekMinute } from './hours.ts'
 import type { Mood, MoodChoice } from './mood.ts'
 import { RANGE_KM, type Mode } from './ranking.ts'
 import type { Switches, When } from './switches.ts'
@@ -8,12 +9,15 @@ export interface Choices extends Switches, MoodChoice {
   mode: Mode
 }
 
-export type Widening = 'drive' | 'weekend' | 'paid too' | 'all kinds'
+export type Widening =
+  'drive' | 'tonight' | 'weekend' | 'paid too' | 'all kinds'
 
 // In the order they sit on the screen, the switch line first and then the chips under it
 const WIDENINGS: Record<Widening, (choices: Choices) => Choices | undefined> = {
   drive: (choices) =>
     choices.mode === 'walk' ? { ...choices, mode: 'drive' } : undefined,
+  tonight: (choices) =>
+    choices.when === 'now' ? { ...choices, when: 'tonight' } : undefined,
   weekend: (choices) =>
     choices.when !== 'weekend' ? { ...choices, when: 'weekend' } : undefined,
   'paid too': (choices) =>
@@ -66,6 +70,12 @@ export function describeNothing(
   now: Date,
 ): string {
   const { mood, withKids, freeOnly } = choices
+  if (
+    mood === 'dinner' &&
+    choices.when === 'now' &&
+    !isDinnerTime(perthWeekMinute(now))
+  )
+    return 'Dinner picks start at 5 pm.'
   const free = freeOnly ? 'free' : undefined
   const kids = withKids ? 'for kids' : undefined
   const what =
