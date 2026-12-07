@@ -28,4 +28,6 @@ The live run on 7 Dec took 5 requests and 6.9 seconds for the museum and 4 reque
 
 Stopping the museum's list early leans on its order. If the museum changes it, an outing on a later page gets missed, and the fix is reading all six pages, 4 more requests a run. Late Nights has no closing time, so it shows as on until midnight. If Visit Perth or Eventfinda list Ministry of Sound Classical at the middle of Kings Park, that's about 650 m from the memorial, past the 500 m the dedupe allows for the same name, so it'd show twice.
 
-Alternatives: the museum's search would filter by keyword, not by day, and its robots.txt disallows `/search/` anyway. Reading Kings Park's whole list would mean fetching all 14 event pages every run instead of the few in the window. The WA Maritime Museum and the Shipwrecks Galleries have lists on the same museum site and could go in the same way.
+Alternatives: the museum's search would filter by keyword, not by day, and its robots.txt disallows `/search/` anyway. Reading Kings Park's whole list would mean fetching all 14 event pages every run instead of the few in the window.
+
+On 7 Dec the WA Maritime Museum and WA Shipwrecks Museum came in the same way, under the same source and credit. The first run from the saved pages took 8 requests and kept 4 sessions. Boola Bardip kept its 3, including Nyumbi. The Maritime Museum kept Museum Coffee Club on 15 Dec from 10.30 to 11.15am ($12), and the Shipwrecks Museum kept none. Its tours had times in their notes but no dated sessions.
