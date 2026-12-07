@@ -479,9 +479,7 @@ describe('typeOf', () => {
     expect(typeOf('Movie Night - Robin Hood', ['Families'])).toBe('film')
     expect(typeOf('Wanneroo Wonderland', ['Families'])).toBe('kids')
     expect(typeOf('Santa and his elf', ['Libraries'])).toBe('kids')
-    expect(
-      typeOf('Quiz night at The Central', ['Community-led']),
-    ).toBeUndefined()
+    expect(typeOf('Needle to Thread - Mend', ['Community-led'])).toBeUndefined()
   })
 
   it("takes live music from Subiaco's Music category when the name doesn't say", () => {

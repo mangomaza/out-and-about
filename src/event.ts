@@ -18,6 +18,7 @@ export const EVENT_TYPES = [
   'sport',
   'talk',
   'tour',
+  'quiz',
 ] as const
 export type EventType = (typeof EVENT_TYPES)[number]
 

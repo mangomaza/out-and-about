@@ -144,6 +144,8 @@ export interface Place {
   // What a sweet treat place sells when it isn't ice cream, like "bubble tea" or "doughnuts", so
   // its label can say so (ADR-039)
   treat?: string
+  // What a restaurant serves, like "Thai" or "pizza", as it reads mid-sentence (ADR-034)
+  cuisine?: string
 }
 
 // What a walking trail's route relation says about it (ADR-027)

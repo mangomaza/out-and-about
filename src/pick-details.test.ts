@@ -101,6 +101,17 @@ describe('placeLabel', () => {
     expect(placeLabel(sweet('crêpes'))).toBe('Crêpes')
   })
 
+  it('names a restaurant by what it serves when it says', () => {
+    const restaurant = (cuisine?: string): Place => ({
+      ...kingsPark,
+      kind: 'restaurant',
+      cuisine,
+    })
+    expect(placeLabel(restaurant('Thai'))).toBe('Thai')
+    expect(placeLabel(restaurant('fish and chips'))).toBe('Fish and chips')
+    expect(placeLabel(restaurant())).toBe('Restaurant')
+  })
+
   it('still calls an ice cream shop ice cream, and anything else by its kind', () => {
     expect(placeLabel(sweet())).toBe('Ice cream')
     expect(placeLabel(kingsPark)).toBe('Park')

@@ -216,9 +216,7 @@ describe('typeOf', () => {
       typeOf(listing("Santa's Tiny Home", ['Christmas', 'Free', 'Kids'])),
     ).toBe('kids')
     expect(
-      typeOf(
-        listing("Quiz Night at The Queen's Arms", ['Food & drink', 'Adults']),
-      ),
+      typeOf(listing("Pinkie's Wheel of Fortune", ['Food & drink', 'Adults'])),
     ).toBe('food')
     expect(
       typeOf(listing('Meet the Reindeer', ['Christmas', 'Families', 'Kids'])),

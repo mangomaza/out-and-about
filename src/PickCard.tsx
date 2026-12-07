@@ -20,6 +20,7 @@ import {
 import type { Photo, Place } from './place.ts'
 import type { Mode } from './ranking.ts'
 import Scene from './Scene.tsx'
+import { sceneFor } from './scene-for.ts'
 import { describeSea } from './sea.ts'
 import { describeOpening, type When } from './switches.ts'
 import { describeWalk } from './walk-details.ts'
@@ -110,11 +111,11 @@ interface PictureProps {
   fail: () => void
 }
 
-// The place's photo with the soft grade over it, or the drawn scene for its kind, which gets none
+// The place's photo with the soft grade over it, or the drawn scene for its kind or event type, which gets none
 // (ADR-031). The next card on the deck is drawn behind the top one, so its photo's already in by the
 // time it comes up.
 function Picture({ pick, photo, fail }: PictureProps) {
-  if (!photo) return <Scene kind={pick.kind} />
+  if (!photo) return <Scene scene={sceneFor(pick)} />
   return (
     <span className="pick-picture pick-photo">
       <img

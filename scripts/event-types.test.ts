@@ -11,6 +11,11 @@ describe('typeFromName', () => {
     expect(typeFromName("Santa's Tiny Home")).toBe('kids')
     expect(typeFromName('Latin Market')).toBe('market')
     expect(typeFromName('Tennis Ball Social Cricket')).toBe('sport')
+    expect(typeFromName('Quiz Night at Stories')).toBe('quiz')
+    expect(typeFromName('Tuesday Trivia')).toBe('quiz')
+    expect(typeFromName('Lake Joondalup Parkrun')).toBe('sport')
+    expect(typeFromName('Wanneroo swap meet')).toBe('market')
+    expect(typeFromName('16 Days in WA Drumming Circle')).toBe('live music')
   })
 
   it('lets the more particular kind win when a name has two', () => {
@@ -36,7 +41,6 @@ describe('typeFromName', () => {
     expect(
       typeFromName('Board at Lunch - Board Game Wednesdays'),
     ).toBeUndefined()
-    expect(typeFromName('Quiz Night at Stories')).toBeUndefined()
   })
 })
 
@@ -51,7 +55,7 @@ describe('eventType', () => {
     expect(eventType('Fringe World Festival', undefined, 'food')).toBe(
       'festival',
     )
-    expect(eventType("Quiz Night at The Queen's Arms", undefined, 'food')).toBe(
+    expect(eventType("Pinkie's Wheel of Fortune", undefined, 'food')).toBe(
       'food',
     )
   })
