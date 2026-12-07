@@ -1,6 +1,10 @@
 import { use } from 'react'
 import type { Kind } from './place.ts'
 import { LookContext } from './use-look.ts'
+import aquariumNight from './scenes/aquarium-night.svg'
+import aquarium from './scenes/aquarium.svg'
+import artNight from './scenes/art-night.svg'
+import art from './scenes/art.svg'
 import barNight from './scenes/bar-night.svg'
 import bar from './scenes/bar.svg'
 import beachNight from './scenes/beach-night.svg'
@@ -15,12 +19,18 @@ import galleryNight from './scenes/gallery-night.svg'
 import gallery from './scenes/gallery.svg'
 import lookoutNight from './scenes/lookout-night.svg'
 import lookout from './scenes/lookout.svg'
+import marketNight from './scenes/market-night.svg'
+import market from './scenes/market.svg'
 import museumNight from './scenes/museum-night.svg'
 import museum from './scenes/museum.svg'
 import parkNight from './scenes/park-night.svg'
 import park from './scenes/park.svg'
+import restaurantNight from './scenes/restaurant-night.svg'
+import restaurant from './scenes/restaurant.svg'
 import walkNight from './scenes/walk-night.svg'
 import walk from './scenes/walk.svg'
+import zooNight from './scenes/zoo-night.svg'
+import zoo from './scenes/zoo.svg'
 
 // Files rather than inline SVG, so they stay out of the JS and the worker keeps them by their hashed
 // names. Each scene has a day and a night file, picked by the app's look rather than a media query,
@@ -35,6 +45,11 @@ const SCENES: Record<Kind, { day: string; night: string }> = {
   bar: { day: bar, night: barNight },
   museum: { day: museum, night: museumNight },
   gallery: { day: gallery, night: galleryNight },
+  restaurant: { day: restaurant, night: restaurantNight },
+  market: { day: market, night: marketNight },
+  art: { day: art, night: artNight },
+  zoo: { day: zoo, night: zooNight },
+  aquarium: { day: aquarium, night: aquariumNight },
   event: { day: event, night: eventNight },
 }
 
