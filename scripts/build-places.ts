@@ -8,7 +8,14 @@ import {
   placesWithHours,
   weeklyHours,
 } from './opening-hours.ts'
-import { type PhotosFile, withPhotos } from './photos.ts'
+import { CHECKED_PHOTOS } from './checked-photos.ts'
+import {
+  type Lookup,
+  type StoredPhoto,
+  uncheckedPhotos,
+  withFoundPhotos,
+  withPhotos,
+} from './photos.ts'
 import { type FacilityPoint, shippedPlaces, shippedSuburbs } from './places.ts'
 import { SKIPPED_PHOTOS } from './skipped-photos.ts'
 
@@ -26,16 +33,25 @@ interface PlacesFile {
   facilities?: FacilityPoint[]
 }
 
-// photos.json only turns up on the data branch after the first pull that fetches photos, and a
-// local copy of the data might not have it either. The places ship without photos then.
-async function readPhotos(path: string): Promise<PhotosFile['photos']> {
+// photos.json and photo-lookups.json only turn up on the data branch after the first pull that
+// makes them, and a local copy of the data might not have them either. The places ship without
+// those photos then.
+async function readEntries<Entry>(
+  path: string,
+  key: string,
+): Promise<Record<string, Entry>> {
   try {
-    const { photos } = JSON.parse(await readFile(path, 'utf8')) as PhotosFile
-    if (typeof photos !== 'object') throw new Error(`${path} has no photos`)
-    return photos
+    const file = JSON.parse(await readFile(path, 'utf8')) as Record<
+      string,
+      unknown
+    >
+    if (typeof file[key] !== 'object' || file[key] === null) {
+      throw new Error(`${path} has no ${key}`)
+    }
+    return file[key] as Record<string, Entry>
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
-    console.log(`No ${path}, so the places ship without photos`)
+    console.log(`No ${path}, so the places ship without those photos`)
     return {}
   }
 }
@@ -51,10 +67,23 @@ async function main(inputPath: string, outputPath: string) {
   // npm run build-places sets TZ to Perth, so today is Perth's today
   const today = new Date()
   logHours(raw.places, today)
-  const photos = await readPhotos(join(dirname(inputPath), 'photos.json'))
-  const trimmed = withPhotos(
-    shippedPlaces(placesWithHours(raw.places, today), raw.facilities),
-    photos,
+  const photos = await readEntries<StoredPhoto>(
+    join(dirname(inputPath), 'photos.json'),
+    'photos',
+  )
+  const lookups = await readEntries<Lookup>(
+    join(dirname(inputPath), 'photo-lookups.json'),
+    'lookups',
+  )
+  // A Wikidata photo first, and then one the search found, once it's been checked by eye (ADR-029)
+  const trimmed = withFoundPhotos(
+    withPhotos(
+      shippedPlaces(placesWithHours(raw.places, today), raw.facilities),
+      photos,
+      SKIPPED_PHOTOS,
+    ),
+    lookups,
+    CHECKED_PHOTOS,
     SKIPPED_PHOTOS,
   )
   if (trimmed.length < MIN_SHIPPED) {
@@ -62,10 +91,16 @@ async function main(inputPath: string, outputPath: string) {
       `Only ${trimmed.length} of ${raw.places.length} places passed the trim, so nothing was written`,
     )
   }
-  // Encoded first, so a photo that fails comes off its places before they're written
+  // Encoded first, so a photo that fails comes off its places before they're written. The two
+  // files' keys never clash, since one goes by Wikidata id and the other by place id.
+  const found = Object.fromEntries(
+    Object.entries(lookups).flatMap(([id, { photo }]) =>
+      photo ? [[id, photo]] : [],
+    ),
+  )
   const encoded = await encodePhotos(
     trimmed,
-    photos,
+    { ...photos, ...found },
     dirname(inputPath),
     dirname(outputPath),
   )
@@ -84,6 +119,23 @@ async function main(inputPath: string, outputPath: string) {
     `${places.filter(({ photo }) => photo).length} of them have a photo. ` +
       `${encoded.files} files went from ${megabytes(encoded.before)} MB of JPEG to ` +
       `${megabytes(encoded.after)} MB of WebP in ${encoded.seconds.toFixed(1)} s`,
+  )
+  logFoundPhotos(places, lookups)
+}
+
+// The search's photos that ship, and the ones still waiting for a look with npm run photo-sheet
+function logFoundPhotos(places: Place[], lookups: Record<string, Lookup>) {
+  const ids = new Set(places.map(({ id }) => id))
+  const shipping = places.filter(
+    ({ id, photo }) => photo && photo.source === lookups[id]?.photo?.source,
+  ).length
+  const waiting = uncheckedPhotos(
+    lookups,
+    CHECKED_PHOTOS,
+    SKIPPED_PHOTOS,
+  ).filter(({ placeId }) => ids.has(placeId)).length
+  console.log(
+    `${shipping} photos found by the search ship, and ${waiting} more wait for a check by eye`,
   )
 }
 

@@ -24,8 +24,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 18 * * 0'
     runs-on: ubuntu-latest
     # Room for two goes at two Overpass servers, 4 minutes each, and the pause between (ADR-009),
-    # plus the photos' 10
-    timeout-minutes: 30
+    # plus the photos' 20
+    timeout-minutes: 40
     permissions:
       contents: write
     steps:
@@ -44,14 +44,17 @@ jobs:
 
       # The photos are extra, so nothing that goes wrong here can stop the places going through.
       # The script keeps last week's photos when Wikimedia fails, and this covers a bug or a hang.
-      # Downloads go a second apart, so a first run of about 170 takes 3 to 4 minutes, plus at
-      # most 3 minutes of waiting when Wikimedia says 429. After that it's a few seconds a week.
-      # Each photo is saved as it comes down, so even a timeout keeps what worked (ADR-011).
+      # The Wikidata photos take a few seconds a week (ADR-011). Then it searches Commons for the
+      # places without one, one call at a time, and stops starting new lookups 15 minutes in, which
+      # leaves 5 for the last one, a 429 wait and writing the files. What it found is kept in
+      # photo-lookups.json, so the first fill of about 1,170 places takes a few runs, and after
+      # that it's the new places and the rechecks. Found photos only ship once they're on the
+      # allow-list in scripts/checked-photos.ts (ADR-029).
       - run: node scripts/fetch-photos.ts data/places.json
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 20
 
-      - name: Save places.json and the photos
+      - name: Save places.json, the photos and the photo lookups
         working-directory: data
         run: |
           git config user.name "github-actions[bot]"
@@ -82,7 +85,8 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # build-places puts only the shipped places' photos into the site, re-encoded as WebP
+      # build-places puts only the shipped places' photos into the site, re-encoded as WebP, and a
+      # photo the search found only once it's on the allow-list (ADR-029)
       - name: Get places.json and the photos from the data branch
         run: |
           git fetch -q --depth 1 origin data
