@@ -767,13 +767,17 @@ a.pick-main:active .pick-photo img {
   color: var(--muted);
 }
 
-/* The name only gets the room the rest leaves it, and never more than it needs, so a long one gets
-   cut short instead of the kind, distance or closing time. On a 320 px phone the rest goes onto a
-   second line rather than squeezing the name to nothing. */
-.pick-after a {
+/* The name and its comma only get the room the rest leaves them, and never more than they need, so
+   a long name gets cut short instead of the kind, distance or closing time. When the rest won't fit
+   next to a name squeezed to nothing, it goes onto a second line, after the comma. */
+.pick-after-name {
+  display: flex;
   flex: 1 1 0;
-  min-width: 2em;
+  min-width: 2.5em;
   max-width: max-content;
+}
+
+.pick-after-name a {
   overflow: hidden;
   text-overflow: ellipsis;
 }
