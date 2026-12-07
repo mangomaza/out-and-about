@@ -353,6 +353,19 @@ describe('nameMatch', () => {
     expect(nameMatch('Botanical Cafe, Kings Park', kingsPark)).toBeUndefined()
     expect(nameMatch('Kings Park Tea Rooms West', kingsPark)).toBeUndefined()
   })
+
+  it('knows a restaurant by its name, and a restaurant in a park from the park', () => {
+    const frasers = { ...curate, kind: 'restaurant' as const, name: "Fraser's" }
+    const kingsPark = { ...langleyPark, name: 'Kings Park' }
+    expect(nameMatch("Fraser's Restaurant", frasers)).toBe('close')
+    expect(
+      nameMatch('Hyde Park Bistro', { ...kingsPark, name: 'Hyde Park' }),
+    ).toBeUndefined()
+    expect(
+      nameMatch("Fraser's Restaurant, Kings Park", kingsPark),
+    ).toBeUndefined()
+    expect(nameMatch('Restaurant', frasers)).toBeUndefined()
+  })
 })
 
 describe('eventsAtPlaces', () => {

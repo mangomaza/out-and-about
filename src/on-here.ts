@@ -35,6 +35,13 @@ const KIND_WORDS = new Map<string, Kind>([
   ['tavern', 'bar'],
   ['brewery', 'bar'],
   ['club', 'bar'],
+  ['restaurant', 'restaurant'],
+  ['bistro', 'restaurant'],
+  ['brasserie', 'restaurant'],
+  ['eatery', 'restaurant'],
+  ['trattoria', 'restaurant'],
+  ['osteria', 'restaurant'],
+  ['pizzeria', 'restaurant'],
   ['museum', 'museum'],
   ['gallery', 'gallery'],
 ])
