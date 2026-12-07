@@ -161,4 +161,12 @@ export const SKIPPED_PHOTOS = new Set([
   'Bossiaea (7159767887).jpg',
   // A car park, found for Challenger Cray Trail
   'Challenger Cray Trail 19.jpg',
+  // One sculpture at Rockingham station, found for both the Techno Penguin and the Techno Seal
+  'Public art at Rockingham railway station, November 2020 02.jpg',
+  // Rupert Street, found for the Subiaco Museum
+  'Subiaco - Rupert Street from N.jpg',
+  // The marine park back when it was open, dolphins and all, not the ruins there now
+  'Atlantis Marine Park.jpg',
+  // Brampton Park's lake, found for Kingsbridge Park
+  'BramptonParkButler.jpg',
 ])
