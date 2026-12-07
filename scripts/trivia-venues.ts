@@ -291,4 +291,32 @@ export const TRIVIA_VENUES = new Map<string, Venue>([
   ['Piper’s Inn', { name: 'Piper’s Inn', lat: -31.74069, lon: 115.73965 }],
   // node/5579919668
   ['The Bentley', { name: 'Bentley Hotel', lat: -31.99977, lon: 115.91821 }],
+  // way/146183414, 803 Beaufort Street, mapped as the "Ingelwood Hotel"
+  [
+    'Inglewood Hotel',
+    { name: 'Inglewood Hotel', lat: -31.92514, lon: 115.8809 },
+  ],
+  // node/4607623589, mapped as "The Quarrie"
+  ['The Quarie', { name: 'The Quarie', lat: -32.16026, lon: 115.84605 }],
+  // node/997412920, the only pub on Templeton Crescent, still mapped as the Girrawheen Tavern
+  ['The Newpark', { name: 'The Newpark', lat: -31.83685, lon: 115.83018 }],
+  // These six aren't mapped at all, so each one's point is the middle of its street, which
+  // OpenStreetMap has as short enough that it's within a few hundred metres of the pub: Syren
+  // Street is 350 m long, Swan Bank Road 240 m, Mends Street 440 m, Goodwood Parade 750 m and
+  // Palfrey Street 900 m. Amazon Drive is 1.8 km, but Baldivis had nothing else on a weeknight.
+  [
+    'Cheeky Monkey Brewing Co',
+    { name: 'Cheeky Monkey Brewing Co', lat: -32.28835, lon: 115.7482 },
+  ],
+  ['The Hangar', { name: 'The Hangar', lat: -31.94915, lon: 115.90605 }],
+  ['The Station', { name: 'The Station', lat: -31.9729, lon: 115.8522 }],
+  [
+    'Rocky Ridge Burswood',
+    { name: 'Rocky Ridge Burswood', lat: -31.95825, lon: 115.89955 },
+  ],
+  ['Brabham Hotel', { name: 'Brabham Hotel', lat: -31.81985, lon: 115.9734 }],
+  [
+    'The White Horse Tavern',
+    { name: 'The White Horse Tavern', lat: -32.31285, lon: 115.81435 },
+  ],
 ])
