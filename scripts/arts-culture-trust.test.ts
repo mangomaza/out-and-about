@@ -277,7 +277,7 @@ describe('artsCultureTrust', () => {
     ).rejects.toThrow(/every show page failed/)
   })
 
-  it('stays one card with the copies Eventfinda and Visit Perth already have', async () => {
+  it("stays one card with Eventfinda's and Visit Perth's copies, and keeps its own", async () => {
     const events = await artsCultureTrust(quiet).fetchEvents(fakeSite().fetcher)
     // Their copies in the live file on 7 Dec
     const others: Event[] = [
@@ -314,6 +314,7 @@ describe('artsCultureTrust', () => {
     ]
     const kept = withoutDuplicates([...events, ...others])
     expect(kept).toHaveLength(events.length)
-    expect(kept.map(({ source }) => source)).toContain('eventfinda')
+    // The Trust's copies stay, since their times and prices come from its own box office
+    expect(kept.map(({ source }) => source)).not.toContain('eventfinda')
   })
 })
