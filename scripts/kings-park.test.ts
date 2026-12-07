@@ -209,6 +209,16 @@ describe('readKingsParkEvents', () => {
 })
 
 describe('readKingsParkEvent', () => {
+  it('marks a session with no end as a guess, and one with an end as real', () => {
+    const shop = fixture('shop-christmas.html')
+    const noEnd = shop.replace(
+      /(<time datetime="2026-12-08T17:00:00\+08:00"[\s\S]*?<\/time>) - <time[\s\S]*?<\/time>/,
+      '$1',
+    )
+    expect(readKingsParkEvent(noEnd).runs).toMatchObject([{ endGuessed: true }])
+    expect(readKingsParkEvent(shop).runs[0]).not.toHaveProperty('endGuessed')
+  })
+
   const times = (html: string) =>
     readKingsParkEvent(html).runs.map(({ start, end }) => [
       start.toISOString(),

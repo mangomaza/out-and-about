@@ -119,8 +119,10 @@ function runsIn(html: string): Run[] {
           .map((value) => new Date(value))
         const [start, last] = [times[0], times.at(-1)]
         if (!start || !last) return []
-        const end = last > start ? last : addDays(startOfPerthDay(start), 1)
-        return [{ start, end }]
+        if (last > start) return [{ start, end: last }]
+        return [
+          { start, end: addDays(startOfPerthDay(start), 1), endGuessed: true },
+        ]
       })
   })
 }
@@ -157,6 +159,7 @@ function toEvent(
     ...(type && { type }),
     start: toPerthIso(run.start),
     end: toPerthIso(run.end),
+    ...(run.endGuessed && { endGuessed: run.endGuessed }),
     allDay: false,
     venue: venue.name,
     lat: venue.lat,

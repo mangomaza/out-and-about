@@ -69,6 +69,7 @@ describe('waso', () => {
         // WASO doesn't say how long a concert runs, so it's on until midnight like a Visit Perth
         // session with no end
         end: '2026-12-13T00:00:00+08:00',
+        endGuessed: true,
         allDay: false,
         venue: 'Burswood Park',
         lat: -31.96216,
