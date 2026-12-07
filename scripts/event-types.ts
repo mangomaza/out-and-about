@@ -2,7 +2,7 @@ import type { EventType } from '../src/event.ts'
 
 // Words in a name that say what kind of thing it is, for when the source's category doesn't. Whole
 // words only, and in this order, so the more particular kind wins: a comedy festival is comedy, a
-// jazz festival is live music, a food festival is a festival and a sunset dinner cruise is a tour.
+// jazz festival is music, a food festival is a festival and a sunset dinner cruise is a tour.
 const NAME_WORDS: [EventType, RegExp][] = [
   ['comedy', /\b(?:comedy|comedians?|stand-?up|improv)\b/i],
   ['film', /\b(?:films?|movies?|cinema|screenings?|flicks)\b/i],
@@ -10,7 +10,7 @@ const NAME_WORDS: [EventType, RegExp][] = [
   ['market', /\b(?:markets?|bazaars?)\b/i],
   ['dance', /\b(?:dance|dancing|ballet)\b/i],
   [
-    'live music',
+    'music',
     /\b(?:music|jazz|blues|concerts?|gigs?|bands?|orchestras?|symphony|choirs?|carols|carollers|singing|acoustic)\b/i,
   ],
   [
@@ -30,12 +30,9 @@ const NAME_WORDS: [EventType, RegExp][] = [
     /\b(?:sports?|cricket|footy|football|afl|rugby|soccer|netball|basketball|tennis|golf|cycling|marathon|fun run|run|races?|racing|swim(?:ming)?|triathlon|surfing|boxing)\b/i,
   ],
   ['festival', /\b(?:festivals?|fiesta|mela|carnivals?|\w*fest)\b/i],
+  ['kids', /\b(?:kids?|children|family|families|toddlers?|santa)\b/i],
   [
-    'kids and family',
-    /\b(?:kids?|children|family|families|toddlers?|santa)\b/i,
-  ],
-  [
-    'food and drink',
+    'food',
     /\b(?:food|foodie|wine|beer|tasting|degustation|brunch|high tea|gourmet|feast)\b/i,
   ],
 ]

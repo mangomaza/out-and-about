@@ -1,6 +1,6 @@
 import { distanceKm } from './distance.ts'
-import type { Event } from './event.ts'
-import { dayLabel, daysAheadOf, typeLabel } from './event-details.ts'
+import { EVENT_TYPES, type Event, type EventType } from './event.ts'
+import { dayLabel, daysAheadOf } from './event-details.ts'
 import { tonight } from './event-filters.ts'
 import { clockLabel } from './perth-time.ts'
 import type { Kind, Place } from './place.ts'
@@ -157,10 +157,30 @@ function dayOf(start: Date, now: Date): string {
   return start >= tonight(now).start ? 'tonight' : 'today'
 }
 
-// "Comedy here tonight, 8 pm", "Market here today", "Live music here now" or "Event here Sat, 2 pm",
-// all in Perth time. With no type it's just Event, never a guess.
+// What's on, to start a sentence with, since the card's short "Kids" would read like the kids are
+// what's there
+const WHATS_ON: Record<EventType, string> = {
+  music: 'Live music',
+  comedy: 'Comedy',
+  theatre: 'Theatre',
+  dance: 'Dance',
+  film: 'A film',
+  festival: 'A festival',
+  market: 'A market',
+  food: 'Food and drink',
+  exhibition: 'An exhibition',
+  kids: 'Something for kids',
+  sport: 'Sport',
+  talk: 'A talk',
+  tour: 'A tour',
+}
+
+// "Comedy here tonight, 8 pm", "A market here today", "Live music here now" or "A tour here Sat,
+// 2 pm", all in Perth time. With no type it's "Something on", never a guess.
 export function describeOnHere(event: Event, now: Date): string {
-  const what = typeLabel(event)
+  const { type } = event
+  const what =
+    type && EVENT_TYPES.includes(type) ? WHATS_ON[type] : 'Something on'
   const start = new Date(event.start)
   if (start <= now) return `${what} here ${event.allDay ? 'today' : 'now'}`
   const day = dayOf(start, now)

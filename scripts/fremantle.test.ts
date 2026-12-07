@@ -359,10 +359,10 @@ describe('typeOf', () => {
         'Sunday Music at WFAC: Blak Christmas',
         detailsOf('sunday-music-at-wfac-blak-christmas').types,
       ),
-    ).toBe('live music')
+    ).toBe('music')
     expect(
       typeOf('A Very Freo Christmas', detailsOf('a-very-freo-christmas').types),
-    ).toBe('kids and family')
+    ).toBe('kids')
   })
 
   it('gives nothing for festivals and events on its own, since nearly everything has it', () => {
@@ -389,7 +389,7 @@ describe('toEvents', () => {
       id: 'fremantle:a-very-freo-christmas:2026-12-18T16:00',
       kind: 'event',
       name: 'A Very Freo Christmas',
-      type: 'kids and family',
+      type: 'kids',
       start: '2026-12-18T16:00:00+08:00',
       end: '2026-12-18T21:00:00+08:00',
       allDay: false,

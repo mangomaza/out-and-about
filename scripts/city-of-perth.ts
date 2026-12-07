@@ -311,7 +311,7 @@ export function venueOf(address: string | null): string {
 const STYLES_IN_ORDER: [string, EventType][] = [
   ['Sporting', 'sport'],
   ['Music festival', 'festival'],
-  ['Concert', 'live music'],
+  ['Concert', 'music'],
 ]
 
 export function typeOf(
@@ -320,7 +320,7 @@ export function typeOf(
 ): EventType | undefined {
   const styles = (style ?? '').split(',').map((each) => each.trim())
   const said = STYLES_IN_ORDER.find(([each]) => styles.includes(each))?.[1]
-  const food = styles.includes('Food and drink') ? 'food and drink' : undefined
+  const food = styles.includes('Food and drink') ? 'food' : undefined
   return eventType(name, said, food)
 }
 

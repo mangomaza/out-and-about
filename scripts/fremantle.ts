@@ -290,7 +290,7 @@ export function isAnOuting(name: string, types: string[]): boolean {
 export function typeOf(name: string, types: string[]): EventType | undefined {
   const said = types.includes('sport-and-recreation') ? 'sport' : undefined
   const forKids = types.includes('kids') || types.includes('children')
-  return eventType(name, said, forKids ? 'kids and family' : undefined)
+  return eventType(name, said, forKids ? 'kids' : undefined)
 }
 
 export type LeftOut = 'not an outing' | 'unknown venue' | 'no days'

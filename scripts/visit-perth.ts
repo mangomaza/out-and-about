@@ -136,8 +136,8 @@ const TYPES_IN_ORDER: [string, EventType][] = [
   ['Cinema', 'film'],
   ['Theatre', 'theatre'],
   ['Dance', 'dance'],
-  ['Live music', 'live music'],
-  ['Concerts', 'live music'],
+  ['Live music', 'music'],
+  ['Concerts', 'music'],
   ['Talks & seminars', 'talk'],
   ['Tours', 'tour'],
   ['Art and exhibitions', 'exhibition'],
@@ -149,11 +149,11 @@ const TYPES_IN_ORDER: [string, EventType][] = [
 // Food & drink only says there's food there, and an audience of kids and families without adults
 // only says who it's for, so they come after the name
 function hintedType(categories: string[]): EventType | undefined {
-  if (categories.includes('Food & drink')) return 'food and drink'
+  if (categories.includes('Food & drink')) return 'food'
   const forKids =
     (categories.includes('Kids') || categories.includes('Families')) &&
     !categories.includes('Adults')
-  return forKids ? 'kids and family' : undefined
+  return forKids ? 'kids' : undefined
 }
 
 export function typeOf({ properties }: SearchResult): EventType | undefined {

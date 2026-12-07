@@ -3,19 +3,17 @@ import { eventType, typeFromName } from './event-types.ts'
 
 describe('typeFromName', () => {
   it('reads the kind of thing from real names that came with no category', () => {
-    expect(typeFromName('Sunday Music at WFAC: Blak Christmas')).toBe(
-      'live music',
-    )
+    expect(typeFromName('Sunday Music at WFAC: Blak Christmas')).toBe('music')
     expect(typeFromName('Let Truth Be Told | Anthology Launch')).toBe('talk')
     expect(typeFromName('West Tech Fest 2026')).toBe('festival')
-    expect(typeFromName("Santa's Tiny Home")).toBe('kids and family')
+    expect(typeFromName("Santa's Tiny Home")).toBe('kids')
     expect(typeFromName('Latin Market')).toBe('market')
     expect(typeFromName('Tennis Ball Social Cricket')).toBe('sport')
   })
 
   it('lets the more particular kind win when a name has two', () => {
     expect(typeFromName('Perth Comedy Festival')).toBe('comedy')
-    expect(typeFromName('Jazz Festival')).toBe('live music')
+    expect(typeFromName('Jazz Festival')).toBe('music')
     expect(typeFromName('Twilight Food Market')).toBe('market')
     expect(typeFromName('Perth Small Bar and Street Art Tour')).toBe('tour')
     expect(typeFromName('Golden Hour: Perth Sunset Dinner Cruise')).toBe('tour')
@@ -48,12 +46,12 @@ describe('eventType', () => {
   })
 
   it('falls back to the name, then to what the source only hints at', () => {
-    expect(
-      eventType('Fringe World Festival', undefined, 'food and drink'),
-    ).toBe('festival')
-    expect(
-      eventType("Quiz Night at The Queen's Arms", undefined, 'food and drink'),
-    ).toBe('food and drink')
+    expect(eventType('Fringe World Festival', undefined, 'food')).toBe(
+      'festival',
+    )
+    expect(eventType("Quiz Night at The Queen's Arms", undefined, 'food')).toBe(
+      'food',
+    )
   })
 
   it('stays unknown when none of them say', () => {

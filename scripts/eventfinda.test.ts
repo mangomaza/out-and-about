@@ -254,8 +254,8 @@ describe('typeOf', () => {
 
   it("goes by Eventfinda's category, as it filed the 7 Dec listings", () => {
     const cases: [string, string, string][] = [
-      ['Joost Klein', 'Electronica', 'live music'],
-      ['Christmas Carols', 'Covers, Tribute Bands', 'live music'],
+      ['Joost Klein', 'Electronica', 'music'],
+      ['Christmas Carols', 'Covers, Tribute Bands', 'music'],
       ['Monday Night Comedy', 'Comedy', 'comedy'],
       ['Hudsons Circus – Midland 2026', 'Circus', 'theatre'],
       ['Spinifex Artists', 'Fine Art', 'exhibition'],
@@ -263,7 +263,7 @@ describe('typeOf', () => {
       [
         'Oceans: The World Beneath the Waves',
         'Children, Kids, Holidays',
-        'kids and family',
+        'kids',
       ],
     ]
     for (const [name, filedUnder, type] of cases) {
@@ -287,9 +287,7 @@ describe('typeOf', () => {
         category: category('Ethnic, Multicultural'),
       }),
     ).toBe('festival')
-    expect(typeOf({ name: 'Jazz Wednesdays', category: null })).toBe(
-      'live music',
-    )
+    expect(typeOf({ name: 'Jazz Wednesdays', category: null })).toBe('music')
   })
 
   it('gives nothing when neither says', () => {
@@ -303,10 +301,7 @@ describe('typeOf', () => {
       name: 'Joost Klein',
       category: category('Electronica'),
     })
-    expect(toEvents([gig]).map(({ type }) => type)).toEqual([
-      'live music',
-      'live music',
-    ])
+    expect(toEvents([gig]).map(({ type }) => type)).toEqual(['music', 'music'])
   })
 })
 

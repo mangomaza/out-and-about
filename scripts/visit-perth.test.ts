@@ -201,7 +201,7 @@ describe('typeOf', () => {
       [
         "Christmas Carols on the His Majesty's Theatre Balcony",
         ['Christmas', 'Concerts', 'Live music', 'Free', 'Adults'],
-        'live music',
+        'music',
       ],
       ['Hospo Hoedown', ['Dance', 'Food & drink', 'Ticketed'], 'dance'],
       ['FREE FESTIVE FLICKS FOR KIDS', ['Christmas', 'Cinema', 'Kids'], 'film'],
@@ -214,15 +214,15 @@ describe('typeOf', () => {
   it('goes by the name before food and drink or an audience of kids', () => {
     expect(
       typeOf(listing("Santa's Tiny Home", ['Christmas', 'Free', 'Kids'])),
-    ).toBe('kids and family')
+    ).toBe('kids')
     expect(
       typeOf(
         listing("Quiz Night at The Queen's Arms", ['Food & drink', 'Adults']),
       ),
-    ).toBe('food and drink')
+    ).toBe('food')
     expect(
       typeOf(listing('Meet the Reindeer', ['Christmas', 'Families', 'Kids'])),
-    ).toBe('kids and family')
+    ).toBe('kids')
   })
 
   it('gives nothing when neither the types nor the name say', () => {
@@ -242,10 +242,8 @@ describe('typeOf', () => {
   })
 
   it('goes on every session from the page', () => {
-    const events = toEvents({ ...quizPage, type: 'food and drink' }, [
-      session(),
-    ])
-    expect(events[0].type).toBe('food and drink')
+    const events = toEvents({ ...quizPage, type: 'food' }, [session()])
+    expect(events[0].type).toBe('food')
   })
 })
 

@@ -362,14 +362,14 @@ describe('describeOnHere', () => {
   it('says today for earlier in the day, and now once it has started', () => {
     const matinee = {
       ...oceans,
-      type: 'kids and family' as const,
+      type: 'kids' as const,
       start: '2026-12-07T14:30:00+08:00',
     }
     expect(describeOnHere(matinee, mondayMorning)).toBe(
-      'Kids and family here today, 2:30 pm',
+      'Something for kids here today, 2:30 pm',
     )
     expect(describeOnHere(matinee, perth('2026-12-07T15:00'))).toBe(
-      'Kids and family here now',
+      'Something for kids here now',
     )
   })
 
@@ -397,12 +397,23 @@ describe('describeOnHere', () => {
       allDay: true,
       start: '2026-12-13T00:00:00+08:00',
     }
-    expect(describeOnHere(market, mondayMorning)).toBe('Market here Sun')
+    expect(describeOnHere(market, mondayMorning)).toBe('A market here Sun')
   })
 
-  it('says Event, never a guess, with no type', () => {
+  it('says something on, never a guess, with no type', () => {
     expect(describeOnHere(skyVista, mondayMorning)).toBe(
-      'Event here tonight, 6 pm',
+      'Something on here tonight, 6 pm',
+    )
+  })
+
+  it('reads as a sentence for every type', () => {
+    const market = { ...hospoHoedown, type: 'market' as const }
+    expect(describeOnHere(market, mondayMorning)).toBe(
+      'A market here tonight, 6 pm',
+    )
+    const gig = { ...hospoHoedown, type: 'music' as const }
+    expect(describeOnHere(gig, mondayMorning)).toBe(
+      'Live music here tonight, 6 pm',
     )
   })
 })

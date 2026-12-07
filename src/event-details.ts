@@ -29,13 +29,13 @@ function dollars(amount: number): string {
 const capitalised = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1)
 
-// "Live music" or "Kids and family", or just Event with no type. A type from a newer events.json
+// "Music" or "Kids", or just Event with no type. A type from a newer events.json
 // that this copy of the app doesn't know yet is Event too.
 export function typeLabel({ type }: Event): string {
   return type && EVENT_TYPES.includes(type) ? capitalised(type) : 'Event'
 }
 
-// The card's label carries the type and price, like "Live music · from $25" or "Event · Free", and
+// The card's label carries the type and price, like "Music · from $25" or "Event · Free", and
 // not sure says nothing rather than guess
 export function eventLabel(event: Event): string {
   const { price, priceFrom } = event
