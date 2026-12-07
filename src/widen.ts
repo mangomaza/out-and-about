@@ -70,9 +70,12 @@ export function describeNothing(
   now: Date,
 ): string {
   const { mood, withKids, freeOnly } = choices
+  // No restaurant is free or counts as for kids, so with either of those 5 pm won't help
   if (
     mood === 'dinner' &&
     choices.when === 'now' &&
+    !withKids &&
+    !freeOnly &&
     !isDinnerTime(perthWeekMinute(now))
   )
     return 'Dinner picks start at 5 pm.'
