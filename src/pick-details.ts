@@ -86,6 +86,14 @@ export function appleMapsUrl(place: Place | Event): string {
     : `https://maps.apple.com/place?coordinate=${at}&name=${encodeURIComponent(place.name)}`
 }
 
+// Where a card and its Let's go take you. An event with a listing opens it, since you need to know
+// what it is and when before you go, and anything else searches Google Maps for it.
+export function openFor(pick: Place | Event): { href: string; opens: string } {
+  return 'venue' in pick && pick.url
+    ? { href: pick.url, opens: 'its listing' }
+    : { href: googleMapsUrl(pick), opens: 'Google Maps' }
+}
+
 // What goes into the share sheet: the name, and the same link the card opens, so a place sends
 // its maps search and an event its listing. Messages shows the name with the link's preview.
 export function shareData(name: string, url: string): ShareData {
@@ -95,9 +103,11 @@ export function shareData(name: string, url: string): ShareData {
 // Plain text, or a link
 export type CreditPart = string | { text: string; href: string }
 
-// "Photo: J Smith, CC BY-SA 4.0", with the name opening the photo's Commons page and the licence its
-// deed. Only public domain and CC0 photos come without an author, so then it's "Photo: Public
-// domain", which opens the Commons page when there's no deed to open (ADR-011).
+// "Photo: J Smith, CC BY-SA 4.0, colours changed", with the name opening the photo's Commons page
+// and the licence its deed. Only public domain and CC0 photos come without an author, so then it's
+// "Photo: Public domain, colours changed", which opens the Commons page when there's no deed to open
+// (ADR-011). The soft grade over every photo makes it a changed photo, which CC BY and BY-SA want
+// the credit to say (ADR-031).
 export function photoCredit({
   author,
   licence,
@@ -105,16 +115,8 @@ export function photoCredit({
   source,
 }: Photo): CreditPart[] {
   const licenceLink = { text: licence, href: licenceUrl ?? source }
+  const changed = ', colours changed'
   return author
-    ? ['Photo: ', { text: author, href: source }, ', ', licenceLink]
-    : ['Photo: ', licenceLink]
-}
-
-// What VoiceOver reads when the picks change, kept short so it isn't every word on every card
-export function describeShown(names: string[]): string {
-  const list =
-    names.length > 1
-      ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-      : names[0]
-  return `Showing ${list}.`
+    ? ['Photo: ', { text: author, href: source }, ', ', licenceLink, changed]
+    : ['Photo: ', licenceLink, changed]
 }

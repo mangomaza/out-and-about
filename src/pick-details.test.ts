@@ -4,11 +4,11 @@ import type { Photo, Place } from './place.ts'
 import {
   appleMapsUrl,
   describePick,
-  describeShown,
   describeSunset,
   googleMapsUrl,
   kindLabel,
   photoCredit,
+  openFor,
   shareData,
   type CreditPart,
 } from './pick-details.ts'
@@ -166,6 +166,17 @@ describe('maps links for an event', () => {
       'https://www.google.com/maps/search/?api=1&query=-31.9535,115.8728',
     )
   })
+
+  it("opens an event's listing, and anything else in Google Maps", () => {
+    expect(openFor({ ...market, url: 'https://example.com/market' })).toEqual({
+      href: 'https://example.com/market',
+      opens: 'its listing',
+    })
+    expect(openFor(market)).toEqual({
+      href: googleMapsUrl(market),
+      opens: 'Google Maps',
+    })
+  })
 })
 
 describe('photoCredit', () => {
@@ -183,9 +194,9 @@ describe('photoCredit', () => {
   const links = (parts: CreditPart[]) =>
     parts.flatMap((part) => (typeof part === 'string' ? [] : [part.href]))
 
-  it('names the author and the licence', () => {
+  it('names the author and the licence, and says the colours are changed', () => {
     const credit = photoCredit(photo)
-    expect(text(credit)).toBe('Photo: J Smith, CC BY-SA 4.0')
+    expect(text(credit)).toBe('Photo: J Smith, CC BY-SA 4.0, colours changed')
     expect(links(credit)).toEqual([photo.source, photo.licenceUrl])
   })
 
@@ -196,7 +207,9 @@ describe('photoCredit', () => {
       licence: 'Public domain',
       licenceUrl: undefined,
     }
-    expect(text(photoCredit(publicDomain))).toBe('Photo: Public domain')
+    expect(text(photoCredit(publicDomain))).toBe(
+      'Photo: Public domain, colours changed',
+    )
     expect(links(photoCredit(publicDomain))).toEqual([photo.source])
   })
 })
@@ -209,17 +222,5 @@ describe('shareData', () => {
       text: 'Kings Park',
       url: 'https://www.google.com/maps/search/?api=1&query=Kings%20Park%2C%20West%20Perth%2C%20Western%20Australia',
     })
-  })
-})
-
-describe('describeShown', () => {
-  it('reads out the names on the screen in a short line', () => {
-    expect(
-      describeShown(['Cottesloe Beach', 'Civic Gardens', 'Freshwaters']),
-    ).toBe('Showing Cottesloe Beach, Civic Gardens and Freshwaters.')
-  })
-
-  it('reads out a single pick on its own', () => {
-    expect(describeShown(['Kings Park'])).toBe('Showing Kings Park.')
   })
 })

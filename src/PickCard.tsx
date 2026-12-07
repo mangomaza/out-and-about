@@ -3,12 +3,14 @@ import { describeAfter, type After } from './after.ts'
 import type { Event } from './event.ts'
 import { describeEvent, eventLabel } from './event-details.ts'
 import { describeFacilities } from './facilities.ts'
+import Icon from './icons/Icon.tsx'
 import {
   appleMapsUrl,
   describePick,
   describeSunset,
   googleMapsUrl,
   kindLabel,
+  openFor,
   photoCredit,
   shareData,
 } from './pick-details.ts'
@@ -24,9 +26,8 @@ interface CardText {
   opens: string
 }
 
-// An event with a listing opens it, since you need to know what it is and when before you go.
-// Anything else searches the maps for it, and an event for its venue. A beach or a lookout gets the
-// sunset time when it's coming up.
+// Where it opens comes from openFor, the same as Let's go under the deck. A beach or a lookout gets
+// the sunset time when it's coming up.
 function cardText(
   pick: Place | Event,
   km: number,
@@ -39,8 +40,7 @@ function cardText(
     return {
       label: eventLabel(pick),
       detail: describeEvent(pick, km, now),
-      href: pick.url ?? googleMapsUrl(pick),
-      opens: pick.url ? 'its listing' : 'Google Maps',
+      ...openFor(pick),
     }
   }
   return {
@@ -50,8 +50,7 @@ function cardText(
       mode,
       describeOpening(pick, when, now) ?? describeSunset(pick.kind, sunset),
     ),
-    href: googleMapsUrl(pick),
-    opens: 'Google Maps',
+    ...openFor(pick),
   }
 }
 
@@ -70,6 +69,42 @@ function PhotoCredit({ photo }: { photo: Photo }) {
         </Fragment>
       ))}
     </p>
+  )
+}
+
+// A photo the phone has never seen can't load offline, so it falls back to the kind's scene
+function usePhoto(pick: Place | Event) {
+  const [failed, setFailed] = useState(false)
+  return {
+    photo: 'photo' in pick && !failed ? pick.photo : undefined,
+    fail: () => setFailed(true),
+  }
+}
+
+interface PictureProps {
+  pick: Place | Event
+  photo?: Photo
+  fail: () => void
+}
+
+// The place's photo with the soft grade over it, or the drawn scene for its kind, which gets none
+// (ADR-031). The next card on the deck is drawn behind the top one, so its photo's already in by the
+// time it comes up.
+function Picture({ pick, photo, fail }: PictureProps) {
+  if (!photo) return <Scene kind={pick.kind} />
+  return (
+    <span className="pick-picture pick-photo">
+      <img
+        src={`${import.meta.env.BASE_URL}${photo.src}`}
+        width={photo.width}
+        height={photo.height}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        onError={fail}
+      />
+    </span>
   )
 }
 
@@ -134,9 +169,7 @@ function SaveButton({ name, isSaved, toggle }: SaveButtonProps) {
       aria-label={`Save ${name}`}
       onClick={toggle}
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 20.2c-3-1.9-8.4-5.8-8.4-10.9a4.2 4.2 0 0 1 8.4-1.7 4.2 4.2 0 0 1 8.4 1.7c0 5.1-5.4 9-8.4 10.9z" />
-      </svg>
+      <Icon name={isSaved ? 'saved-fill' : 'saved'} />
     </button>
   )
 }
@@ -153,6 +186,9 @@ interface PickCardProps {
   after?: After
   isSaved: boolean
   toggleSaved: () => void
+  // On the deck the card isn't a link, since Let's go and the heart sit in the row under it
+  // (ADR-031). In a list, like a shared link's, it's the link it's always been.
+  inDeck?: boolean
 }
 
 function PickCard({
@@ -165,10 +201,9 @@ function PickCard({
   after,
   isSaved,
   toggleSaved,
+  inDeck = false,
 }: PickCardProps) {
-  // A photo the phone has never seen can't load offline, so it falls back to the kind's scene
-  const [photoFailed, setPhotoFailed] = useState(false)
-  const photo = 'photo' in pick && !photoFailed ? pick.photo : undefined
+  const { photo, fail } = usePhoto(pick)
   const { label, detail, href, opens } = cardText(
     pick,
     km,
@@ -181,39 +216,38 @@ function PickCard({
   const facilities =
     'venue' in pick ? undefined : describeFacilities(pick.facilities)
   const spokenFacilities = facilities ? `, ${facilities.spoken}` : ''
+  const about = (
+    <>
+      <Picture pick={pick} photo={photo} fail={fail} />
+      <span className="pick-kind">
+        <Icon name={pick.kind} />
+        {label}
+      </span>
+      <h2 className="pick-name">{pick.name}</h2>
+      <span className="pick-detail">{detail}</span>
+      {facilities && <span className="pick-facilities">{facilities.line}</span>}
+    </>
+  )
+  const Card = inDeck ? 'div' : 'li'
 
   return (
-    <li className="pick" data-kind={pick.kind}>
-      <a
-        className="pick-main"
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={`${pick.name}, ${label}, ${detail}${spokenFacilities}, in ${opens}`}
-      >
-        {photo ? (
-          <span className="pick-picture">
-            <img
-              src={`${import.meta.env.BASE_URL}${photo.src}`}
-              width={photo.width}
-              height={photo.height}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              onError={() => setPhotoFailed(true)}
-            />
-          </span>
-        ) : (
-          <Scene kind={pick.kind} />
-        )}
-        <span className="pick-kind">{label}</span>
-        <h2 className="pick-name">{pick.name}</h2>
-        <span className="pick-detail">{detail}</span>
-        {facilities && (
-          <span className="pick-facilities">{facilities.line}</span>
-        )}
-      </a>
-      <SaveButton name={pick.name} isSaved={isSaved} toggle={toggleSaved} />
+    <Card className="pick" data-kind={pick.kind}>
+      {inDeck ? (
+        <div className="pick-main">{about}</div>
+      ) : (
+        <a
+          className="pick-main"
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`${pick.name}, ${label}, ${detail}${spokenFacilities}, in ${opens}`}
+        >
+          {about}
+        </a>
+      )}
+      {!inDeck && (
+        <SaveButton name={pick.name} isSaved={isSaved} toggle={toggleSaved} />
+      )}
       <span className="pick-links">
         {canShare && <ShareButton name={pick.name} url={href} />}
         <a
@@ -222,11 +256,73 @@ function PickCard({
           target="_blank"
           rel="noreferrer"
           aria-label={`${pick.name} in Apple Maps`}
+          draggable={false}
         >
           Apple Maps
         </a>
       </span>
       {after && <AfterLine after={after} />}
+      {photo && <PhotoCredit photo={photo} />}
+    </Card>
+  )
+}
+
+interface SavedRowProps {
+  pick: Place | Event
+  km: number
+  mode: Mode
+  when: When
+  now: Date
+  sunset?: Date
+  // Taken off the list since the tab opened, so it stays dimmed with Undo until the tab opens again
+  // (ADR-021)
+  removed: boolean
+  toggleSaved: () => void
+}
+
+// One line of the Saved tab: a small picture, the name and the detail, opening the same link the
+// card does, with remove on the end
+export function SavedRow({
+  pick,
+  km,
+  mode,
+  when,
+  now,
+  sunset,
+  removed,
+  toggleSaved,
+}: SavedRowProps) {
+  const { photo, fail } = usePhoto(pick)
+  const { label, detail, href, opens } = cardText(
+    pick,
+    km,
+    mode,
+    when,
+    now,
+    sunset,
+  )
+  return (
+    <li className="saved-row" data-kind={pick.kind} data-removed={removed}>
+      <a className="saved-main" href={href} target="_blank" rel="noreferrer">
+        <Picture pick={pick} photo={photo} fail={fail} />
+        <span className="saved-words">
+          <h3 className="saved-name">{pick.name}</h3>
+          <span className="saved-detail">{detail}</span>
+          <span className="visually-hidden">
+            , {label}, in {opens}
+          </span>
+        </span>
+      </a>
+      <button
+        type="button"
+        className="saved-remove"
+        aria-label={
+          removed ? `Undo removing ${pick.name}` : `Remove ${pick.name}`
+        }
+        onClick={toggleSaved}
+      >
+        {removed ? 'Undo' : <Icon name="skip" />}
+      </button>
       {photo && <PhotoCredit photo={photo} />}
     </li>
   )

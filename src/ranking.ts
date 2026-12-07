@@ -165,7 +165,8 @@ export function roundsOf<T extends Rankable>(
   return rounds
 }
 
-// Shuffle goes back to the first round after the last
+// One round at a time, going back to the first after the last, the way Shuffle used to. The tests
+// look at the rounds through it.
 export function pickPlaces<T extends Rankable>(
   places: T[],
   here: LatLon,
