@@ -6,6 +6,7 @@ import {
   isOnNowOrLaterToday,
   isOnThisWeekend,
   isOnTonight,
+  startsLater,
   thisWeekend,
   tonight,
   weekendName,
@@ -421,5 +422,31 @@ describe('isFree', () => {
 
   it("leaves out events where the price isn't known", () => {
     expect(isFree(event({ price: 'unknown' }))).toBe(false)
+  })
+})
+
+describe('startsLater', () => {
+  const now = new Date('2026-12-09T17:00:00+08:00')
+
+  it('counts an event that starts more than an hour from now as later', () => {
+    expect(startsLater(event(), now)).toBe(true)
+    expect(
+      startsLater(event({ start: '2026-12-09T18:00:00+08:00' }), now),
+    ).toBe(false)
+  })
+
+  it("doesn't count one that's already on, a day-long one or a place", () => {
+    expect(
+      startsLater(event({ start: '2026-12-09T16:00:00+08:00' }), now),
+    ).toBe(false)
+    expect(startsLater(allDay('2026-12-09', '2026-12-10'), now)).toBe(false)
+    const park = {
+      id: 'way/1',
+      kind: 'park',
+      name: 'Hyde Park',
+      lat: 0,
+      lon: 0,
+    }
+    expect(startsLater(park, now)).toBe(false)
   })
 })

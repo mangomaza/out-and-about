@@ -1,5 +1,6 @@
 import type { LatLon } from './distance.ts'
 import type { Event } from './event.ts'
+import { startsLater } from './event-filters.ts'
 import { inMood } from './mood.ts'
 import type { Place } from './place.ts'
 import { roundsOf } from './ranking.ts'
@@ -37,5 +38,6 @@ export function roundsToDeal(
     wanted.mode,
     conditions,
     wanted.mood !== 'all',
+    (pick) => wanted.when === 'now' && startsLater(pick, now),
   )
 }

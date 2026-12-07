@@ -20,6 +20,16 @@ function overlaps(event: Event, from: Date, until: Date): boolean {
   )
 }
 
+// Under an hour away counts as now, so Now's deck leads with what you can head to straight away
+// and something on at 4 pm waits under it (ADR-052)
+const SOON_MS = 60 * 60 * 1000
+
+export const startsLater = (
+  pick: { kind: string; start?: string },
+  now: Date,
+): boolean =>
+  pick.start !== undefined && Date.parse(pick.start) - now.getTime() > SOON_MS
+
 // A comedy set, a circus or a tour that's already going is no good to turn up to. The sessions
 // split cleanly by length, shows run 1 to 3 hours and markets and exhibitions 5 to 7, so one under
 // four hours drops out a quarter of an hour after it starts. Day-only permits stay, and so do free
