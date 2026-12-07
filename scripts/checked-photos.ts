@@ -2,7 +2,7 @@
 // one is the place it was checked for, a space, and its Commons file name, so a photo that's right
 // for one place never ships on another without a look. The deploy only ships a found photo that's
 // on here, and the skip list still wins. npm run photo-sheet makes a contact sheet of the ones
-// waiting and prints their lines. The first 94 are the photos marked as showing the place in the
+// waiting and prints their lines. The first 93 are the photos marked as showing the place in the
 // by-eye check of the search's picks on 7 Dec, before it ever ran in the weekly pull.
 export const CHECKED_PHOTOS = new Set([
   // Alexander Heights Park, park in Alexander Heights
@@ -14,8 +14,6 @@ export const CHECKED_PHOTOS = new Set([
   'way/1285020779 Roof interior at the Aviation Heritage Museum, Bull Creek.jpg',
   // Bardon Park, park in Maylands
   'way/36984900 Bardon Park, Maylands, Western Australia, September 2021 03.jpg',
-  // Beach Point Cafe, café in Coogee
-  'node/9572709420 Cafe sign in Coogee.jpg',
   // Beasley Park, park in Leeming
   'way/22772555 Beasley Park gn.jpg',
   // Beeliar Regional Park - Lake Coogee, walk in Lake Coogee

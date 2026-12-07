@@ -1,7 +1,7 @@
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
-import type { Place, Point } from '../src/place.ts'
+import type { Kind, Place, Point } from '../src/place.ts'
 import {
   type FoundFile,
   pickFromCategory,
@@ -457,6 +457,11 @@ async function readLookups(folder: string): Promise<Record<string, Lookup>> {
   }
 }
 
+// Cafés and ice cream shops don't get searched. Nearly every file near one is the street or the
+// building it's in, and the research found a right photo for about 5 of 273, for about 280 lookups,
+// a whole run's worth (ADR-029).
+const NOT_SEARCHED: ReadonlySet<Kind> = new Set(['cafe', 'dessert'])
+
 // Shipped places whose Wikidata item has no photo that passes, or one that's on the skip list
 function placesToSearch(
   places: Place[],
@@ -464,6 +469,7 @@ function placesToSearch(
   skipped: Set<string>,
 ): SearchPlace[] {
   return placesThatShip(places).flatMap((place) => {
+    if (NOT_SEARCHED.has(place.kind)) return []
     const fromWikidata = place.wikidata
       ? found.photos.get(place.wikidata)?.photo
       : undefined
@@ -489,7 +495,7 @@ function dueForALook(
   today: number,
 ): SearchPlace[] {
   const isDue = (lookup: Lookup | undefined) => {
-    if (!lookup) return true
+    if (!lookup || lookup.failed) return true
     const { photo, checked } = lookup
     if (photo && (skipped.has(photo.title) || !onDisk.has(photo.file))) {
       return true
@@ -547,7 +553,9 @@ async function searchCommons(
       done.set(place.id, { checked: today, photo: picked?.photo })
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
-      if (!(error instanceof Stopped)) done.set(place.id, { checked: today })
+      if (!(error instanceof Stopped)) {
+        done.set(place.id, { checked: today, failed: true })
+      }
       return { done, stopped: `${place.name}: ${reason}` }
     }
   }

@@ -186,6 +186,8 @@ const toPhoto = (stored: StoredPhoto): Photo => ({
 export interface Lookup {
   checked: string
   photo?: StoredPhoto
+  // The lookup itself went wrong, so it says nothing about the place and it gets another go next run
+  failed?: true
 }
 
 export interface LookupsFile {

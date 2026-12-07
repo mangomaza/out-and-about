@@ -607,12 +607,52 @@ describe('the photo search', () => {
     )
 
     expect(searchesIn(asked)).toEqual(['Alpha Beach'])
-    expect(await lookupsIn(folder)).toEqual({ 'node/1': { checked: TODAY } })
+    expect(await lookupsIn(folder)).toEqual({
+      'node/1': { checked: TODAY, failed: true },
+    })
     expect(log).toHaveBeenCalledWith(
       expect.stringMatching(
         /^::warning::The photo search stopped early \(Alpha Beach: Commons answered 500\)/,
       ),
     )
+  })
+
+  it('tries a place whose last lookup failed again on the next run, after the new ones', async () => {
+    const folder = await dataFolder(
+      lastLookups({ 'node/1': { checked: daysAgo(1), failed: true } }),
+    )
+    const { asked, fetcher, sleep, now } = fakeWikimedia({ images: {} })
+
+    await updatePhotos(
+      [beach('node/1', 'Alpha Beach'), beach('node/2', 'Bravo Beach')],
+      folder,
+      fetcher,
+      { sleep, now },
+    )
+
+    expect(searchesIn(asked)).toEqual(['Bravo Beach', 'Alpha Beach'])
+    expect(await lookupsIn(folder)).toEqual({
+      'node/1': { checked: TODAY },
+      'node/2': { checked: TODAY },
+    })
+  })
+
+  it("doesn't search cafés or ice cream shops", async () => {
+    const folder = await dataFolder()
+    const { asked, fetcher, sleep, now } = fakeWikimedia({ images: {} })
+
+    await updatePhotos(
+      [
+        beach('node/1', 'Alpha Beach'),
+        { ...beach('node/2', 'Corner Café'), kind: 'cafe' },
+        { ...beach('node/3', 'Gelato Bar'), kind: 'dessert' },
+      ],
+      folder,
+      fetcher,
+      { sleep, now },
+    )
+
+    expect(searchesIn(asked)).toEqual(['Alpha Beach'])
   })
 
   it("forgets a place that's gone and deletes its photo", async () => {
