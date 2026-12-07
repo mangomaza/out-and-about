@@ -17,6 +17,7 @@ import {
 } from './events.ts'
 import {
   type LocalTime,
+  type Run,
   decodeEntities,
   localTime,
   sessionsOf,
@@ -63,12 +64,12 @@ const USER_AGENT = 'out-and-about (https://github.com/mangomaza/out-and-about)'
 
 // Stirling listed 66 events on 7 Dec and Wanneroo 113, so one page of 200 is the lot, and these
 // caps only stop a run that's gone wrong
-const PAGE_SIZE = 200
-const MOST_LISTING_PAGES = 3
+export const PAGE_SIZE = 200
+export const MOST_LISTING_PAGES = 3
 // They're councils' websites, so one page at a time with a second's pause before each. On 7 Dec
 // about 20 a council were outings on in the next 10 days.
-const PAUSE_MS = 1000
-const MOST_EVENT_PAGES = 40
+export const PAUSE_MS = 1000
+export const MOST_EVENT_PAGES = 40
 const REQUEST_TIMEOUT_MS = 20_000
 // Each council has to finish well inside the deploy job's 10 minutes
 const TOTAL_TIMEOUT_MS = 180_000
@@ -105,7 +106,7 @@ export interface Listed {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
-const cleanText = (text: string | null | undefined) =>
+export const cleanText = (text: string | null | undefined) =>
   decodeEntities(text ?? '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -169,23 +170,43 @@ const NOT_AN_OUTING_HERE =
 // library, since it's a day out for the family rather than a session you sign up to
 const CELEBRATION = /\b(?:celebrations?|santa)\b/i
 // A council's own festivals always count
-const FESTIVALS = new Set(['music and festivals', 'signature events'])
+const FESTIVALS = new Set([
+  'city events',
+  'music and festivals',
+  'signature events',
+])
 // Categories that make it a program you sign up to or join every week, like the library's
-// sessions, a seniors' club, youth programs, fitness, workshops and school holiday activities
+// sessions, a seniors' club, youth programs, fitness, workshops and school holiday activities.
+// Canning's sustainability ones are its workshops and its eco education centre's (ADR-042).
 const PROGRAMS = new Set([
+  'adults',
   'business',
+  'business & professional',
   'business education and networking',
+  'children and youth',
   'council',
+  'creec',
+  'electrify everything',
+  'family & education',
+  'health & wellness',
   'health and wellbeing',
+  'hobbies & special interest',
   'libraries',
   'library',
+  'school activities',
   'school holidays',
   'senior',
+  'seniors',
   'technology',
+  'waste and sustainability',
   'workshops',
+  'workshops and programs',
   'young people',
   'youth',
 ])
+// Canning files everything at its Hillview Intercultural Community Centre under Hillview, and it's
+// all classes and groups, even the choirs and the folk dance a name would let through
+const ONLY_PROGRAMS = new Set(['hillview'])
 // A name that says it's a market, a film or a show counts whatever it's filed under, so the
 // farmers market tagged health and wellbeing and the carols at the library stay
 const OUTING_TYPES = new Set<EventType>([
@@ -204,21 +225,30 @@ export function isAnOuting(name: string, categories: string[]): boolean {
   if (NOT_AN_OUTING.test(name) || NOT_AN_OUTING_HERE.test(name)) return false
   if (CELEBRATION.test(name)) return true
   const tags = categories.map((category) => category.toLowerCase())
+  if (tags.some((tag) => ONLY_PROGRAMS.has(tag))) return false
   if (tags.some((tag) => FESTIVALS.has(tag))) return true
   const type = typeFromName(name)
   if (type && OUTING_TYPES.has(type)) return true
   return !tags.some((tag) => PROGRAMS.has(tag))
 }
 
+// Canning and Subiaco don't always file the library's own sessions under the library, like
+// Subiaco's Nintendo Switch Session, which has no categories at all, so one at a library counts as
+// filed there
+export const filedUnder = (categories: string[], venue: string) =>
+  /\blibrary\b/i.test(venue) ? [...categories, 'Library'] : categories
+
 // The categories say who an event's for more than what it is, so only kids comes from them, and
-// after the name (ADR-026)
+// after the name (ADR-026). Subiaco's Music is the one that says what it is.
 export function typeOf(
   name: string,
   categories: string[],
 ): EventType | undefined {
+  const music = categories.some((category) => /^music$/i.test(category))
   const forKids = categories.some((category) =>
     /^(?:children|families|kids)$/i.test(category),
   )
+  if (music) return eventType(name, undefined, 'live music')
   return eventType(name, undefined, forKids ? 'kids' : undefined)
 }
 
@@ -323,6 +353,28 @@ export function priceOf(cost: string): { price: Price; priceFrom?: number } {
   return /\bfree\b/i.test(cost) ? { price: 'free' } : { price: 'unknown' }
 }
 
+const CLOCK = /^(\d{2}):(\d{2})(?::\d{2})?$/
+
+// Canning and Subiaco list each session as its day and its times, like 2026-12-12 from 17:30:00 to
+// 20:30:00. It's undefined when they don't say when it's on, like no times or the same two.
+export function sessionOn(
+  day: string,
+  startTime: string,
+  endTime: string,
+): Run | undefined {
+  const at = (clock: string) => {
+    const time = CLOCK.exec(clock)
+    return time
+      ? localTime(day.replaceAll('-', ''), `${time[1]}${time[2]}`)
+      : undefined
+  }
+  return sessionsOf({
+    frequency: '',
+    from: at(startTime),
+    to: at(endTime),
+  })?.[0]
+}
+
 // Every other week or once a month, which a calendar from the first day to the last can't say the
 // weeks of
 const NOT_WEEKLY = /\b(?:fortnight(?:ly)?|months?|monthly|every other)\b/i
@@ -404,13 +456,47 @@ function describePages(council: Council, outcomes: PageOutcome[]): string[] {
   ]
 }
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+export const pause = (ms: number) =>
+  new Promise((resolve) => setTimeout(resolve, ms))
 
 // A GET, or a POST of JSON with the search's own headers when there's a body
-type Request = (
+export type Request = (
   url: string,
-  post?: { body: unknown; headers: Record<string, string> },
+  post?: { body: unknown; headers?: Record<string, string> },
 ) => Promise<Response>
+
+// Every request a council source makes, counted, with the app's User-Agent and its own timeout,
+// all under one deadline for the whole run. An error status throws.
+export function councilRequests(fetcher: Fetcher): {
+  request: Request
+  count: () => number
+} {
+  const deadline = AbortSignal.timeout(TOTAL_TIMEOUT_MS)
+  let requests = 0
+  const request: Request = async (url, post) => {
+    requests += 1
+    const response = await fetcher(url, {
+      method: post ? 'POST' : 'GET',
+      headers: {
+        'User-Agent': USER_AGENT,
+        ...(post && {
+          'Content-Type': 'application/json',
+          ...post.headers,
+        }),
+      },
+      body: post ? JSON.stringify(post.body) : undefined,
+      signal: AbortSignal.any([
+        deadline,
+        AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      ]),
+    })
+    if (!response.ok) {
+      throw new Error(`answered ${response.status} ${response.statusText}`)
+    }
+    return response
+  }
+  return { request, count: () => requests }
+}
 
 export const searchUrl = (council: Council) =>
   `${council.site}/ksearch/eventresult`
@@ -481,7 +567,7 @@ async function fetchPage(
   }
 }
 
-const perthDate = (at: Date) => toPerthIso(at).slice(0, 10)
+export const perthDate = (at: Date) => toPerthIso(at).slice(0, 10)
 
 const names = (listed: Listed[]) =>
   listed.map(({ name }) => name).join(', ') || 'none'
@@ -535,30 +621,7 @@ export function councilEvents(
     name: council.name,
     async fetchEvents(fetcher: Fetcher): Promise<Event[]> {
       const began = Date.now()
-      const deadline = AbortSignal.timeout(TOTAL_TIMEOUT_MS)
-      let requests = 0
-      const request: Request = async (url, post) => {
-        requests += 1
-        const response = await fetcher(url, {
-          method: post ? 'POST' : 'GET',
-          headers: {
-            'User-Agent': USER_AGENT,
-            ...(post && {
-              'Content-Type': 'application/json',
-              ...post.headers,
-            }),
-          },
-          body: post ? JSON.stringify(post.body) : undefined,
-          signal: AbortSignal.any([
-            deadline,
-            AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-          ]),
-        })
-        if (!response.ok) {
-          throw new Error(`answered ${response.status} ${response.statusText}`)
-        }
-        return response
-      }
+      const { request, count } = councilRequests(fetcher)
 
       const listed = await listUpcoming(council, request, pauseMs)
       const lastDay = perthDate(addDays(new Date(), WINDOW_DAYS))
@@ -609,7 +672,7 @@ export function councilEvents(
       }
       describePages(council, outcomes).forEach((line) => log(line))
       const seconds = ((Date.now() - began) / 1000).toFixed(1)
-      log(`${council.name} took ${requests} requests in ${seconds} s`)
+      log(`${council.name} took ${count()} requests in ${seconds} s`)
       const failures = outcomes.filter(({ failed }) => failed)
       if (outcomes.length > 0 && failures.length === outcomes.length) {
         throw new Error(`every event page failed, like ${failures[0].failed}`)
