@@ -3,13 +3,13 @@ import type { Event } from './event.ts'
 import { positionFromQuery } from './location.ts'
 import { keyOf, pickFor, sessionsOf } from './pick-key.ts'
 import type { Place, Suburb } from './place.ts'
-import { ROUND_SIZE, type Mode } from './ranking.ts'
+import type { Mode } from './ranking.ts'
 import type { When } from './switches.ts'
 import type { Choices } from './widen.ts'
 
-// A round sent to a friend: the picks ranked from the suburb point they were near, in their order,
-// with an event as its listing rather than one session, that point, and whether the cards read for Walk or Drive and Now, Tonight or This weekend
-// (ADR-022, ADR-023)
+// Picks sent to a friend: the Saved list or a single card, closest first from the suburb point
+// they were near, with an event as its listing rather than one session, that point, and whether the
+// cards read for Walk or Drive and Now, Tonight or This weekend (ADR-022, ADR-023)
 export interface SharedRound {
   ids: string[]
   at: LatLon
@@ -36,40 +36,36 @@ export function closestSuburb(
 // 5 decimal places, the way places.json stores the suburbs (ADR-016)
 const rounded = (value: number) => Math.round(value * 1e5) / 1e5
 
-interface OnScreen {
-  here: LatLon
-  // How many times Shuffle's been tapped
-  round: number
-  mode: Mode
-  when: When
-}
+// A link holds this many picks at most, which keeps it well under the length a chat app will take
+// even when every one is a long event listing. A Saved list's rarely anywhere near it.
+export const SHARED_MAX = 50
 
-// The title and link for the share sheet, like ".../?picks=way%2F4242,node%2F77&at=-32.05502,115.74629
-// &mode=walk&when=now". The picks aren't the ids on screen. The ranking's the same on every phone,
-// so those would pin down where the phone is to about 100 m. Instead the round gets ranked again
-// from the suburb's point with the same switches, so the link only depends on the suburb
-// (ADR-022). Each id is encoded on its own and the commas between them aren't, so an id
-// with a comma in it can't split in two. Without any suburbs there's no point to send but the
-// phone's own, and with nothing in range of the suburb's point there's nothing to send, so then
-// there's no link.
-export function roundToShare(
+// The title and link for the share sheet when the Saved tab sends its list, like
+// ".../?picks=way%2F4242,node%2F77&at=-32.05502,115.74629&mode=walk&when=now". The list on screen is
+// closest first from the phone, so its order would give away where the phone is. The link has the
+// closest suburb's point instead and the picks closest first from there, so it only depends on the
+// suburb and what's saved (ADR-022). Each id is encoded on its own and the commas between them
+// aren't, so an id with a comma in it can't split in two. Without any suburbs there's no point to
+// send but the phone's own, so then there's no link.
+export function savedToShare(
   site: string,
   suburbs: Suburb[],
-  { here, round, mode, when }: OnScreen,
-  roundsFrom: (from: LatLon) => (Place | Event)[][],
+  here: LatLon,
+  picks: (Place | Event)[],
+  { mode, when }: { mode: Mode; when: When },
 ): { title: string; url: string } | undefined {
   const suburb = closestSuburb(suburbs, here)
-  if (!suburb) return undefined
+  if (!suburb || picks.length === 0) return undefined
   const from = { lat: rounded(suburb.lat), lon: rounded(suburb.lon) }
-  const rounds = roundsFrom(from)
-  if (rounds.length === 0) return undefined
-  const picks = rounds[round % rounds.length]
-    .slice(0, ROUND_SIZE)
-    .map((pick) => encodeURIComponent(keyOf(pick)))
+  const ids = picks
+    .map((pick) => ({ key: keyOf(pick), km: distanceKm(from, pick) }))
+    .sort((a, b) => a.km - b.km || a.key.localeCompare(b.key))
+    .slice(0, SHARED_MAX)
+    .map(({ key }) => encodeURIComponent(key))
     .join(',')
   return {
     title: `Out and About picks near ${suburb.name}`,
-    url: `${site}?picks=${picks}&at=${from.lat},${from.lon}&mode=${mode}&when=${when}`,
+    url: `${site}?picks=${ids}&at=${from.lat},${from.lon}&mode=${mode}&when=${when}`,
   }
 }
 
@@ -87,7 +83,7 @@ function rawParam(search: string, name: string): string | undefined {
 function idsFrom(raw: string): string[] {
   try {
     const ids = raw.split(',').map(decodeURIComponent)
-    return [...new Set(ids.filter((id) => id !== ''))].slice(0, ROUND_SIZE)
+    return [...new Set(ids.filter((id) => id !== ''))].slice(0, SHARED_MAX)
   } catch {
     // A broken % escape
     return []
@@ -192,7 +188,8 @@ export const sharedChoices = ({ mode, when }: SharedRound): Choices => ({
   mode,
   when,
   freeOnly: false,
-  show: 'all',
+  mood: 'all',
+  withKids: false,
 })
 
 // A switch changed. On a shared round that leaves it, and the change lands on your own choices
@@ -206,7 +203,7 @@ export const afterSwitch = (
 // The share sheet where there is one, and the clipboard where there isn't, like desktop Chrome.
 // Gives back what VoiceOver should hear, which is nothing for the share sheet, since the sheet
 // speaks for itself.
-export async function sendRound(
+export async function sendLink(
   data: { title: string; url: string },
   share: ((data: ShareData) => Promise<void>) | undefined,
   copy: (text: string) => Promise<void>,
