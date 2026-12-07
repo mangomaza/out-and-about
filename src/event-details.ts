@@ -1,5 +1,5 @@
 import { EVENT_TYPES, type Event } from './event.ts'
-import { describeDistance } from './pick-details.ts'
+import { describeDistance, isHere } from './pick-details.ts'
 import {
   clockLabel,
   DAY_MS,
@@ -81,9 +81,10 @@ function whenLabel(event: Event, now: Date): string {
 }
 
 // "7:30 pm · Victoria Gardens · 1.4 km", "Sat 10 am", "On now" or "On till 31 Jan", all in Perth
-// time. The price goes in the label instead.
+// time, and "here" for the distance once you're at it. The price goes in the label instead.
 export function describeEvent(event: Event, km: number, now: Date): string {
-  return [capitalised(whenLabel(event, now)), event.venue, describeDistance(km)]
+  const distance = isHere(km) ? 'here' : describeDistance(km)
+  return [capitalised(whenLabel(event, now)), event.venue, distance]
     .filter(Boolean)
     .join(' · ')
 }
