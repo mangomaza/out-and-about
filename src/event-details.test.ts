@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { distanceKm } from './distance.ts'
 import type { Event } from './event.ts'
 import { describeEvent, eventLabel } from './event-details.ts'
 
@@ -114,6 +115,25 @@ describe('describeEvent', () => {
     expect(describeEvent(event({ venue: '' }), KM, wednesday6pm)).toBe(
       '7:30 pm · 1.4 km',
     )
+  })
+
+  it('says here when you are standing at it, the same as a place', () => {
+    // A free film at Northbridge Piazza on 12 Dec, from Northbridge's point on the suburb list
+    const film = event({
+      start: '2026-12-12T18:30:00+08:00',
+      end: '2026-12-12T20:00:00+08:00',
+      venue: 'Northbridge Piazza',
+      lat: -31.94772,
+      lon: 115.85725,
+    })
+    const northbridge = { lat: -31.94785, lon: 115.85755 }
+    expect(
+      describeEvent(
+        film,
+        distanceKm(northbridge, film),
+        new Date('2026-12-12T18:40:00+08:00'),
+      ),
+    ).toBe('On now · Northbridge Piazza · here')
   })
 })
 

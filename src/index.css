@@ -767,15 +767,11 @@ a.pick-main:active .pick-photo img {
   color: var(--muted);
 }
 
-/* The name only gets the room the rest leaves it, and never more than it needs, so a long one gets
-   cut short instead of the kind, distance or closing time. On a 320 px phone the rest goes onto a
-   second line rather than squeezing the name to nothing. */
-.pick-after a {
-  flex: 1 1 0;
-  min-width: 2em;
-  max-width: max-content;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* The name and its comma stay together. A long name comes already cut short at a word
+   (describeAfter), and when the rest won't fit after it, it goes onto a second line, after the
+   comma. */
+.pick-after-name {
+  display: flex;
 }
 
 /* The colour a café, ice cream shop or bar has on its own card's label */

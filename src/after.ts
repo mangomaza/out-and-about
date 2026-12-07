@@ -7,6 +7,7 @@ import {
   perthWeekMinute,
   type WeeklyHours,
 } from './hours.ts'
+import { isForKids, type MoodChoice } from './mood.ts'
 import { kindLabel, minutesAway } from './pick-details.ts'
 import { FREE_ANY_TIME, type Kind, type Place } from './place.ts'
 import type { Switches, When } from './switches.ts'
@@ -89,21 +90,23 @@ const isTooEarly = (kind: Kind, when: When, now: Date) =>
 
 // The nearest café, ice cream shop, bar or restaurant a short walk from an outdoor pick or public
 // art that'll still be open once you're done there, and isn't already one of the picks on screen.
-// Free only says no to spending money, so then there's nothing.
+// Free only says no to spending money, so then there's nothing, and With kids leaves the same ones
+// out as it does from the deck, so only ice cream's left (ADR-034).
 export function afterFor(
   pick: LatLon & { kind: Kind },
   places: Place[],
   onScreen: string[],
-  { when, freeOnly }: Switches,
+  { when, freeOnly, withKids }: Switches & Pick<MoodChoice, 'withKids'>,
   now: Date,
 ): After | undefined {
   if (freeOnly || !FREE_ANY_TIME.includes(pick.kind)) return undefined
   const nearby = places
     .filter(
-      ({ id, kind }) =>
-        AFTER_KINDS.includes(kind) &&
-        !onScreen.includes(id) &&
-        !isTooEarly(kind, when, now),
+      (place) =>
+        AFTER_KINDS.includes(place.kind) &&
+        (!withKids || isForKids(place)) &&
+        !onScreen.includes(place.id) &&
+        !isTooEarly(place.kind, when, now),
     )
     .map((place) => ({ place, km: distanceKm(pick, place) }))
     .filter(({ km }) => minutesAway(km, 'walk') <= AFTER_WALK_MINUTES)
@@ -119,6 +122,8 @@ export function afterFor(
 const roughMetres = (km: number) => Math.max(50, Math.round(km * 20) * 50)
 
 export interface AfterText {
+  // The name on the link, cut short at a word when it's long, like "James Parker…"
+  name: string
   // "ice cream", in the food colour on the card
   kind: string
   // "200 m · till 10 pm"
@@ -127,12 +132,26 @@ export interface AfterText {
   label: string
 }
 
+// Long enough for most names, like The Brass Monkey, and short enough for the line to fit on a phone.
+// The cut is made here rather than with a CSS ellipsis, which leaves the rest of the name's box as a
+// gap before the comma.
+const LONGEST_NAME = 16
+
+function shortName(name: string): string {
+  if (name.length <= LONGEST_NAME) return name
+  const lastSpace = name.lastIndexOf(' ', LONGEST_NAME)
+  const kept =
+    lastSpace > 0 ? name.slice(0, lastSpace) : name.slice(0, LONGEST_NAME)
+  return `${kept.replace(/[\s&,:–-]+$/, '')}…`
+}
+
 // The card shows "After: Gelare, ice cream · 200 m · till 10 pm", with the name opening the same maps
 // search a card does
 export function describeAfter({ place, km, opening }: After): AfterText {
   const kind = kindLabel(place.kind).toLowerCase()
   const metres = roughMetres(km)
   return {
+    name: shortName(place.name),
     kind,
     detail: `${metres} m · ${opening}`,
     label: `After this, ${place.name}, ${kind}, ${metres} metres, open ${opening}, in Google Maps`,

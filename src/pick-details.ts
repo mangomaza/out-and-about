@@ -38,15 +38,15 @@ export function describeDistance(km: number): string {
   return tenths < 10 ? `${tenths.toFixed(1)} km` : `${Math.round(km)} km`
 }
 
-const HERE_KM = 0.05
+// Under 50 m you're standing in it, so a place or an event says "here" rather than "0.0 km"
+export const isHere = (km: number) => km < 0.05
 
 // "0.4 km · ~5 min walk · open till 10 pm" or "0.5 km · ~8 min walk · sunset 7:12 pm", without the
 // kind, which the screen shows on its own
 export function describePick(km: number, mode: Mode, note?: string): string {
-  const distance =
-    km < HERE_KM
-      ? 'here'
-      : `${describeDistance(km)} · ~${minutesAway(km, mode)} min ${mode}`
+  const distance = isHere(km)
+    ? 'here'
+    : `${describeDistance(km)} · ~${minutesAway(km, mode)} min ${mode}`
   return note ? `${distance} · ${note}` : distance
 }
 
