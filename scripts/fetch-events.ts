@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { EventsFile } from '../src/event.ts'
 import type { Place } from '../src/place.ts'
+import { armadaleEvents } from './armadale.ts'
 import { canningEvents } from './canning.ts'
 import { cityOfPerth } from './city-of-perth.ts'
 import { COUNCILS, councilEvents } from './councils.ts'
@@ -45,6 +46,7 @@ function sourcesToFetch(places: Place[]): EventSource[] {
     ...COUNCILS.map((council) => councilEvents(council, { places })),
     canningEvents({ places }),
     subiacoEvents({ places }),
+    armadaleEvents({ places }),
   ]
   if (credentials) return [...sources, eventfinda(credentials)]
   console.log(
