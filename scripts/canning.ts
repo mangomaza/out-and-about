@@ -4,6 +4,7 @@ import type { Place } from '../src/place.ts'
 import {
   CANNING_SUBURBS,
   CANNING_VENUES,
+  CANNING_VENUES_BY_EVENT,
   type Venue,
 } from './council-venues.ts'
 import {
@@ -273,8 +274,10 @@ export function canningEvents({
       const outings = due.filter((item) => !notOutings.includes(item))
       const untimed = outings.filter(({ run }) => !run)
       const fromPlaces: string[] = []
-      const venueOf = (location: string) => {
-        const listedVenue = CANNING_VENUES.get(location)
+      const venueOf = ({ location, name }: Listed) => {
+        const listedVenue =
+          CANNING_VENUES.get(location) ??
+          (location ? undefined : CANNING_VENUES_BY_EVENT.get(name))
         if (listedVenue) return listedVenue
         const venue = location
           ? venueFromPlaces(location, places, CANNING_SUBURBS)
@@ -283,7 +286,7 @@ export function canningEvents({
         return venue
       }
       const placed = outings.flatMap((item) => {
-        const venue = item.run && venueOf(item.location)
+        const venue = item.run && venueOf(item)
         return venue ? [{ item, venue }] : []
       })
       const unplaced = outings.filter(
