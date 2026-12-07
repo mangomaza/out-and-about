@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (7 Dec 2026)
+Accepted (7 Dec 2026). The round's share button is replaced by the Saved tab's Share list in ADR-031.
 
 ## Context
 
@@ -27,3 +27,7 @@ Anyone who gets the link learns which suburb I was near and nothing closer. With
 On an iPhone a link from Messages opens in Safari rather than the home screen app, so a friend with the app installed gets Safari's copy, with Safari's own saved list. Hearts work on shared cards as usual, which in Safari means Safari's list.
 
 Putting my exact position in the link was the simplest way to make the friend's cards match mine, but it would hand anyone in the chat, and anyone they forward it to, where I'm standing, and the app promised my location never leaves the phone (ADR-001). The ids on screen do much the same job in a roundabout way, as above. Switching my own screen to the suburb's round when I tap share would make the two match, but the cards would jump under my thumb just as I'm sending them. A short-link service would make the links tidy and could hide the position too, but it needs a server to store them, and the app doesn't have one. Encoding the whole picks into the URL, names, positions and hours, would work even after a place dropped out of the data, but the links would be several times longer and would show yesterday's hours, so the link carries ids and the friend's phone looks them up in today's data, the same reason saved picks are ids (ADR-021). Keeping the friend in the shared view when they change a switch, re-ranking around the shared picks, was the other option for the switches, but then Drive would mean the sender's suburb in the car, which isn't what a friend tapping it wants.
+
+## Update, 7 Dec 2026: sharing the Saved list
+
+With the deck (ADR-031) there's no round on screen to share, so the share button beside Shuffle went with Shuffle. The Saved tab's Share list sends the whole saved list in the same link format instead (`savedToShare` in `src/shared-round.ts`), and each card keeps its own Share. The list goes in order of distance from the nearest suburb's point, rather than from the phone, so the order can't give away where in the suburb I am, and anything taken off since the tab opened is left out. There's no re-ranking this time, since a saved list is my choice and not something the ranking picked, so the ids don't say anything about my position beyond which picks I liked. A link holds at most 50 ids, about 900 characters of OSM ids, so a long list still fits in a message, and reading one back takes the first 50. Opening it is the same as before, the banner and the picks as a list.

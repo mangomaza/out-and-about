@@ -1,30 +1,31 @@
 import { weekendName } from './event-filters.ts'
+import type { Mood, MoodChoice } from './mood.ts'
 import { RANGE_KM, type Mode } from './ranking.ts'
-import type { Show } from './show.ts'
 import type { Switches, When } from './switches.ts'
 
-// Everything the switches at the top decide
-export interface Choices extends Switches {
+// Everything the switches and the mood chips decide
+export interface Choices extends Switches, MoodChoice {
   mode: Mode
-  show: Show
 }
 
-export type Widening = 'drive' | 'all kinds' | 'weekend' | 'paid too'
+export type Widening = 'drive' | 'weekend' | 'paid too' | 'all kinds'
 
-// In the order the switches sit on the screen
+// In the order they sit on the screen, the switch line first and then the chips under it
 const WIDENINGS: Record<Widening, (choices: Choices) => Choices | undefined> = {
   drive: (choices) =>
     choices.mode === 'walk' ? { ...choices, mode: 'drive' } : undefined,
-  'all kinds': (choices) =>
-    choices.show !== 'all' ? { ...choices, show: 'all' } : undefined,
   weekend: (choices) =>
     choices.when !== 'weekend' ? { ...choices, when: 'weekend' } : undefined,
   'paid too': (choices) =>
     choices.freeOnly ? { ...choices, freeOnly: false } : undefined,
+  'all kinds': (choices) =>
+    choices.mood !== 'all' || choices.withKids
+      ? { ...choices, mood: 'all', withKids: false }
+      : undefined,
 }
 
-// The one-tap changes that would find something, so the empty screen is never a dead end and a
-// button never leads to another empty screen
+// The one-tap changes that would find something, so the empty screen and the end of the deck are
+// never a dead end and a button never leads to another empty screen
 export function wideningsFor(
   choices: Choices,
   hasPicks: (choices: Choices) => boolean,
@@ -37,12 +38,13 @@ export function wideningsFor(
   })
 }
 
-const LOOKED_FOR: Record<Exclude<Show, 'all'>, string> = {
-  outdoors: 'outdoor places',
-  'food and drink': 'food or drink',
+const LOOKED_FOR: Record<Exclude<Mood, 'all'>, string> = {
+  'fresh air': 'outdoor places',
+  coffee: 'cafés',
+  'sweet treat': 'ice cream shops',
+  drink: 'bars',
   culture: 'museums, galleries, art or zoos',
-  events: 'events or markets',
-  saved: 'saved picks',
+  'whats on': 'events or markets',
 }
 
 // "right now", "tonight" or "this weekend", which is next weekend from a Sunday evening
@@ -52,20 +54,48 @@ function timeWords(when: When, now: Date): string {
   return weekendName(now).toLowerCase()
 }
 
-// "Nothing free within 2 km right now.", or "No free events within 2 km tonight." with a group
-// chosen. When no switch would help, it's somewhere outside Perth.
+const withinWords = ({ mode, when }: Choices, now: Date) =>
+  `within ${RANGE_KM[mode]} km ${timeWords(when, now)}.`
+
+// "Nothing free within 2 km right now.", or "No free events for kids within 2 km tonight." with a
+// mood chosen. When no switch would help, it's somewhere outside Perth.
 export function describeNothing(
-  { mode, when, freeOnly, show }: Choices,
+  choices: Choices,
   canWiden: boolean,
   now: Date,
 ): string {
+  const { mood, withKids, freeOnly } = choices
+  const free = freeOnly ? 'free' : undefined
+  const kids = withKids ? 'for kids' : undefined
   const what =
-    show === 'all'
-      ? `Nothing${freeOnly ? ' free' : ''}`
-      : `No ${freeOnly ? 'free ' : ''}${LOOKED_FOR[show]}`
-  const time = timeWords(when, now)
-  const sentence = `${what} within ${RANGE_KM[mode]} km ${time}.`
+    mood === 'all'
+      ? ['Nothing', free, kids]
+      : ['No', free, LOOKED_FOR[mood], kids]
+  const sentence = [...what, withinWords(choices, now)]
+    .filter((word) => word !== undefined)
+    .join(' ')
   return canWiden
     ? sentence
     : `${sentence} Out and About only covers Perth for now.`
+}
+
+// The end card, "That's all 23 within 2 km right now.", or "That's all 5 free outdoor places for kids
+// within 15 km this weekend." with the switches and chips narrowed
+export function describeEnd(
+  choices: Choices,
+  total: number,
+  now: Date,
+): string {
+  const { mood, withKids, freeOnly } = choices
+  const free = freeOnly ? 'free' : undefined
+  const kids = withKids ? 'for kids' : undefined
+  const noun =
+    mood !== 'all' ? LOOKED_FOR[mood] : free || kids ? 'picks' : undefined
+  const what =
+    total === 1
+      ? ["That's the only", free, 'one']
+      : [`That's all ${total}`, free, noun]
+  return [...what, kids, withinWords(choices, now)]
+    .filter((word) => word !== undefined)
+    .join(' ')
 }

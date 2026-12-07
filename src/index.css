@@ -31,6 +31,16 @@
   --accent-pressed: light-dark(#ff8a73, #ff8cc0);
   --on-accent: light-dark(#220e0a, #2c0417);
   --scrim: light-dark(#220e0a66, #00000099);
+  /* The white stripes on the wordmark's swim ring */
+  --stripe: light-dark(#ffffff, #f7eeff);
+  /* The Skip stamp. Pool teal by day, and a light teal at night, where --primary goes pink. */
+  --stamp-skip: light-dark(#006a7a, #8fe3ec);
+  --on-stamp-skip: light-dark(#ffffff, #2c0417);
+  /* The soft grade over a photo (ADR-031): the tint goes on with soft-light and the shade, which is
+     only there at night, with multiply. Scenes don't get it. */
+  --grade-tint: light-dark(#0492a799, #fe65aa99);
+  --grade-shade: light-dark(#2c041700, #2c041759);
+  --grade-filter: saturate(0.85) contrast(1.05);
 
   --kind-park: light-dark(#2e6b1f, #a8e08f);
   --kind-walk: light-dark(#7a4a0c, #f0c27a);
@@ -64,6 +74,39 @@
   --radius-m: 18px;
   --radius-pill: 999px;
   --shadow-float: 0 6px 20px rgb(34 14 10 / 0.22);
+  /* The tab bar's height above the home indicator */
+  --tab-bar: calc(var(--tap) + var(--space-5));
+
+  /* A damped spring that goes about 9% past and settles, for a card going back or stepping up */
+  --spring: linear(
+    0,
+    0.058,
+    0.197,
+    0.374,
+    0.555,
+    0.72,
+    0.856,
+    0.959,
+    1.03,
+    1.072,
+    1.092,
+    1.094,
+    1.086,
+    1.071,
+    1.054,
+    1.037,
+    1.022,
+    1.01,
+    1.001,
+    0.996,
+    0.992,
+    0.991,
+    0.991,
+    0.992,
+    1
+  );
+  --spring-time: 550ms;
+  --fly-time: 260ms;
 
   font: var(--text-body);
   color: var(--ink);
@@ -77,32 +120,83 @@
 
 :root[data-look='night'] {
   color-scheme: dark;
+  --grade-filter: saturate(0.75) brightness(0.92);
 }
 
 body {
   margin: 0;
 }
 
-/* Scrolls whatever has keyboard focus clear of the fixed Shuffle button, which was covering the
-   last card's links and photo credit when tabbing down the page */
+/* Scrolls whatever has keyboard focus clear of the fixed tab bar, so it never covers a saved row's
+   remove button or the credits */
 html {
-  scroll-padding-bottom: calc(
-    var(--tap) + var(--space-6) + env(safe-area-inset-bottom)
-  );
+  scroll-padding-bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom));
 }
 
 main {
   max-width: var(--page);
   margin: 0 auto;
-  padding: max(var(--space-4), env(safe-area-inset-top))
-    max(var(--gutter), env(safe-area-inset-right))
-    calc(var(--tap) + var(--space-7) + env(safe-area-inset-bottom))
+  padding: 0 max(var(--gutter), env(safe-area-inset-right))
+    calc(var(--tab-bar) + var(--space-4) + env(safe-area-inset-bottom))
     max(var(--gutter), env(safe-area-inset-left));
+}
+
+/* The header and the deck fill the screen above the tab bar, so the top card gets all the room the
+   header leaves, and the credits are below it */
+.screen {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(
+    100dvh - var(--tab-bar) - var(--space-4) - env(safe-area-inset-bottom)
+  );
+  padding-top: max(var(--space-4), env(safe-area-inset-top));
+}
+
+.panels,
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panel[hidden] {
+  display: none;
 }
 
 h1 {
   margin: 0;
   font: var(--text-name);
+}
+
+/* "Out and About" with the O drawn as the swim ring from the app icon */
+.wordmark {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.wordmark-ring {
+  /* About the size of a capital O in Gabarito at 900, sat on the baseline */
+  width: 0.74em;
+  height: 0.74em;
+  margin-right: 0.03em;
+  align-self: center;
+  translate: 0 0.02em;
+}
+
+.wordmark-ring circle {
+  fill: none;
+  stroke-width: 26;
+}
+
+.wordmark-float {
+  stroke: var(--accent);
+}
+
+/* Four stripes round the ring, the same as public/favicon.svg */
+.wordmark-stripes {
+  stroke: var(--stripe);
+  stroke-dasharray: 14 48.83;
 }
 
 .where-when {
@@ -141,6 +235,100 @@ button.where-when:active {
   color: var(--primary);
 }
 
+/* "Walking · Now · Any price", which opens the sheet with the switches in it. It sits under the line
+   above with the same 44 px tap area and the same trick to keep its text where it would be. */
+.switch-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: calc((15px * 1.4 - var(--tap)) / 2) calc(-1 * var(--space-2));
+  padding: calc((var(--tap) - 15px * 1.4) / 2) var(--space-2);
+  border: none;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--primary);
+  font: var(--text-small);
+  font-weight: 700;
+  text-align: left;
+}
+
+.switch-line:active {
+  background: var(--card-pressed);
+}
+
+/* The mood chips, one row that scrolls sideways out to the edges of the phone */
+.moods {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) calc(-1 * var(--gutter)) 0;
+  padding: 0 var(--gutter);
+  overflow-x: auto;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
+}
+
+.moods::-webkit-scrollbar {
+  display: none;
+}
+
+.moods-divider {
+  flex: none;
+  align-self: stretch;
+  width: 1.5px;
+  margin: var(--space-2) 0;
+  background: var(--line);
+}
+
+/* The switches, in a sheet from the bottom over a scrim, so the deck shows through behind it */
+.sheet {
+  box-sizing: border-box;
+  width: min(var(--page), 100%);
+  max-width: none;
+  margin: auto auto 0;
+  padding: 0 0 env(safe-area-inset-bottom);
+  border: 1px solid var(--line);
+  border-bottom: none;
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+}
+
+.sheet::backdrop {
+  background: var(--scrim);
+}
+
+.sheet-inside {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--gutter) var(--space-5);
+}
+
+.sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-top h2 {
+  margin: 0;
+  font: var(--text-pick);
+}
+
+.sheet-row {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.sheet-label {
+  font: var(--text-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 a {
   color: var(--primary);
   -webkit-tap-highlight-color: transparent;
@@ -157,15 +345,11 @@ button {
   outline-offset: 2px;
 }
 
-/* Walk/Drive and the kind select, then Now/Tonight/Weekend and Free only on a second row on a phone */
-.switches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-header > .switches {
-  margin-top: var(--space-3);
+/* A Phosphor icon, drawn in the colour of the words next to it */
+.icon {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
 }
 
 .pill {
@@ -176,8 +360,7 @@ header > .switches {
   border-radius: var(--radius-pill);
 }
 
-/* --space-2 either side rather than --space-3, so Now, Tonight, Weekend and Free only fit on one row
-   at 375 px */
+/* --space-2 either side rather than --space-3, so the chips stay close together in their row */
 .pill button,
 .chip {
   display: inline-flex;
@@ -207,68 +390,16 @@ header > .switches {
   background: var(--primary-pressed);
 }
 
-/* Outlined when off and filled when on, like the kind select, as tall as the pills next to it */
+/* Outlined when off and filled when on, a 44 px tap area with the outline inside it */
 .chip {
-  min-height: calc(var(--tap) + 7px);
+  flex: none;
+  padding: 0 var(--space-3);
   border: 1.5px solid var(--primary);
+  white-space: nowrap;
 }
 
-/* The kind select, a native one so an iPhone opens its own picker, dressed as a chip with the
-   chevron drawn over its right end. It hugs the chosen label where the browser can size a select to
-   its content, and is as wide as Food & drink where it can't. It fills like Free only once a kind is
-   chosen. */
-.show {
-  position: relative;
-  display: inline-flex;
-  color: var(--primary);
-}
-
-.show select {
-  min-height: calc(var(--tap) + 7px);
-  padding: 0 calc(var(--space-2) + 16px + var(--space-1)) 0 var(--space-2);
-  border: 1.5px solid var(--primary);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: inherit;
-  font: var(--text-ui);
-  appearance: none;
-  field-sizing: content;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.show select:active {
-  background: var(--card-pressed);
-}
-
-.show[data-chosen='true'] {
-  color: var(--on-primary);
-}
-
-.show[data-chosen='true'] select {
-  background: var(--primary);
-}
-
-.show[data-chosen='true'] select:active {
-  background: var(--primary-pressed);
-}
-
-/* The list a desktop browser drops down, which would otherwise take the chip's colours */
-.show option {
-  background: var(--card);
-  color: var(--ink);
-}
-
-.show svg {
-  position: absolute;
-  top: 50%;
-  right: var(--space-2);
-  translate: 0 -50%;
-  pointer-events: none;
-}
-
-.show svg,
 .where-when-change svg,
+.switch-line svg,
 .picker-here svg {
   flex: none;
   width: 16px;
@@ -288,27 +419,23 @@ header > .switches {
   list-style: none;
 }
 
-/* Why the picks are in this order, like "A mix of kinds, closest first" (ADR-026). It's small and
-   quiet, and the cards move up under it, so it costs the first card as little room as it can. */
+/* Why the cards are in this order, like "A mix of kinds, closest first" (ADR-026), for the round
+   the top card came from. It's small and quiet, so it costs the picture as little room as it can. */
 .picks-why {
-  margin: var(--space-3) 0 0;
+  margin: 0 0 var(--space-2);
   font: var(--text-foot);
   color: var(--muted);
 }
 
-.picks-why + .picks {
-  margin-top: var(--space-2);
-}
-
-/* The card's link holds the picture, label, name, detail, an event on there and a park's or beach's
-   facilities, and Apple Maps sits on the label's row, which always has room, so the detail gets the whole width and
-   mostly stays on one line. Both share the card's columns through subgrid. An outdoor pick's after
-   line and a photo's credit go in rows of their own below, outside the link. A row with nothing in it
-   takes no room. */
+/* The card's link holds the picture, label, name, detail, an event on there and the lines about the
+   place, and Share and Apple Maps sit on the label's row, which always has room, so the detail gets
+   the whole width and mostly stays on one line. They share the card's columns through subgrid. Train
+   or bus, an outdoor pick's after line and a photo's credit go in rows of their own below, outside
+   the link. A row with nothing in it takes no room. */
 .pick {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-rows: repeat(8, auto);
+  grid-template-rows: repeat(9, auto);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--card);
@@ -387,12 +514,16 @@ header > .switches {
   text-decoration: none;
 }
 
-.pick-main:active {
+a.pick-main:active {
   background: var(--card-pressed);
 }
 
-.pick-main:active .pick-picture img {
+a.pick-main:active .pick-picture img {
   filter: brightness(0.92);
+}
+
+a.pick-main:active .pick-photo img {
+  filter: var(--grade-filter) brightness(0.92);
 }
 
 .pick-main > * {
@@ -400,8 +531,8 @@ header > .switches {
   padding: 0 var(--space-4);
 }
 
-/* The place's photo or the drawn scene for its kind, in a strip short enough that three cards and
-   the top of a fourth fit above Shuffle on a 390 x 844 phone */
+/* The place's photo or the drawn scene for its kind. In a list it's a strip short enough that three
+   cards fit on a 390 x 844 phone, and on the deck it fills what the words leave. */
 .pick-picture {
   display: block;
   padding: 0;
@@ -412,10 +543,39 @@ header > .switches {
   width: 100%;
   /* A photo's width and height attributes are only there to hold its space while it loads */
   height: auto;
-  /* The deploy crops photos to this strip already (stripHeight in scripts/photos.ts) */
   aspect-ratio: 9 / 2;
   object-fit: cover;
   border-radius: calc(var(--radius-m) - 1px) calc(var(--radius-m) - 1px) 0 0;
+}
+
+/* The soft grade (ADR-031), a layer over the photo rather than a baked file, so one photo does day
+   and night. Scenes are drawn in the palette already. */
+.pick-photo {
+  position: relative;
+  isolation: isolate;
+}
+
+.pick-photo img {
+  filter: var(--grade-filter);
+}
+
+.pick-photo::before,
+.pick-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.pick-photo::before {
+  background: var(--grade-shade);
+  mix-blend-mode: multiply;
+}
+
+.pick-photo::after {
+  background: var(--grade-tint);
+  mix-blend-mode: soft-light;
 }
 
 .pick-scene img {
@@ -425,7 +585,7 @@ header > .switches {
 /* The heart, over the top right of the picture and outside the card's link. Its tap area is a
    44 px square, and the paper circle behind it is what keeps it readable on any photo or scene.
    It's positioned so it stays above a pressed card's darkened picture, which gets a layer of its
-   own, and with no z-index so Shuffle still goes over it. */
+   own, and with no z-index so the tab bar still goes over it. */
 .pick-save {
   grid-column: 2;
   grid-row: 1;
@@ -443,24 +603,16 @@ header > .switches {
   color: var(--primary);
 }
 
-.pick-save svg {
+.pick-save .icon {
   box-sizing: content-box;
   width: 20px;
   height: 20px;
   padding: 7px;
   border-radius: 50%;
   background: var(--card);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linejoin: round;
 }
 
-.pick-save[aria-pressed='true'] svg {
-  fill: currentColor;
-}
-
-.pick-save:active svg {
+.pick-save:active .icon {
   background: var(--card-pressed);
 }
 
@@ -470,7 +622,7 @@ header > .switches {
   outline: none;
 }
 
-.pick-save:focus-visible svg {
+.pick-save:focus-visible .icon {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--card);
@@ -478,11 +630,19 @@ header > .switches {
 
 .pick-kind {
   grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   padding-top: var(--space-3);
   font: var(--text-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--kind);
+}
+
+.pick-kind .icon {
+  width: 16px;
+  height: 16px;
 }
 
 /* An h2, so VoiceOver's rotor can jump from card to card */
@@ -493,20 +653,18 @@ header > .switches {
 }
 
 .pick-detail {
-  padding-bottom: var(--space-3);
   color: var(--muted);
 }
 
-/* With an after line or a photo credit under it, the link ends closer to the detail and the line
-   starts below that, so the focus ring runs between them and not through the line */
-.pick:has(.pick-after, .pick-credit) .pick-detail {
+/* Train or bus goes under it, so the link ends close to the detail and the focus ring runs between
+   them and not through the line */
+.pick-detail {
   padding-bottom: var(--space-1);
 }
 
 /* An event on at the place, like "Comedy here tonight, 8 pm" (ADR-026), and what's at a park or
    beach, like "Playground · toilets · BBQ" (ADR-024). They're about the place, so they're inside the
-   link, and like the after line each stays on one line to keep three cards in view above Shuffle.
-   The card's bottom padding moves down to the last of them. */
+   link, and like the after line each stays on one line so the deck's picture keeps its room. */
 .pick:has(.pick-on, .pick-facilities) .pick-detail {
   padding-bottom: 0;
 }
@@ -514,16 +672,12 @@ header > .switches {
 .pick-on,
 .pick-facilities {
   padding-top: var(--space-1);
-  padding-bottom: var(--space-3);
+  padding-bottom: var(--space-1);
   overflow: hidden;
   font: var(--text-foot);
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--muted);
-}
-
-.pick:has(.pick-after, .pick-credit) :is(.pick-on, .pick-facilities) {
-  padding-bottom: var(--space-1);
 }
 
 /* A walk's length, what's at a park or beach and the sea at a beach get a line each */
@@ -574,16 +728,39 @@ header > .switches {
   color: var(--ink);
 }
 
-/* Somewhere open a short walk away, under an outdoor pick's detail and outside the card's link, so
-   its own link doesn't nest (ADR-020). It's one line, to keep three cards in view above Shuffle, so
-   it's a row of pieces that keep their spaces. */
-.pick-after {
+/* Directions by train or bus, under the detail and quieter than Let's go. Its 44 px tap area is the
+   room above and below it, and the card's bottom padding when it's the last line. */
+.pick-transit {
   grid-column: 1 / -1;
   grid-row: 7;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  margin: 0 var(--space-3);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-s);
+  font: var(--text-small);
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.pick-transit:active {
+  background: var(--card-pressed);
+}
+
+/* Somewhere open a short walk away, under an outdoor pick's detail and outside the card's link, so
+   its own link doesn't nest (ADR-020). It's one line, so the deck's picture keeps its room, and it's
+   a row of pieces that keep their spaces. */
+.pick-after {
+  grid-column: 1 / -1;
+  grid-row: 8;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  margin: var(--space-1) 0 0;
+  margin: 0;
   padding: 0 var(--space-4) var(--space-3);
   font: var(--text-foot);
   white-space: pre;
@@ -614,7 +791,7 @@ header > .switches {
 /* Under the detail and outside the card's link, so its own links don't nest */
 .pick-credit {
   grid-column: 1 / -1;
-  grid-row: 8;
+  grid-row: 9;
   margin: var(--space-1) 0 0;
   padding: 0 var(--space-4) var(--space-3);
   font: var(--text-foot);
@@ -625,69 +802,438 @@ header > .switches {
   color: inherit;
 }
 
-.shuffle,
-.share-round,
-.retry {
-  min-height: 48px;
-  border-radius: var(--radius-m);
+/* The deck fills the room between the chips and the tab bar: the stack of cards, then the row of
+   buttons under it (ADR-031) */
+.deck {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 27rem;
+  margin-top: var(--space-3);
 }
 
-/* Shuffle and the round's share button, fixed to the bottom, since the number of picks changes
-   between rounds and a Shuffle button that moved would put a second quick tap on a Google Maps
-   link. Taps go through the bar itself, so with Shuffle hidden the card under the empty part of it
-   still works. */
-.bottom-bar {
-  position: fixed;
-  left: 50%;
-  bottom: max(var(--space-4), env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  width: min(var(--page), calc(100% - 2 * var(--gutter)));
+/* The bottom padding is where the next card peeks out from under the top one */
+.deck-stack {
+  position: relative;
+  flex: 1;
+  margin-bottom: var(--space-3);
+}
+
+.deck-card {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-m);
+  transition: transform var(--spring-time) var(--spring);
+}
+
+/* Smaller and lower, so its bottom edge shows under the top card. It steps up with the spring once
+   the top one's gone, since it's the same element. */
+.deck-next {
+  transform: translateY(var(--space-3)) scale(0.94);
+  transform-origin: 50% 100%;
+}
+
+/* --dx and --tilt come from src/use-swipe.ts while it's held. pan-y leaves scrolling up and down to
+   the browser and gives the sideways drag to the card. */
+.deck-top {
+  z-index: 1;
+  transform: translateX(var(--dx, 0px)) rotate(var(--tilt, 0deg));
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.deck-top[data-motion='dragging'] {
+  transition: none;
+}
+
+.deck-top[data-motion='flying'] {
+  transition: transform var(--fly-time) ease-in;
+}
+
+.deck-top:focus-visible {
+  outline-offset: 3px;
+}
+
+.deck-card img,
+.deck-card a {
+  -webkit-user-drag: none;
+}
+
+/* The card on the deck: the picture takes what the words leave, and everything else sits under it
+   in the order it has in a list */
+.deck-card .pick {
+  height: 100%;
+  box-sizing: border-box;
+  grid-template-rows: minmax(0, 1fr) repeat(8, auto);
+  overflow: hidden;
+  box-shadow: var(--shadow-float);
+}
+
+.deck-card .pick-picture,
+.deck-card .pick-picture img {
+  height: 100%;
+  min-height: 0;
+}
+
+.deck-card .pick-picture img {
+  aspect-ratio: auto;
+}
+
+.deck-card .pick-name {
+  font: var(--text-name);
+  font-size: 26px;
+}
+
+/* A pill on the deck, outlined in the kind's colour */
+.deck-card .pick-kind {
+  justify-self: start;
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-pill);
+}
+
+.deck-card .pick-links {
+  margin-top: calc(var(--space-3) + 26px / 2 - var(--tap) / 2);
+}
+
+/* Faint and slow, and only the opacity moves, so the glow never repaints (ADR-031) */
+.deck-top::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: 0 0 28px 2px var(--primary);
+  opacity: 0;
   pointer-events: none;
 }
 
-.bottom-bar > * {
-  pointer-events: auto;
+:root[data-look='night'] .deck-top::after {
+  opacity: 0.35;
+  animation: glow 3.2s ease-in-out infinite alternate;
+  will-change: opacity;
 }
 
-.shuffle {
-  flex: 1;
-  box-shadow: var(--shadow-float);
+@keyframes glow {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+
+/* Save and Skip, tipped like a rubber stamp over the top of the picture. They're filled, so they
+   read on any photo. */
+.stamp {
+  position: absolute;
+  top: var(--space-5);
+  z-index: 1;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-s);
+  font: var(--text-name);
+  font-size: 26px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: none;
+  transition: opacity var(--fly-time);
+}
+
+.deck-top[data-motion='dragging'] .stamp {
+  transition: none;
+}
+
+.stamp-save {
+  left: var(--space-4);
+  rotate: -12deg;
+  background: var(--accent);
+  color: var(--on-accent);
+  opacity: var(--save, 0);
+}
+
+.stamp-skip {
+  right: var(--space-4);
+  rotate: 12deg;
+  background: var(--stamp-skip);
+  color: var(--on-stamp-skip);
+  opacity: var(--skip, 0);
+}
+
+/* The end of the deck, the same size as a card, with the ways to find more */
+.deck-end {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  background: var(--card);
+  text-align: center;
+  color: var(--muted);
+}
+
+.deck-end p {
+  margin: 0 0 var(--space-4);
+  font: var(--text-pick);
+  color: var(--ink);
+}
+
+.start-again {
+  padding: 0 var(--space-5);
   border: none;
   background: var(--accent);
   color: var(--on-accent);
 }
 
-.shuffle:active {
+.start-again:active {
   background: var(--accent-pressed);
 }
 
-/* A square as tall as Shuffle, outlined so Shuffle stays the main thing (ADR-022) */
-.share-round {
-  display: grid;
-  place-items: center;
-  min-width: 48px;
-  padding: 0;
-  border: 1.5px solid var(--primary);
-  background: var(--card);
-  color: var(--primary);
-  box-shadow: var(--shadow-float);
+/* Skip, Let's go and the heart. The two round ones are outlined, and Let's go is the one filled
+   thing on the screen. */
+.deck-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
 }
 
-.share-round:active {
+.deck-round {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 1.5px solid var(--primary);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--primary);
+}
+
+.deck-round .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.deck-round:active {
   background: var(--card-pressed);
 }
 
-.share-round svg {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.deck-save[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.deck-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  flex: 1;
+  max-width: 13rem;
+  min-height: 56px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: var(--text-ui);
+  font-size: 19px;
+  text-decoration: none;
+  box-shadow: var(--shadow-float);
+}
+
+.deck-go:active {
+  background: var(--accent-pressed);
+}
+
+/* The Saved tab, a compact list */
+.saved-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-4);
+}
+
+.saved-heading {
+  margin: 0;
+  font: var(--text-pick);
+}
+
+.saved-share {
+  min-height: var(--tap);
+  margin-right: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--primary);
+}
+
+.saved-share:active {
+  background: var(--card-pressed);
+}
+
+.saved-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--card);
+}
+
+.saved-row[data-removed='true'] .saved-main,
+.saved-row[data-removed='true'] .pick-credit {
+  opacity: 0.45;
+}
+
+.saved-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: calc(var(--radius-m) - 1px);
+  color: inherit;
+  text-decoration: none;
+}
+
+.saved-main:active {
+  background: var(--card-pressed);
+}
+
+.saved-main .pick-picture {
+  flex: none;
+  width: 64px;
+  height: 64px;
+}
+
+.saved-main .pick-picture img {
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-s);
+}
+
+.saved-words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.saved-name {
+  margin: 0;
+  overflow: hidden;
+  font: var(--text-ui);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.saved-detail {
+  font: var(--text-small);
+  color: var(--muted);
+}
+
+.saved-remove {
+  display: grid;
+  place-items: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  margin-right: var(--space-1);
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--primary);
+}
+
+.saved-remove .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.saved-remove:active {
+  background: var(--card-pressed);
+}
+
+.saved-row .pick-credit {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+/* Picks and Saved, fixed to the bottom, with room for a third tab */
+.tabs {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+.tabs [role='tablist'] {
+  display: flex;
+  max-width: var(--page);
+  margin: 0 auto;
+}
+
+.tabs button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--tab-bar);
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: var(--text-label);
+}
+
+.tabs button .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.tabs button[aria-selected='true'] {
+  color: var(--primary);
+}
+
+.tabs button:active {
+  background: var(--card-pressed);
+}
+
+.tabs button:focus-visible {
+  outline-offset: -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-card,
+  .stamp {
+    transition: none;
+  }
+
+  :root[data-look='night'] .deck-top::after {
+    animation: none;
+  }
+}
+
+.retry,
+.start-again {
+  min-height: 48px;
+  border-radius: var(--radius-m);
 }
 
 .retry {
@@ -751,7 +1297,7 @@ header > .switches {
 
 /* A friend's round, under the line under the title, with the way back to your own picks */
 .shared {
-  margin-top: var(--space-3);
+  margin: var(--space-3) 0;
   padding: var(--space-3) var(--space-4) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
