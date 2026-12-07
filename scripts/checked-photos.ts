@@ -270,4 +270,22 @@ export const CHECKED_PHOTOS = new Set([
   'relation/12926568 PicnicCove.JPEG',
   // Yagan Reserve, walk in Rossmoyne
   'way/242304645 2025-04-05 Geogeeks Rossmoyne 28.jpg',
+  // Gage Roads Brewery, bar in Fremantle
+  'way/1027617303 Eastern end of Gage Roads Freo Brewery at the A Shed, July 2024 03.jpg',
+  // Western Australian Maritime Museum, museum in Fremantle
+  'way/47121746 FremantleMaritimeMuseum6 gobeirne.jpg',
+  // Aintree-Eglinton Reserve, park in Hamersley
+  'way/24973162 Aintree Eglinton 2022 view to CC.jpg',
+  // Civic Gardens, park in Cottesloe
+  'way/30736537 AUS Perth, Cottesloe, Cottesloe Civic Centre 003.jpg',
+  // Esplanade Park, park in Fremantle
+  'way/8031617 WTF Marlene Oostryck Carriage cafe 1.jpg',
+  // Fremantle War Memorial, park in Fremantle
+  'way/376035154 Fremantle War Memorial site.jpg',
+  // Mills and Wares Park, park in South Fremantle
+  'way/459911077 Mills and Wares Park 2018-10-10 1450.jpg',
+  // W. H. Kitson Park, park in East Fremantle
+  'way/544965079 W H Kitson Park, East Fremantle 01.jpg',
+  // Willeri Park, park in Parkwood
+  'way/22720987 Parkwood Willeri Park from Vellgrove 1.jpg',
 ])

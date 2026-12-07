@@ -109,4 +109,28 @@ export const SKIPPED_PHOTOS = new Set([
   'Fremantle Writers Walk 02.jpg',
   // A close-up of a leaf, found for Talbot Road Nature Reserve
   'Bossiaea (7159768957).jpg',
+  // Rosemount Bowl, not the hotel, found for Rosemount Hotel
+  'Rosemount Theatre gn.jpg',
+  // Scaffolding on the Subiaco Library, found for Subiaco Museum
+  'Subiaco Library renovations 01.jpg',
+  // An old photo of a seal show, found for Atlantas Marine Park
+  'Seal of approval.jpg',
+  // A road through the park, found for Bull Creek Park
+  'Bull Creek Park.jpg',
+  // The toilet block and car park, found for Careeba Reserve
+  'Careeba Reserve, Rockingham, December 2026 07.jpg',
+  // A memorial stone, found for Claremont Park
+  'Freshwater Bay Convict Depot memorial 03.jpg',
+  // A circus tent, found for Princess May Park
+  'WA Circus School.jpg',
+  // A fire danger sign, found for Whiteman Park
+  'Whiteman P. Fire warning sign.jpg',
+  // A signpost and a building, found for America's Cup Walk
+  "America's Cup Walk, Australias location.jpg",
+  // A street corner, found for Challenger Cray Trail
+  'Challenger Cray Trail 06.jpg',
+  // A plaque on a post, found for Fremantle Writers Walk
+  'Fremantle Writers Walk 03.jpg',
+  // A close-up of a flower, found for Talbot Road Nature Reserve
+  'Bossiaea (7344972866).jpg',
 ])
