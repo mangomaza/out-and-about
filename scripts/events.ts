@@ -1,5 +1,6 @@
 import { distanceKm } from '../src/distance.ts'
 import type { Event } from '../src/event.ts'
+import { isDistinct, wordsOf } from '../src/venue-names.ts'
 import { DAY_MS, toPerthIso } from '../src/perth-time.ts'
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
@@ -207,7 +208,18 @@ const overlap = (a: Span, b: Span) =>
 // session once too (ADR-046).
 const LISTS_EACH_SESSION_ONCE = new Set(['fringe-world', 'perth-festival'])
 
+// Every quiz night is "Quiz night at" its pub, and once the venues' words are out that's all two
+// quizzes a few doors apart have left, like the Sandbar's and the Galway Hooker's on Scarborough's
+// Esplanade. So a quiz is only the same as another when their venues share a word that says which
+// place it is, like Stories in Stories and Stories Pourhouse (ADR-051).
+function quizAtAnotherVenue(a: Event, b: Event): boolean {
+  if (a.type !== 'quiz' && b.type !== 'quiz') return false
+  const words = new Set(wordsOf(a.venue).filter(isDistinct))
+  return !wordsOf(b.venue).some((word) => isDistinct(word) && words.has(word))
+}
+
 function nearAndAlike(a: Event, b: Event): boolean {
+  if (quizAtAnotherVenue(a, b)) return false
   const venues = [a.venue, b.venue]
   const distance = distanceKm(a, b)
   if (distance <= SAME_SPOT_KM) return similarNames(a.name, b.name, venues)
@@ -254,8 +266,9 @@ function daysLeft(event: Event, copies: Event[]): Event[] {
 }
 
 // A venue's own list has its own times, like the Astor's 8 pm for Joost Klein where Eventfinda had
-// 5 pm, which is 8 pm in Sydney (ADR-048, ADR-050), and the Arts and Culture Trust's sessions and prices come
-// from its own box office (ADR-049). Perth Festival's copy has the show's own start, where
+// 5 pm, which is 8 pm in Sydney (ADR-048, ADR-050), and so does a trivia company's, like Dux Nuts'
+// 6:30 pm quiz at Stories where Visit Perth has 6 pm (ADR-051). The Arts and Culture Trust's
+// sessions and prices come from its own box office (ADR-049). Perth Festival's copy has the show's own start, where
 // Visit Perth's films start when the doors open, and Eventfinda's sessions and prices come from
 // the tickets, so theirs are the copies that stay, in that order (ADR-018, ADR-046).
 const FIRST_CHOICES = [
@@ -270,6 +283,9 @@ const FIRST_CHOICES = [
   'hbf-park',
   'perth-zoo',
   'arts-culture-trust',
+  'dux-nuts',
+  'quizmeisters',
+  'bamboozled',
   'perth-festival',
   'eventfinda',
 ]
