@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { weekendName } from './event-filters.ts'
+import type { LookChoice } from './look.ts'
 import type { Mode } from './ranking.ts'
 import type { When } from './switches.ts'
 import type { Choices } from './widen.ts'
@@ -59,17 +60,33 @@ const whensAt = (now: Date): PillOption<When>[] => [
   { value: 'weekend', label: weekendName(now) },
 ]
 
+const LOOKS: PillOption<LookChoice>[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'day', label: 'Day' },
+  { value: 'night', label: 'Night' },
+]
+
 interface SwitchSheetProps {
   open: boolean
   choices: Choices
+  lookChoice: LookChoice
   now: Date
   change: (next: Partial<Choices>) => void
+  changeLook: (choice: LookChoice) => void
   close: () => void
 }
 
 // The switches, in a sheet from the bottom that the line under where and when opens (ADR-031). A
 // change goes straight to the deck behind it, so you can see what it did before closing.
-function SwitchSheet({ open, choices, now, change, close }: SwitchSheetProps) {
+function SwitchSheet({
+  open,
+  choices,
+  lookChoice,
+  now,
+  change,
+  changeLook,
+  close,
+}: SwitchSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null)
 
   useLayoutEffect(() => {
@@ -124,6 +141,12 @@ function SwitchSheet({ open, choices, now, change, close }: SwitchSheetProps) {
               Free only
             </button>
           </div>
+          <Pill
+            label="Look"
+            options={LOOKS}
+            value={lookChoice}
+            onChange={changeLook}
+          />
         </div>
       )}
     </dialog>

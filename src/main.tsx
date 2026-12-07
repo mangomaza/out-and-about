@@ -2,9 +2,18 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { applyLook, lookNow } from './use-look.ts'
+import { lookAt } from './look.ts'
+import { loadLook } from './remembered.ts'
+import { applyLook } from './use-look.ts'
 
-// Before the first render, so a light-mode phone after sunset never flashes the day colours
+function lookNow() {
+  return lookAt(
+    new Date(),
+    loadLook(() => localStorage),
+  )
+}
+
+// Before the first render, so the page never flashes the other look
 applyLook(lookNow())
 
 const root = document.getElementById('root')

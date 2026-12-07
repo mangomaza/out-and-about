@@ -17,7 +17,15 @@ import { MOODS } from './mood.ts'
 import Picks from './Picks.tsx'
 import SavedPicks from './SavedPicks.tsx'
 import type { Place, Suburb } from './place.ts'
-import { loadFreeOnly, loadMode, saveFreeOnly, saveMode } from './remembered.ts'
+import type { LookChoice } from './look.ts'
+import {
+  loadFreeOnly,
+  loadLook,
+  loadMode,
+  saveFreeOnly,
+  saveLook,
+  saveMode,
+} from './remembered.ts'
 import { announce } from './announce.ts'
 import {
   afterSwitch,
@@ -800,7 +808,10 @@ function App() {
   const [shared, setShared] = useState(link.shared)
   const location = useLocation(link.demo, !shared)
   const now = useNow()
-  const look = useLook(now)
+  const [lookChoice, setLookChoice] = useState(() =>
+    loadLook(() => localStorage),
+  )
+  const look = useLook(now, lookChoice)
   const places = usePlaces(now)
   const events = useEvents(now)
   const weather = useWeather(now)
@@ -896,7 +907,11 @@ function App() {
     saveMode(() => localStorage, next.mode)
     saveFreeOnly(() => localStorage, next.freeOnly)
   }
-  // On a shared round any switch leaves it, then makes the change to your own choices
+  const changeLook = (choice: LookChoice) => {
+    setLookChoice(choice)
+    saveLook(() => localStorage, choice)
+  }
+  // On a shared round a filter change leaves it, then changes your own choices
   const change = (next: Partial<Choices>) => {
     leaveShared()
     choose(afterSwitch(choices, next))
@@ -1047,8 +1062,10 @@ function App() {
         <SwitchSheet
           open={isSwitching}
           choices={shown}
+          lookChoice={lookChoice}
           now={now}
           change={change}
+          changeLook={changeLook}
           close={() => setIsSwitching(false)}
         />
         {canPick && (

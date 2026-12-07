@@ -1,15 +1,5 @@
-import { createContext, useEffect, useSyncExternalStore } from 'react'
-import { lookAt, type Look } from './look.ts'
-
-const DARK_MODE = '(prefers-color-scheme: dark)'
-
-const prefersDark = () => window.matchMedia(DARK_MODE).matches
-
-function onDarkModeChange(callback: () => void): () => void {
-  const query = window.matchMedia(DARK_MODE)
-  query.addEventListener('change', callback)
-  return () => query.removeEventListener('change', callback)
-}
+import { createContext, useEffect } from 'react'
+import { lookAt, type Look, type LookChoice } from './look.ts'
 
 // The scenes are images, which the page's colours can't reach, so they ask for the look instead
 export const LookContext = createContext<Look>('day')
@@ -25,15 +15,9 @@ export function applyLook(look: Look): void {
   }
 }
 
-export function lookNow(): Look {
-  return lookAt(new Date(), prefersDark())
-}
-
-// Night after sunset as well as in dark mode (ADR-030). It goes by the same now as the picks, so it
-// catches up when the app comes back after a while, and flips straight away with the phone's mode.
-export function useLook(now: Date): Look {
-  const dark = useSyncExternalStore(onDarkModeChange, prefersDark)
-  const look = lookAt(now, dark)
+// Auto goes by the same now as the picks, so it catches up when the app comes back after a while.
+export function useLook(now: Date, choice: LookChoice): Look {
+  const look = lookAt(now, choice)
   useEffect(() => applyLook(look), [look])
   return look
 }
