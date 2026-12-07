@@ -330,3 +330,67 @@ export const SUBIACO_SUBURBS = new Set([
   'Shenton Park',
   'Subiaco',
 ])
+
+// Armadale's feed names each venue and links its street address, but has no points. Its big nights,
+// the carols and Australia Day, only give the suburb, Armadale, and they're both at Memorial Park
+// on Jull Street. The libraries are here because a film or a show there counts as an outing
+// (ADR-043).
+export const ARMADALE_VENUES = new Map<string, Venue>([
+  // way/175963190
+  [
+    'Armadale',
+    { name: 'Memorial Park, Armadale', lat: -32.15111, lon: 116.01539 },
+  ],
+  [
+    'Memorial Park',
+    { name: 'Memorial Park, Armadale', lat: -32.15111, lon: 116.01539 },
+  ],
+  // way/1475184136
+  [
+    'Armadale Library',
+    { name: 'Armadale Library', lat: -32.15126, lon: 116.01424 },
+  ],
+  // node/10600654912
+  [
+    'Kelmscott Library',
+    { name: 'Kelmscott Library', lat: -32.11309, lon: 116.01518 },
+  ],
+  // node/12454427111
+  [
+    'Piara Waters Library',
+    { name: 'Piara Waters Library', lat: -32.12484, lon: 115.92309 },
+  ],
+  // way/1149348002
+  [
+    'Seville Grove Library',
+    { name: 'Seville Grove Library', lat: -32.13184, lon: 116.00184 },
+  ],
+  [
+    'Seville Grove Public Library',
+    { name: 'Seville Grove Library', lat: -32.13184, lon: 116.00184 },
+  ],
+])
+
+export const ARMADALE_SUBURBS = new Set([
+  'Armadale',
+  'Ashendon',
+  'Bedfordale',
+  'Brookdale',
+  'Camillo',
+  'Champion Lakes',
+  'Forrestdale',
+  'Harrisdale',
+  'Haynes',
+  'Hilbert',
+  'Illawarra',
+  'Karragullen',
+  'Kelmscott',
+  'Lesley',
+  'Mount Nasura',
+  'Mount Richon',
+  'Piara Waters',
+  'Roleystone',
+  'Seville Grove',
+  'Westfield',
+  'Wungong',
+])
