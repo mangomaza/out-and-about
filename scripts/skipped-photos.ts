@@ -169,4 +169,10 @@ export const SKIPPED_PHOTOS = new Set([
   'Atlantis Marine Park.jpg',
   // Brampton Park's lake, found for Kingsbridge Park
   'BramptonParkButler.jpg',
+  // Another of the one sculpture at Rockingham station, found for both the Techno Penguin and Seal
+  'Public art at Rockingham railway station, November 2020 03.jpg',
+  // A path with a pop-up library sign, found for the Subiaco Museum
+  'Subiaco Library renovations 04.jpg',
+  // An old promo shot from when Atlantis was open, not the park there now
+  'Atlantis Children of the sun.jpg',
 ])
