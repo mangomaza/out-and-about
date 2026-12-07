@@ -87,6 +87,12 @@ const THANKED = [
     href: 'https://www.wanneroo.wa.gov.au/things-to-do/event-calendar',
   },
   {
+    source: 'joondalup',
+    the: true,
+    name: 'City of Joondalup',
+    href: 'https://www.joondalup.wa.gov.au/whats-on/events-calendar',
+  },
+  {
     source: 'canning',
     the: true,
     name: 'City of Canning',

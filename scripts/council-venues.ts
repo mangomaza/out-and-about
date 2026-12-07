@@ -2,12 +2,12 @@ import type { Venue } from './fremantle-venues.ts'
 
 export type { Venue }
 
-// The councils' listings name each event's venue but never say where it is, and their pages only
-// give a street address. These are the venues their outings used on 7 Dec 2026, by the name the
-// listing gives them, each with its point from the OpenStreetMap element in the comment. A venue
-// that isn't here can still be one of the app's own parks, beaches or reserves, and an event
+// Stirling's and Wanneroo's listings name each event's venue but never say where it is, and their
+// pages only give a street address. These are the venues their outings used on 7 Dec 2026, by the
+// name the listing gives them, each with its point from the OpenStreetMap element in the comment. A
+// venue that isn't here can still be one of the app's own parks, beaches or reserves, and an event
 // anywhere else gets left out, with the run's log naming the venue, so it's clear which one to add
-// here (ADR-040).
+// here (ADR-040). Joondalup's pages have a map with the venue's point, so it has no table.
 export const STIRLING_VENUES = new Map<string, Venue>([
   // way/24973162
   [
@@ -230,6 +230,31 @@ export const WANNEROO_SUBURBS = new Set([
   'Wangara',
   'Wanneroo',
   'Yanchep',
+])
+
+export const JOONDALUP_SUBURBS = new Set([
+  'Beldon',
+  'Burns Beach',
+  'Connolly',
+  'Craigie',
+  'Currambine',
+  'Duncraig',
+  'Edgewater',
+  'Greenwood',
+  'Heathridge',
+  'Hillarys',
+  'Iluka',
+  'Joondalup',
+  'Kallaroo',
+  'Kingsley',
+  'Kinross',
+  'Marmion',
+  'Mullaloo',
+  'Ocean Reef',
+  'Padbury',
+  'Sorrento',
+  'Warwick',
+  'Woodvale',
 ])
 
 // Canning's and Subiaco's venues the same way, as their outings had them on 7 Dec 2026 (ADR-042).
