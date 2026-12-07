@@ -193,6 +193,7 @@ function Picks({
             now={now}
             sunset={sunset}
             after={afterFor(pick, places, onScreen, choices, now)}
+            weather={weather}
             isSaved={savedIds.has(keyOf(pick))}
             toggleSaved={() => toggleSaved(pick)}
           />

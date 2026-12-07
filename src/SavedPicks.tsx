@@ -8,7 +8,7 @@ import type { Place } from './place.ts'
 import { describeSaved, savedPicks, timedBy } from './saved.ts'
 import { sunTimes } from './sun.ts'
 import { conditionsFor } from './switches.ts'
-import type { Forecast } from './weather.ts'
+import type { Forecast, WeatherFile } from './weather.ts'
 import type { Choices } from './widen.ts'
 
 interface SavedPicksProps {
@@ -17,6 +17,7 @@ interface SavedPicksProps {
   here: LatLon
   choices: Choices
   now: Date
+  weather: WeatherFile | null
   forecast?: Forecast
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
@@ -32,6 +33,7 @@ function SavedPicks({
   here,
   choices,
   now,
+  weather,
   forecast,
   savedIds,
   toggleSaved,
@@ -72,6 +74,7 @@ function SavedPicks({
               when={choices.when}
               now={now}
               sunset={sunset}
+              weather={weather}
               isSaved={savedIds.has(keyOf(pick))}
               toggleSaved={() => toggleSaved(pick)}
             />

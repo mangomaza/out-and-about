@@ -9,7 +9,7 @@ import type { Place } from './place.ts'
 import { describeShared } from './shared-round.ts'
 import { sunTimes } from './sun.ts'
 import { conditionsFor } from './switches.ts'
-import type { Forecast } from './weather.ts'
+import type { Forecast, WeatherFile } from './weather.ts'
 import type { Choices } from './widen.ts'
 
 interface SharedBannerProps {
@@ -47,6 +47,7 @@ interface SharedPicksProps {
   here: LatLon
   choices: Choices
   now: Date
+  weather: WeatherFile | null
   forecast?: Forecast
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
@@ -63,6 +64,7 @@ function SharedPicks({
   here,
   choices,
   now,
+  weather,
   forecast,
   savedIds,
   toggleSaved,
@@ -91,6 +93,7 @@ function SharedPicks({
           now={now}
           sunset={sunset}
           after={afterFor(pick, places, onScreen, choices, now)}
+          weather={weather}
           isSaved={savedIds.has(keyOf(pick))}
           toggleSaved={() => toggleSaved(pick)}
         />

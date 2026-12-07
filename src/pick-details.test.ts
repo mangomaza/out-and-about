@@ -117,6 +117,24 @@ describe('maps links', () => {
     )
   })
 
+  it("goes to a walking trail's start rather than searching for its name", () => {
+    const trail: Place = {
+      id: 'relation/3',
+      kind: 'walk',
+      name: "Eagle's View Walk Trail",
+      lat: -31.8654,
+      lon: 116.08663,
+      suburb: 'Kalamunda',
+      walk: { km: 15, loop: true, start: [-31.88297, 116.09215] },
+    }
+    expect(googleMapsUrl(trail)).toBe(
+      'https://www.google.com/maps/search/?api=1&query=-31.88297,116.09215',
+    )
+    expect(appleMapsUrl(trail)).toBe(
+      "https://maps.apple.com/place?coordinate=-31.88297,116.09215&name=Eagle's%20View%20Walk%20Trail",
+    )
+  })
+
   it('goes by position when no suburb was found', () => {
     expect(googleMapsUrl({ ...kingsPark, suburb: undefined })).toBe(
       'https://www.google.com/maps/search/?api=1&query=-31.96,115.83',

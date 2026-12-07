@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react'
 import { describeAfter, type After } from './after.ts'
 import type { Event } from './event.ts'
 import { describeEvent, eventLabel } from './event-details.ts'
-import { describeFacilities } from './facilities.ts'
+import { describeFacilities, type AboutLine } from './facilities.ts'
 import {
   appleMapsUrl,
   describePick,
@@ -15,7 +15,10 @@ import {
 import type { Photo, Place } from './place.ts'
 import type { Mode } from './ranking.ts'
 import Scene from './Scene.tsx'
+import { describeSea } from './sea.ts'
 import { describeOpening, type When } from './switches.ts'
+import { describeWalk } from './walk-details.ts'
+import type { WeatherFile } from './weather.ts'
 
 interface CardText {
   label: string
@@ -53,6 +56,23 @@ function cardText(
     href: googleMapsUrl(pick),
     opens: 'Google Maps',
   }
+}
+
+// How long a walk is, what's at a park or beach and the sea at a beach, a line each (ADR-024,
+// ADR-027, ADR-028)
+function aboutLines(
+  pick: Place | Event,
+  when: When,
+  now: Date,
+  weather: WeatherFile | null | undefined,
+): AboutLine[] {
+  if ('venue' in pick) return []
+  const lines = [
+    pick.walk && describeWalk(pick.walk),
+    describeFacilities(pick.facilities),
+    pick.sea && weather ? describeSea(weather, pick, when, now) : undefined,
+  ]
+  return lines.filter((line) => line !== undefined)
 }
 
 function PhotoCredit({ photo }: { photo: Photo }) {
@@ -151,6 +171,8 @@ interface PickCardProps {
   sunset?: Date
   // Somewhere open a short walk away, for an outdoor pick (ADR-020)
   after?: After
+  // For the sea at a beach (ADR-028)
+  weather?: WeatherFile | null
   isSaved: boolean
   toggleSaved: () => void
 }
@@ -163,6 +185,7 @@ function PickCard({
   now,
   sunset,
   after,
+  weather,
   isSaved,
   toggleSaved,
 }: PickCardProps) {
@@ -178,9 +201,8 @@ function PickCard({
     sunset,
   )
   // Information about the place, so it's inside the card's link and in its name (ADR-024)
-  const facilities =
-    'venue' in pick ? undefined : describeFacilities(pick.facilities)
-  const spokenFacilities = facilities ? `, ${facilities.spoken}` : ''
+  const about = aboutLines(pick, when, now, weather)
+  const spokenAbout = about.map(({ spoken }) => `, ${spoken}`).join('')
 
   return (
     <li className="pick" data-kind={pick.kind}>
@@ -189,7 +211,7 @@ function PickCard({
         href={href}
         target="_blank"
         rel="noreferrer"
-        aria-label={`${pick.name}, ${label}, ${detail}${spokenFacilities}, in ${opens}`}
+        aria-label={`${pick.name}, ${label}, ${detail}${spokenAbout}, in ${opens}`}
       >
         {photo ? (
           <span className="pick-picture">
@@ -209,8 +231,12 @@ function PickCard({
         <span className="pick-kind">{label}</span>
         <h2 className="pick-name">{pick.name}</h2>
         <span className="pick-detail">{detail}</span>
-        {facilities && (
-          <span className="pick-facilities">{facilities.line}</span>
+        {about.length > 0 && (
+          <span className="pick-facilities">
+            {about.map(({ line }) => (
+              <span key={line}>{line}</span>
+            ))}
+          </span>
         )}
       </a>
       <SaveButton name={pick.name} isSaved={isSaved} toggle={toggleSaved} />
