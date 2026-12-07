@@ -118,11 +118,17 @@ const overlap = (a: Span, b: Span) =>
   Date.parse(a.start) < Date.parse(b.end) &&
   Date.parse(b.start) < Date.parse(a.end)
 
+// FRINGE WORLD's list has its own id on every session and never has one twice, while its venues
+// have shows in different rooms at the same time, like The Office Comedy Show and 100% Dark Comedy
+// Show at MC Hub, which match on "comedy show" (ADR-035)
+const LISTS_EACH_SESSION_ONCE = new Set(['fringe-world'])
+
 // One source only lists a thing twice as two pages for the same session, so from the same source
 // they need to start together too, or two gigs at one bar the same night would be one
 const sameEvent = (a: Event, b: Event) =>
   overlap(a, b) &&
-  (a.source !== b.source || a.start === b.start) &&
+  (a.source !== b.source ||
+    (a.start === b.start && !LISTS_EACH_SESSION_ONCE.has(a.source))) &&
   distanceKm(a, b) <= SAME_SPOT_KM &&
   similarNames(a.name, b.name, [a.venue, b.venue])
 

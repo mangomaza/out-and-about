@@ -330,6 +330,18 @@ describe('withoutDuplicates', () => {
     expect(withoutDuplicates([horses, minotaur])).toEqual([horses, minotaur])
   })
 
+  it('keeps two FRINGE WORLD shows in different rooms of one venue at the same time', () => {
+    const show = (id: string, name: string) => ({
+      ...event(id, '2027-02-07T18:00:00+08:00', '2027-02-07T19:00:00+08:00'),
+      name,
+      venue: 'MC Hub @ Chelsea Social Bar/Restaurant (Murray St, CBD)',
+      source: 'fringe-world',
+    })
+    const office = show('fringe-world:2270101', 'The Office Comedy Show')
+    const dark = show('fringe-world:2270102', '100% Dark Comedy Show')
+    expect(withoutDuplicates([office, dark])).toEqual([office, dark])
+  })
+
   it("keeps a Visit Perth session that's on at a different time from Eventfinda's", () => {
     const morning = {
       ...visitPerthSession('2026-12-13'),
