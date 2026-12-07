@@ -45,7 +45,7 @@ export function wideningsFor(
 const LOOKED_FOR: Record<Exclude<Mood, 'all'>, string> = {
   'fresh air': 'outdoor places',
   coffee: 'cafés',
-  'sweet treat': 'ice cream shops',
+  'sweet treat': 'sweet treats',
   drink: 'bars',
   dinner: 'restaurants',
   culture: 'museums, galleries, art or zoos',
