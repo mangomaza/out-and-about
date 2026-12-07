@@ -25,7 +25,7 @@ const capitalise = (text: string) =>
 // What's at a park or beach, always in the same order with only the first word capitalised
 // (ADR-024). Going through FACILITIES also leaves out anything a newer places.json has that this
 // copy of the app doesn't know, since the service worker can pair an old app with new data. A place
-// with accessible toilets has toilets too (ADR-029), and saying both would be saying it twice.
+// with accessible toilets has toilets too (ADR-033), and saying both would be saying it twice.
 export function describeFacilities(
   facilities: readonly Facility[] = [],
 ): AboutLine | undefined {

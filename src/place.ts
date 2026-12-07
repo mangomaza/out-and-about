@@ -44,7 +44,7 @@ export const SUNSET_KINDS: readonly Kind[] = ['beach', 'lookout']
 export type Point = [number, number]
 
 // What a park or beach has, as OpenStreetMap tags it, in the order its card lists them (ADR-024).
-// The first four came first, and the rest since 7 Dec (ADR-029). A place with accessible toilets
+// The first four came first, and the rest since 7 Dec (ADR-033). A place with accessible toilets
 // gets toilets too, so a copy of the app from before still says it has some.
 export const FACILITIES = [
   'playground',

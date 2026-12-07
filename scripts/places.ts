@@ -52,7 +52,7 @@ export function buildQuery(bbox: typeof PERTH_BBOX): string {
   // maps as a city. Cafés, bars and
   // the rest only count with opening hours (ADR-012). Playgrounds, dog parks, toilets, barbecues,
   // shelters, taps and showers are for the trim to give to the park they're in or the beach
-  // they're by (ADR-024, ADR-029). Everything else just needs a point.
+  // they're by (ADR-024, ADR-033). Everything else just needs a point.
   return `[out:json][timeout:180][bbox:${box}];
 (way[leisure=park][name];relation[leisure=park][name];
 way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];
@@ -337,7 +337,7 @@ export function toPlaces(elements: OverpassElement[]): Place[] {
 }
 
 // A playground, dog park, toilet, barbecue, shelter, tap or shower from the pull, which the trim
-// gives to the park it's in or the beach it's by (ADR-024, ADR-029)
+// gives to the park it's in or the beach it's by (ADR-024, ADR-033)
 export interface FacilityPoint {
   id: string
   facility: Facility
@@ -581,7 +581,7 @@ function beachFor(point: FacilityPoint, beaches: Place[]): Place | undefined {
   return smallest(near, (beach) => distanceKm(point, beach))
 }
 
-// Accessible toilets are toilets as well, and a copy of the app from before ADR-029 only knows
+// Accessible toilets are toilets as well, and a copy of the app from before ADR-033 only knows
 // toilets, so the place gets both and the card shows one
 const alsoCounts = (facility: Facility): Facility[] =>
   facility === 'accessible_toilets' ? [facility, 'toilets'] : [facility]
