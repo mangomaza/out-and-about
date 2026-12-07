@@ -295,6 +295,18 @@ header > .switches {
   list-style: none;
 }
 
+/* Why the picks are in this order, like "A mix of kinds, closest first" (ADR-026). It's small and
+   quiet, and the cards move up under it, so it costs the first card as little room as it can. */
+.picks-why {
+  margin: var(--space-3) 0 0;
+  font: var(--text-foot);
+  color: var(--muted);
+}
+
+.picks-why + .picks {
+  margin-top: var(--space-2);
+}
+
 /* The card's link holds the picture, label, name, detail, an event on there and a park's or beach's
    facilities, and Apple Maps sits on the label's row, which always has room, so the detail gets the whole width and
    mostly stays on one line. Both share the card's columns through subgrid. An outdoor pick's after

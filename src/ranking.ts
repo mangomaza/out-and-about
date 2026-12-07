@@ -57,12 +57,12 @@ const outdoorsLast: Order = (a, b) =>
   Number(isOutdoors(a)) - Number(isOutdoors(b)) || closestFirst(a, b)
 
 // On a 35° day the beach goes first, then the air conditioned museums and galleries (ADR-019)
-const heatRank = ({ place }: Nearby<Rankable>) => {
-  if (place.kind === 'beach') return 0
-  return GROUP_OF[place.kind] === 'culture' ? 1 : 2
+export function heatRank(kind: Kind): number {
+  if (kind === 'beach') return 0
+  return GROUP_OF[kind] === 'culture' ? 1 : 2
 }
 const coolestFirst: Order = (a, b) =>
-  heatRank(a) - heatRank(b) || closestFirst(a, b)
+  heatRank(a.place.kind) - heatRank(b.place.kind) || closestFirst(a, b)
 
 const ORDERS: Record<Conditions, Order> = {
   usual: closestFirst,
