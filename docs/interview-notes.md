@@ -1,6 +1,6 @@
 # Interview notes
 
-The [showcase](showcase/2026-12-before-redesign/README.md) has screenshots of every screen and a 69 second video of the app before the redesign, with what each part does and why.
+The showcase has screenshots of every screen and a short video of the app [before the redesign](showcase/2026-12-before-redesign/README.md) and [after it](showcase/2026-12-after-redesign/README.md), with what each part does and why it changed.
 
 ## 30-second pitch
 
