@@ -133,4 +133,22 @@ export const SKIPPED_PHOTOS = new Set([
   'Fremantle Writers Walk 03.jpg',
   // A close-up of a flower, found for Talbot Road Nature Reserve
   'Bossiaea (7344972866).jpg',
+  // A dog statue somewhere on the harbour, not clearly this one, found for Southern Crossing
+  'AUS Perth, Fremantle, Harbour 004.jpg',
+  // A sign for the Subiaco Library renovations, found for Subiaco Museum
+  'Subiaco Library renovations 02.jpg',
+  // An old poster of the water ski show, found for Atlantas Marine Park
+  'Atlantis Triple Roman Ride.jpg',
+  // The toilet block and car park, found for Careeba Reserve
+  'Careeba Reserve, Rockingham, December 2026 05.jpg',
+  // A plaque, found for Claremont Park
+  'Freshwater Bay Convict Depot memorial 02.jpg',
+  // A tram and a car park through a window, found for Whiteman Park
+  'White man Pk tram gn.jpg',
+  // A plaque, found for America's Cup Walk
+  "America's Cup Walk, America II.jpg",
+  // A footpath and a wheelie bin, found for Challenger Cray Trail
+  'Challenger Cray Trail 05.jpg',
+  // A close-up of a flower, found for Talbot Road Nature Reserve
+  'Bossiaea (7344971240).jpg',
 ])

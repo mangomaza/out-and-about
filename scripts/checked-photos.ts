@@ -288,4 +288,28 @@ export const CHECKED_PHOTOS = new Set([
   'way/544965079 W H Kitson Park, East Fremantle 01.jpg',
   // Willeri Park, park in Parkwood
   'way/22720987 Parkwood Willeri Park from Vellgrove 1.jpg',
+  // Eliza Statue, art in Crawley
+  'node/689887013 Eliza (artwork) 001.jpg',
+  // Henry Camfield, art in Burswood
+  'node/9201948766 Burswood Park, Henry Camfield.jpg',
+  // HMAS Oxley Bow Section, art in Fremantle
+  'node/9878349417 HMAS Oxley bow back.jpg',
+  // John Forrest, art in West Perth
+  'way/1254678039 John Forrest statue.jpg',
+  // John Gerovich, art in Fremantle
+  'node/2569153551 John Gerovich Statue - Fremantle Oval.jpg',
+  // Kim Scott, art in Fremantle
+  'node/12550831027 Kim Scott monument close up.jpg',
+  // King Neptune Statue, art in Two Rocks
+  'node/7015914322 King Neptune Statue, Two Rocks, April 2026 06.jpg',
+  // spun RING three of three (2011), art in Jolimont
+  'node/9090691276 Spun RING three of three.jpg',
+  // Techno Crab, art in Cooloongup
+  'node/14395634283 Public art at Rockingham railway station, November 2020 03.jpg',
+  // Wirin, art in Northbridge
+  'node/9630164993 Yagan Square - Wirin, March 2018 02.jpg',
+  // Princess May Park, park in Fremantle
+  'way/164770781 Princess May plaza.jpg',
+  // Fremantle Writers Walk, walk in Fremantle
+  'relation/14338571 Fremantle Writers Walk 01.jpg',
 ])
