@@ -318,4 +318,8 @@ export const CHECKED_PHOTOS = new Set([
   'way/600705723 Careeba Reserve, Rockingham, December 2026 11.jpg',
   // Whiteman Park, park in Cullacabardee
   'relation/19690642 Whiteman Park Melbourne tram.jpg',
+  // Neptune, art in Two Rocks
+  'node/14311328085 King Neptune Statue, Two Rocks, April 2026 06.jpg',
+  // spun RING, art in Jolimont
+  'node/9090691283 Spun RING three of three.jpg',
 ])
