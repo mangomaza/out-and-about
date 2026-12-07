@@ -2,6 +2,7 @@ import type { MapOptions } from 'maplibre-gl'
 import type { LatLon } from '../distance.ts'
 import type { Look } from '../look.ts'
 import type { Kind } from '../place.ts'
+import type { Mode } from '../ranking.ts'
 
 // MapLibre only exports the style's type through its options
 export type Style = Exclude<MapOptions['style'], string | undefined>
@@ -13,13 +14,19 @@ export interface Pin extends LatLon {
 }
 
 // The ids of the layers a tap can land on
-export const PIN_LAYERS = ['pins', 'pin-chosen']
+export const PIN_LAYERS = [
+  'pins',
+  'pin-chosen',
+  'pin-cluster',
+  'pin-cluster-count',
+]
 
 // Coral swim rings with a wet bark shadow by day, and pink neon rings with a glow at night (ADR-030).
 // The middle is the kind's label colour, so a café and a park look different at a glance.
 const PIN_COLOURS = {
   day: {
     ring: '#f9694f',
+    background: '#eef9fc',
     halo: '#0b5c69',
     haloOpacity: 0.33,
     haloBlur: 0,
@@ -29,6 +36,7 @@ const PIN_COLOURS = {
   },
   night: {
     ring: '#fe65aa',
+    background: '#2c0417',
     halo: '#fe65aa',
     haloOpacity: 0.8,
     haloBlur: 0.6,
@@ -94,19 +102,23 @@ const point = ({ lat, lon }: LatLon) => ({
   coordinates: [lon, lat],
 })
 
+const group: NonNullable<Extract<Layer, { type: 'circle' }>['filter']> = [
+  'has',
+  'point_count',
+]
+const single: NonNullable<Extract<Layer, { type: 'circle' }>['filter']> = [
+  '!',
+  ['has', 'point_count'],
+]
+
 function pinLayers(look: Look): Layer[] {
   const colours = PIN_COLOURS[look]
   const [halo, chosenHalo] = HALO[look]
-  const ring = (
-    id: string,
-    isChosen: boolean,
-    middle: number,
-    width: number,
-  ): Layer => ({
+  const ring = (id: string, middle: number, width: number): Layer => ({
     id,
     type: 'circle',
-    source: 'pins',
-    filter: ['==', ['get', 'chosen'], isChosen],
+    source: id,
+    filter: single,
     paint: {
       'circle-radius': middle,
       'circle-color': ['get', 'colour'],
@@ -114,26 +126,51 @@ function pinLayers(look: Look): Layer[] {
       'circle-stroke-color': colours.ring,
     },
   })
+  const shadow = (id: string, source: string, radius: number): Layer => ({
+    id,
+    type: 'circle',
+    source,
+    filter: single,
+    paint: {
+      'circle-radius': radius,
+      'circle-color': colours.halo,
+      'circle-opacity': colours.haloOpacity,
+      'circle-blur': colours.haloBlur,
+      'circle-translate': [...colours.haloShift],
+    },
+  })
   return [
+    shadow('pin-halo', 'pins', halo),
+    ring('pins', MIDDLE, RING),
     {
-      id: 'pin-halo',
+      id: 'pin-cluster',
       type: 'circle',
       source: 'pins',
+      filter: group,
       paint: {
-        'circle-radius': [
-          'case',
-          ['==', ['get', 'chosen'], true],
-          chosenHalo,
-          halo,
-        ],
-        'circle-color': colours.halo,
-        'circle-opacity': colours.haloOpacity,
-        'circle-blur': colours.haloBlur,
-        'circle-translate': [...colours.haloShift],
+        'circle-radius': ['step', ['get', 'point_count'], 13, 10, 16, 50, 19],
+        'circle-color': colours.ring,
+        'circle-stroke-width': 2,
+        'circle-stroke-color': colours.background,
       },
     },
-    ring('pins', false, MIDDLE, RING),
-    ring('pin-chosen', true, CHOSEN_MIDDLE, CHOSEN_RING),
+    {
+      id: 'pin-cluster-count',
+      type: 'symbol',
+      source: 'pins',
+      filter: group,
+      layout: {
+        'text-field': ['get', 'point_count_abbreviated'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 12,
+        'text-allow-overlap': true,
+      },
+      paint: {
+        'text-color': '#2c0417',
+      },
+    },
+    shadow('pin-chosen-halo', 'pin-chosen', chosenHalo),
+    ring('pin-chosen', CHOSEN_MIDDLE, CHOSEN_RING),
     {
       id: 'you-halo',
       type: 'circle',
@@ -167,24 +204,39 @@ export function withPins(
   pins: Pin[],
   you: LatLon,
   chosen: string | undefined,
+  mode: Mode,
 ): Style {
+  const features = pins.map((pin) => ({
+    type: 'Feature' as const,
+    properties: {
+      id: pin.id,
+      colour: KIND_COLOURS[look][KIND_GROUPS[pin.kind]],
+    },
+    geometry: point(pin),
+  }))
   return {
     ...base,
     sources: {
       ...base.sources,
       pins: {
         type: 'geojson',
+        cluster: mode === 'drive',
+        clusterRadius: 40,
+        clusterMaxZoom: 14,
         data: {
           type: 'FeatureCollection',
-          features: pins.map((pin) => ({
-            type: 'Feature',
-            properties: {
-              id: pin.id,
-              colour: KIND_COLOURS[look][KIND_GROUPS[pin.kind]],
-              chosen: pin.id === chosen,
-            },
-            geometry: point(pin),
-          })),
+          features: features.filter(
+            ({ properties }) => properties.id !== chosen,
+          ),
+        },
+      },
+      'pin-chosen': {
+        type: 'geojson',
+        data: {
+          type: 'FeatureCollection',
+          features: features.filter(
+            ({ properties }) => properties.id === chosen,
+          ),
         },
       },
       you: {

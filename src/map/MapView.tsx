@@ -1,4 +1,4 @@
-import { MapLibreMap, setWorkerUrl } from 'maplibre-gl'
+import { GeoJSONSource, MapLibreMap, setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import {
@@ -26,7 +26,7 @@ import { watchFirstLoad } from './first-load.ts'
 import { PIN_LAYERS, withPins, type Style } from './map-style.ts'
 import './map-view.css'
 import night from './night.json'
-import { describePin, rangeBounds, type PinText } from './pins.ts'
+import { describePin, pinTap, rangeBounds, type PinText } from './pins.ts'
 
 // MapLibre finds its worker next to its own file, which the bundle renames, so it gets the
 // worker's hashed address from Vite instead
@@ -160,6 +160,7 @@ function MapView({
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<MapLibreMap>(null)
   const card = useRef<HTMLDivElement>(null)
+  const clusterRequest = useRef(0)
   // The list button that opened the card, so focus can go back to it
   const opener = useRef<HTMLButtonElement>(null)
   const [loaded, setLoaded] = useState(false)
@@ -169,7 +170,7 @@ function MapView({
   const chosen = picks.find(({ id }) => id === chosenId)
   // The map gets made once, in whatever look it opens in, and setStyle below keeps it up to date
   const [firstStyle] = useState(() =>
-    withPins(STYLES[look], look, picks, here, chosenId),
+    withPins(STYLES[look], look, picks, here, chosenId, mode),
   )
   const fail = useEffectEvent(failed)
   const choosePin = useEffectEvent(setChosenId)
@@ -227,8 +228,9 @@ function MapView({
       setLoaded(true)
     })
     const stopWatching = watchFirstLoad(made, fail)
-    made.on('click', ({ point }) => {
+    made.on('click', async ({ point }) => {
       if (!ready) return
+      const request = ++clusterRequest.current
       const near = made.queryRenderedFeatures(
         [
           [point.x - TAP, point.y - TAP],
@@ -236,15 +238,26 @@ function MapView({
         ],
         { layers: PIN_LAYERS },
       )
-      const gap = (feature: (typeof near)[number]) =>
-        feature.geometry.type === 'Point'
-          ? made
-              .project(feature.geometry.coordinates as [number, number])
-              .dist(point)
-          : Infinity
-      const [closest] = near.sort((a, b) => gap(a) - gap(b))
+      const hit = pinTap(near, (center) => made.project(center).dist(point))
+      if (hit?.type === 'cluster') {
+        const source = made.getSource('pins')
+        if (!(source instanceof GeoJSONSource)) return
+        try {
+          const zoom = await source.getClusterExpansionZoom(hit.id)
+          if (
+            map.current === made &&
+            request === clusterRequest.current &&
+            made.getSource('pins') === source
+          ) {
+            made.easeTo({ center: hit.center, zoom })
+          }
+        } catch {
+          // The pins can change while the worker is looking up the group.
+        }
+        return
+      }
       opener.current = null
-      choosePin(closest?.properties.id)
+      choosePin(hit?.id)
     })
     map.current = made
     return () => {
@@ -270,8 +283,11 @@ function MapView({
 
   useEffect(() => {
     if (!loaded) return
-    map.current?.setStyle(withPins(STYLES[look], look, picks, here, chosenId))
-  }, [loaded, look, picks, here, chosenId])
+    clusterRequest.current++
+    map.current?.setStyle(
+      withPins(STYLES[look], look, picks, here, chosenId, mode),
+    )
+  }, [loaded, look, picks, here, chosenId, mode])
 
   // From the list, focus goes into the card, so VoiceOver reads it next
   useEffect(() => {

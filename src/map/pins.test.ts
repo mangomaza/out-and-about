@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { distanceKm } from '../distance.ts'
 import type { Event } from '../event.ts'
 import type { Place } from '../place.ts'
-import { describePin, rangeBounds } from './pins.ts'
+import { describePin, pinTap, rangeBounds } from './pins.ts'
 
 const northbridge = { lat: -31.9478, lon: 115.8575 }
 // Thursday 10 Dec 2026, 6:30 pm in Perth
@@ -95,5 +95,43 @@ describe('rangeBounds', () => {
     ]) {
       expect(distanceKm(northbridge, edge)).toBeCloseTo(2, 1)
     }
+  })
+})
+
+describe('pinTap', () => {
+  const group = {
+    geometry: { type: 'Point' as const, coordinates: [115.86, -31.94] },
+    properties: { cluster_id: 12, point_count: 8 },
+  }
+  const pin = {
+    geometry: { type: 'Point' as const, coordinates: [115.85, -31.95] },
+    properties: { id: 'way/2' },
+  }
+  const gap = ([lon]: [number, number]) => Math.abs(lon - 115.85)
+
+  it('finds the group and its centre when tapped', () => {
+    expect(pinTap([group], gap)).toEqual({
+      type: 'cluster',
+      id: 12,
+      center: [115.86, -31.94],
+    })
+  })
+
+  it('finds the pin when tapped', () => {
+    expect(pinTap([pin], gap)).toEqual({ type: 'pin', id: 'way/2' })
+  })
+
+  it('picks the closest when a group and a pin are under the finger', () => {
+    expect(pinTap([group, pin], gap)).toEqual({ type: 'pin', id: 'way/2' })
+    expect(
+      pinTap([pin, group], ([lon]) => Math.abs(lon - 115.86)),
+    ).toMatchObject({
+      type: 'cluster',
+      id: 12,
+    })
+  })
+
+  it('finds nothing when the tap misses', () => {
+    expect(pinTap([], gap)).toBeUndefined()
   })
 })
