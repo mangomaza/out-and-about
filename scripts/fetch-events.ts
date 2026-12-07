@@ -6,6 +6,7 @@ import { armadaleEvents } from './armadale.ts'
 import { canningEvents } from './canning.ts'
 import { communityCinemas, lunaOutdoor, rooftopMovies } from './cinemas.ts'
 import { cityOfPerth } from './city-of-perth.ts'
+import { CONNECT_COUNCILS, councilConnectEvents } from './council-connect.ts'
 import { COUNCILS, councilEvents } from './councils.ts'
 import { credentialsFrom, eventfinda } from './eventfinda.ts'
 import {
@@ -48,6 +49,9 @@ function sourcesToFetch(places: Place[]): EventSource[] {
     canningEvents({ places }),
     subiacoEvents({ places }),
     armadaleEvents({ places }),
+    ...CONNECT_COUNCILS.map((council) =>
+      councilConnectEvents(council, { places }),
+    ),
     communityCinemas(),
     lunaOutdoor(),
     rooftopMovies(),
