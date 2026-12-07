@@ -81,16 +81,36 @@ describe('describeOrder', () => {
     expect(lineFor([cafe, museum], 'wet')).toBe('A mix of kinds, closest first')
   })
 
-  it('says the beach and then museums and galleries go first on a hot day', () => {
+  it('says the beach and then the museum go first on a hot day', () => {
     expect(lineFor([cafe, park, museum, beach], 'hot')).toBe(
-      "It's a hot one, so the beach goes first, then museums and galleries",
+      "It's a hot one, so the beach goes first, then the museum",
     )
     expect(lineFor([cafe, beach], 'hot')).toBe(
       "It's a hot one, so the beach goes first",
     )
     expect(lineFor([cafe, museum], 'hot')).toBe(
-      "It's a hot one, so museums and galleries go first",
+      "It's a hot one, so the museum goes first",
     )
+  })
+
+  it('names what went up for the cool, the aquarium included', () => {
+    const aquarium = place('aquarium', 0.9)
+    const gallery = place('gallery', 1.1)
+    expect(lineFor([cafe, park, aquarium], 'hot')).toBe(
+      "It's a hot one, so the aquarium goes first",
+    )
+    expect(lineFor([cafe, beach, aquarium], 'hot')).toBe(
+      "It's a hot one, so the beach goes first, then the aquarium",
+    )
+    expect(lineFor([cafe, museum, gallery], 'hot')).toBe(
+      "It's a hot one, so the museum and the gallery go first",
+    )
+    expect(
+      lineFor(
+        [cafe, museum, place('museum', 1.2), place('beach', 1.6), beach],
+        'hot',
+      ),
+    ).toBe("It's a hot one, so beaches go first, then the museum")
   })
 
   it("doesn't mention the heat when it changed nothing about the order", () => {

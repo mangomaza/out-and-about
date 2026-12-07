@@ -5,7 +5,9 @@ import {
   useEffect,
   useMemo,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from 'react'
 import { announce } from './announce.ts'
 import { roundsToDeal } from './deal.ts'
@@ -13,6 +15,7 @@ import { deckOf } from './deck.ts'
 import type { LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import { canDrawMaps } from './map/can-draw.ts'
+import type { KeptMap } from './map/MapView.tsx'
 import type { Place } from './place.ts'
 import { sunTimes } from './sun.ts'
 import type { Forecast } from './weather.ts'
@@ -79,6 +82,8 @@ interface MapTabProps {
   forecast: Forecast | undefined
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
+  keptMap: KeptMap
+  keepMap: Dispatch<SetStateAction<KeptMap>>
 }
 
 // The deck's picks as pins: the same list it deals from, after the switches, the mood and With kids
@@ -91,6 +96,8 @@ function MapTab({
   forecast,
   savedIds,
   toggleSaved,
+  keptMap,
+  keepMap,
 }: MapTabProps) {
   const sun = useMemo(() => sunTimes(now, here), [now, here])
   const picks = useMemo(
@@ -126,6 +133,8 @@ function MapTab({
           now={now}
           savedIds={savedIds}
           toggleSaved={toggleSaved}
+          kept={keptMap}
+          keep={keepMap}
           failed={fail}
         />
       </Suspense>

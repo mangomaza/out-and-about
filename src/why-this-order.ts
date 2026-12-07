@@ -17,13 +17,36 @@ function usualOrder(kinds: Kind[], round: number): string {
     : 'The next of each kind, closest first'
 }
 
+// What the heat put up top, one or more of each, so the line names what's really there
+const COOL_NAMES: Partial<Record<Kind, [one: string, more: string]>> = {
+  beach: ['the beach', 'beaches'],
+  museum: ['the museum', 'museums'],
+  gallery: ['the gallery', 'galleries'],
+  aquarium: ['the aquarium', 'aquariums'],
+}
+
+const atRank = (kinds: Kind[], rank: number) =>
+  kinds.filter((kind) => heatRank(kind) === rank)
+
+// "the beach", "museums" or "the museum and the aquarium"
+function namesOf(kinds: Kind[]): string {
+  return Object.entries(COOL_NAMES)
+    .flatMap(([kind, [one, more]]) => {
+      const count = kinds.filter((each) => each === kind).length
+      if (count === 0) return []
+      return [count === 1 ? one : more]
+    })
+    .join(' and ')
+}
+
 function hotOrder(kinds: Kind[]): string | undefined {
-  const ranks = new Set(kinds.map(heatRank))
-  if (ranks.size < 2) return undefined
-  if (!ranks.has(0)) return "It's a hot one, so museums and galleries go first"
-  return ranks.has(1)
-    ? "It's a hot one, so the beach goes first, then museums and galleries"
-    : "It's a hot one, so the beach goes first"
+  if (new Set(kinds.map(heatRank)).size < 2) return undefined
+  const [first, then] = [0, 1]
+    .map((rank) => atRank(kinds, rank))
+    .filter((ranked) => ranked.length > 0)
+  const goes = first.length === 1 ? 'goes' : 'go'
+  const top = `It's a hot one, so ${namesOf(first)} ${goes} first`
+  return then ? `${top}, then ${namesOf(then)}` : top
 }
 
 export function describeOrder(

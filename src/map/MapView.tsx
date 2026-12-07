@@ -7,8 +7,10 @@ import {
   useEffectEvent,
   useRef,
   useState,
+  type Dispatch,
   type KeyboardEvent,
   type Ref,
+  type SetStateAction,
 } from 'react'
 import type { LatLon } from '../distance.ts'
 import type { Event } from '../event.ts'
@@ -41,6 +43,15 @@ const EDGE = 24
 // A pin's only 22 px across, so a tap anywhere in the 44 px around it counts
 const TAP = 22
 
+// The chosen pin and where the map was looking, which App keeps so they're still there after a trip
+// to another tab. The camera only counts for the walk or drive range it was on (ADR-036).
+export interface KeptMap {
+  chosenId?: string
+  camera?: { center: [number, number]; zoom: number; range: string }
+}
+
+const rangeOf = ({ lat, lon }: LatLon, mode: Mode) => `${lat},${lon},${mode}`
+
 export interface MapViewProps {
   picks: (Place | Event)[]
   // Where the picks are measured from, the phone or a picked suburb
@@ -50,6 +61,8 @@ export interface MapViewProps {
   now: Date
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
+  kept: KeptMap
+  keep: Dispatch<SetStateAction<KeptMap>>
   // OpenFreeMap's tile index or MapLibre's worker couldn't load, or nothing had after 15 s, which
   // nearly always means no signal
   failed: () => void
@@ -139,6 +152,8 @@ function MapView({
   now,
   savedIds,
   toggleSaved,
+  kept,
+  keep,
   failed,
 }: MapViewProps) {
   const look = use(LookContext)
@@ -148,13 +163,36 @@ function MapView({
   // The list button that opened the card, so focus can go back to it
   const opener = useRef<HTMLButtonElement>(null)
   const [loaded, setLoaded] = useState(false)
-  const [chosenId, setChosenId] = useState<string>()
+  const { chosenId } = kept
+  const setChosenId = (id: string | undefined) =>
+    keep((was) => ({ ...was, chosenId: id }))
   const chosen = picks.find(({ id }) => id === chosenId)
   // The map gets made once, in whatever look it opens in, and setStyle below keeps it up to date
   const [firstStyle] = useState(() =>
-    withPins(STYLES[look], look, picks, here, undefined),
+    withPins(STYLES[look], look, picks, here, chosenId),
   )
   const fail = useEffectEvent(failed)
+  const choosePin = useEffectEvent(setChosenId)
+
+  // Back where it was if the range is the same as when the tab closed, and otherwise the whole walk
+  // or drive in view
+  const range = rangeOf(here, mode)
+  const startAt = useEffectEvent(() => {
+    const { camera } = kept
+    return camera?.range === range
+      ? { center: camera.center, zoom: camera.zoom }
+      : {
+          bounds: rangeBounds(here, RANGE_KM[mode]),
+          fitBoundsOptions: { padding: EDGE },
+        }
+  })
+  const keepCamera = useEffectEvent((made: MapLibreMap) => {
+    const { lng, lat } = made.getCenter()
+    keep((was) => ({
+      ...was,
+      camera: { center: [lng, lat], zoom: made.getZoom(), range },
+    }))
+  })
 
   useEffect(() => {
     if (!container.current) return
@@ -163,6 +201,7 @@ function MapView({
       made = new MapLibreMap({
         container: container.current,
         style: firstStyle,
+        ...startAt(),
         attributionControl: { compact: false },
         dragRotate: false,
         pitchWithRotate: false,
@@ -205,26 +244,29 @@ function MapView({
           : Infinity
       const [closest] = near.sort((a, b) => gap(a) - gap(b))
       opener.current = null
-      setChosenId(closest?.properties.id)
+      choosePin(closest?.properties.id)
     })
     map.current = made
     return () => {
       stopWatching()
+      keepCamera(made)
       made.remove()
       map.current = null
     }
   }, [firstStyle])
 
-  // The whole walk or drive in view, straight away when it opens and gliding there after a change
-  const { lat, lon } = here
-  const hasFitted = useRef(false)
-  useEffect(() => {
-    map.current?.fitBounds(rangeBounds({ lat, lon }, RANGE_KM[mode]), {
+  // Gliding to the whole walk or drive after a change while it's open
+  const shownRange = useRef(range)
+  const fitRange = useEffectEvent(() =>
+    map.current?.fitBounds(rangeBounds(here, RANGE_KM[mode]), {
       padding: EDGE,
-      animate: hasFitted.current,
-    })
-    hasFitted.current = true
-  }, [lat, lon, mode])
+    }),
+  )
+  useEffect(() => {
+    if (shownRange.current === range) return
+    shownRange.current = range
+    fitRange()
+  }, [range])
 
   useEffect(() => {
     if (!loaded) return

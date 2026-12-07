@@ -160,7 +160,9 @@ function Picks({
       )
   const isSaved = (key: string) => savedIds.has(key)
   const again = startAgain(passed, isSaved)
-  const canStartAgain = again.length < passed.length
+  // Only when it would bring a card back, since a skipped café that's shut since then isn't in the
+  // order any more
+  const canStartAgain = viewDeck(order, again, keyOf).top !== undefined
   const spoken = top
     ? describeTop(top.name, kindLabel(top.kind), position, total)
     : total > 0
