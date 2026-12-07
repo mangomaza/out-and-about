@@ -40,7 +40,8 @@ export interface CrownShow {
   url: string
   from: string
   to: string
-  type?: EventType
+  said?: EventType
+  hinted?: EventType
 }
 
 interface Card {
@@ -50,20 +51,20 @@ interface Card {
   categories?: string[] | null
 }
 
-// The end of each category's path, like .../LiveTheatre/Musical_1. Other says nothing.
-const CATEGORY_TYPES: [RegExp, EventType][] = [
+// The end of each category's path, like .../LiveTheatre/Musical_1, as the filters on the page label
+// them. Musical, Concert, Tribute and Dance say what a show is. Comedy only hints, since Crown files
+// the Everly Brothers and Roy Orbison tribute under it too, and Other says nothing (ADR-050).
+const SAID: [RegExp, EventType][] = [
   [/\/Musical_\d+$/, 'theatre'],
-  [/\/Comedy_\d+$/, 'comedy'],
   [/\/Dance_\d+$/, 'dance'],
   [/\/(?:Concert|Tribute)$/, 'live music'],
 ]
+const HINTED: [RegExp, EventType][] = [[/\/Comedy_\d+$/, 'comedy']]
 
-function typeOf(name: string, categories: string[]): EventType | undefined {
-  const said = CATEGORY_TYPES.find(([path]) =>
+const filedAs = (types: [RegExp, EventType][], categories: string[]) =>
+  types.find(([path]) =>
     categories.some((category) => path.test(category)),
   )?.[1]
-  return showType(name, said)
-}
 
 const GRID = 'React.createElement(UI.CardGridWidget, '
 
@@ -82,14 +83,16 @@ export function readCrownShows(html: string): CrownShow[] {
     if (!name || !card.aliasPath?.startsWith('/') || days.length === 0)
       return []
     days.sort()
-    const type = typeOf(name, card.categories ?? [])
+    const said = filedAs(SAID, card.categories ?? [])
+    const hinted = filedAs(HINTED, card.categories ?? [])
     return [
       {
         name,
         url: `${SITE}${card.aliasPath}`,
         from: days[0],
         to: days.at(-1) ?? days[0],
-        ...(type && { type }),
+        ...(said && { said }),
+        ...(hinted && { hinted }),
       },
     ]
   })
@@ -106,6 +109,8 @@ export interface CrownShowPage {
   sessions: Session[]
   runsFor?: number
   price: { price: Price; priceFrom?: number }
+  // What the show's blurb says it is, like "The music they created" for a tribute
+  about?: EventType
 }
 
 const textOf = (html: string) => cleanText(html.replace(/<[^>]+>/g, ' '))
@@ -116,6 +121,11 @@ function everyDay(from: string, to: string): string[] {
     days.push(new Date(day).toISOString().slice(0, 10))
   return days
 }
+
+// The rows of one show that aren't a start of their own, like the Everly Brothers' "Doors open:",
+// "Interval:", "Act 2:" and "Show concludes (approx.)" around its "Act 1:"
+const NOT_A_START =
+  /\b(?:doors?|interval|act (?:2|ii|two)|second act|conclud\w*|finish\w*|ends?)\b/i
 
 // Rows like "18, 19, 22 & 23 December | 11.00am, 2.30pm, & 7.00pm", or "First show | 1.00pm" for
 // every day of the run
@@ -129,6 +139,7 @@ function sessionsIn(
     const [days = '', times = ''] = [...row.matchAll(/<td[\s\S]*?<\/td>/g)].map(
       ([cell]) => textOf(cell),
     )
+    if (NOT_A_START.test(days)) return []
     const named = daysIn(days, today)
     const onDays =
       named.length > 0 || !run.from
@@ -148,6 +159,11 @@ function runsFor(text: string): number | undefined {
   return minutes > 0 ? minutes : undefined
 }
 
+function blurbOf(html: string): string {
+  const quoted = /"description"\s*:\s*("(?:[^"\\]|\\.)*")/.exec(html)?.[1]
+  return quoted ? (JSON.parse(quoted) as string) : ''
+}
+
 const ldDate = (html: string, key: string) =>
   new RegExp(`"${key}"\\s*:\\s*"(\\d{4}-\\d{2}-\\d{2})`).exec(html)?.[1]
 
@@ -155,11 +171,13 @@ export function readCrownShow(html: string, today: string): CrownShowPage {
   const run = { from: ldDate(html, 'startDate'), to: ldDate(html, 'endDate') }
   const pricing = /Ticket Pricing<\/h2>\s*(<div[\s\S]*?<\/div>)/.exec(html)?.[1]
   const length = runsFor(textOf(html))
+  const about = showType(blurbOf(html))
   return {
     ...run,
     sessions: sessionsIn(html, run, today),
     ...(length && { runsFor: length }),
     price: priceOf(textOf(pricing ?? '')),
+    ...(about && { about }),
   }
 }
 
@@ -168,11 +186,12 @@ function toEvent(show: CrownShow, page: CrownShowPage, start: Date): Event {
     ? new Date(start.getTime() + page.runsFor * MINUTE_MS)
     : addDays(startOfPerthDay(start), 1)
   const at = toPerthIso(start)
+  const type = showType(show.name, show.said, page.about ?? show.hinted)
   return {
     id: `${SOURCE}:${show.url.split('/').at(-1)}:${at.slice(0, 16)}`,
     kind: 'event',
     name: show.name,
-    ...(show.type && { type: show.type }),
+    ...(type && { type }),
     start: at,
     end: toPerthIso(end),
     allDay: false,

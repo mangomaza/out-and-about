@@ -7,8 +7,8 @@ import {
   readCrownShows,
 } from './crown-theatre.ts'
 
-// Saved from Crown Theatre's page and two of its shows on 7 Dec 2026, cut to the card grid's props,
-// the dates and running times, and the ticket prices
+// Saved from Crown Theatre's page and three of its shows on 7 Dec 2026, cut to the card grid's
+// props, the JSON-LD, the dates and running times, and the ticket prices
 const fixture = (name: string) =>
   readFileSync(
     new URL(`./fixtures/crown-theatre/${name}.html`, import.meta.url),
@@ -18,10 +18,12 @@ const fixture = (name: string) =>
 const SHOWS = 'https://www.crownperth.com.au/entertainment/crown-theatre/shows'
 const SANTA = `${SHOWS}/santa-claus-the-musical`
 const COSENTINO = `${SHOWS}/cosentino-tricked`
+const EVERLY = `${SHOWS}/the-everly-brothers-and-roy-orbison`
 const PAGES: Record<string, string> = {
   [LIST]: fixture('crown-theatre'),
   [SANTA]: fixture('santa-claus-the-musical'),
   [COSENTINO]: fixture('cosentino-tricked'),
+  [EVERLY]: fixture('the-everly-brothers-and-roy-orbison'),
 }
 
 // Crown's site, answering from the fixtures, and a 404 for anything else
@@ -98,6 +100,36 @@ describe('crownTheatre', () => {
     ])
   })
 
+  // Crown files the Everly Brothers and Roy Orbison tribute under Comedy, the same as Jim Jefferies,
+  // so Comedy only counts when neither the name nor the show's own blurb says what it is. Its
+  // running times are doors, two acts and an interval, which are one show.
+  it('types a show by its blurb over a loose category, and reads one show from its acts', async () => {
+    const events = await crownTheatre({
+      ...quiet,
+      now: new Date('2027-05-30T10:00:00+08:00'),
+    }).fetchEvents(fakeSite().fetcher)
+
+    expect(events).toEqual([
+      {
+        id: 'crown-theatre:the-everly-brothers-and-roy-orbison:2027-06-02T19:30',
+        kind: 'event',
+        name: 'The Everly Brothers and Roy Orbison',
+        type: 'live music',
+        start: '2027-06-02T19:30:00+08:00',
+        end: '2027-06-02T21:50:00+08:00',
+        allDay: false,
+        venue: 'Crown Theatre Perth',
+        lat: -31.95974,
+        lon: 115.8951,
+        price: 'paid',
+        priceFrom: 79.95,
+        url: EVERLY,
+        source: 'crown-theatre',
+        credit: CREDIT,
+      },
+    ])
+  })
+
   it('says what it found and how many requests it took', async () => {
     const lines: string[] = []
     await crownTheatre({
@@ -155,9 +187,10 @@ describe('readCrownShows', () => {
       url: SANTA,
       from: '2026-12-18',
       to: '2026-12-24',
-      type: 'theatre',
+      said: 'theatre',
     })
-    expect(shows.map(({ type }) => type)).toEqual([
+    // Musical, Concert, Tribute and Dance say what a show is, Comedy only hints, and Other says nothing
+    expect(shows.map(({ said, hinted }) => said ?? hinted)).toEqual([
       'theatre',
       undefined,
       'comedy',
@@ -178,10 +211,27 @@ describe('readCrownShows', () => {
       'comedy',
       'comedy',
     ])
+    expect(
+      shows.filter(({ hinted }) => hinted).map(({ name }) => name),
+    ).toEqual([
+      'Jim Jefferies – Son of a Carpenter (Resurrected!)',
+      'The Everly Brothers and Roy Orbison',
+      'Ali Wong Live',
+      'Tommy Little - Shafted',
+    ])
   })
 })
 
 describe('readCrownShow', () => {
+  it('reads what the blurb says the show is', () => {
+    expect(
+      readCrownShow(
+        fixture('the-everly-brothers-and-roy-orbison'),
+        '2026-12-07',
+      ).about,
+    ).toBe('live music')
+  })
+
   it('reads the run, the running times, how long it runs and the cheapest ticket', () => {
     const show = readCrownShow(fixture('cosentino-tricked'), '2026-12-07')
 
