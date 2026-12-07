@@ -128,6 +128,12 @@ describe('With kids', () => {
     ).toBe(false)
   })
 
+  it('keeps a market event, the same as a market place', () => {
+    expect(
+      isForKids({ ...event('Twilight Food Market', 1), type: 'market' }),
+    ).toBe(true)
+  })
+
   it('keeps a kids event that has another type, by its name', () => {
     expect(isForKids({ ...event('Kids Comedy Hour', 1), type: 'comedy' })).toBe(
       true,

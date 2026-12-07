@@ -22,7 +22,7 @@ Zoos (`tourism=zoo`) and aquariums (`tourism=aquarium`) are culture, need hours,
 
 None of them need a new colour. Each outdoor kind has its own, and the rest take their group's, so restaurants use `--kind-food`, markets `--kind-event`, and art, zoos and aquariums `--kind-culture`. On `--card` those are 6.95, 6.28 and 7.54 to 1 by day and 9.16, 6.01 and 9.59 by night, and the lowest on a pressed card is 4.99.
 
-On the swipe deck's mood chips (ADR-031) restaurants get one of their own, Dinner, after A drink, since none of the others fit and "where's dinner?" is the question at 6 pm. Public art, the zoo and the aquarium go under Culture and markets under What's on, the same as their groups. With kids keeps the zoo, the aquarium, markets and public art, which are all fine for kids as they are, and leaves restaurants out like the cafés and bars.
+On the swipe deck's mood chips (ADR-031) restaurants get one of their own, Dinner, after A drink, since none of the others fit and "where's dinner?" is the question at 6 pm. Public art, the zoo and the aquarium go under Culture and markets under What's on, the same as their groups. With kids keeps the zoo, the aquarium, markets and public art, which are all fine for kids as they are, and leaves restaurants out like the cafés and bars. Events typed as markets count too, so the Twilight Food Market goes in With kids the same as Fremantle Markets does.
 
 ## Consequences
 
