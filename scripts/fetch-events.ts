@@ -3,6 +3,8 @@ import { dirname, join } from 'node:path'
 import type { EventsFile } from '../src/event.ts'
 import type { Place } from '../src/place.ts'
 import { armadaleEvents } from './armadale.ts'
+import { artGallery } from './art-gallery.ts'
+import { artsCultureTrust } from './arts-culture-trust.ts'
 import { bayswaterEvents } from './bayswater.ts'
 import { belmontEvents } from './belmont.ts'
 import { canningEvents } from './canning.ts'
@@ -28,9 +30,11 @@ import {
 import { gosnellsEvents } from './gosnells.ts'
 import { kingsParkEvents } from './kings-park.ts'
 import { perthFestival } from './perth-festival.ts'
+import { stateLibrary } from './state-library.ts'
 import { subiacoEvents } from './subiaco.ts'
 import { visitPerth } from './visit-perth.ts'
 import { waMuseum } from './wa-museum.ts'
+import { waso } from './waso.ts'
 
 // The deploy runs build-places first, so the site's places.json is next to events.json, and the
 // councils look up the venues their table doesn't have among its parks (ADR-040). On a laptop
@@ -77,6 +81,10 @@ function sourcesToFetch(places: Place[]): EventSource[] {
     astorTheatre(),
     lyricsUnderground(),
     metroCity(),
+    waso(),
+    artGallery(),
+    stateLibrary(),
+    artsCultureTrust(),
   ]
   if (credentials) return [...sources, eventfinda(credentials)]
   console.log(

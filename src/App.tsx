@@ -205,6 +205,30 @@ const THANKED = [
     name: 'Metro City',
     href: 'https://metroconcertclub.com/events',
   },
+  {
+    source: 'waso',
+    the: true,
+    name: 'West Australian Symphony Orchestra',
+    href: 'https://www.waso.com.au/whats-on',
+  },
+  {
+    source: 'art-gallery',
+    the: true,
+    name: 'Art Gallery of Western Australia',
+    href: 'https://artgallery.wa.gov.au/whats-on/',
+  },
+  {
+    source: 'state-library',
+    the: true,
+    name: 'State Library of Western Australia',
+    href: 'https://slwa.wa.gov.au/whats-on/events',
+  },
+  {
+    source: 'arts-culture-trust',
+    the: true,
+    name: 'Arts and Culture Trust',
+    href: 'https://www.artsculturetrust.wa.gov.au/all-events',
+  },
 ]
 
 type Tab = 'picks' | 'map' | 'saved'
