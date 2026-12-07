@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html><head><title>Vic Park Markets &raquo; Town of Victoria Park</title></head>
+<body>
+<div class="event-detail-panel">
+                    <div class="location-info">
+                        <h2 class="h4">Event Details</h2>
+                        <p><span class="detail-label">Time: </span>8:00am-12:00pm</p>
+                        <p>
+                            <span class="detail-label">
+                                <span id="ContentPlaceHolder1_Events_usercontrol_lblLocation">Location</span>
+                            </span>John MacMillan Park, Kent St, East Victoria Park WA 6101
+                        </p>
+                        <p><span class="detail-label">Cost: </span>Free</p>
+                        <p class="events-detail-category"><span class="detail-label">Category: </span>General, Nutrition, Youth, Sustainability Workshops</p>
+                        <p class="events-detail-type"><span class="detail-label">Type: </span>General</p>
+                        <p class="events-detail-audience"><span class="detail-label">Audience: </span>All Ages</p>
+                    </div>
+                    <div class="upcoming-eventdates">
+                        <h2 class="h4">Event Date(s)</h2>
+                        <ul>
+                                <li>
+                                    <div class="date">
+                                        Sunday, 13 December 2026
+                                        &nbsp;|&nbsp;8:00AM&nbsp;-&nbsp;12:00PM
+                                    </div>
+                                </li>
+                                <li>
+                                    <div class="date">
+                                        Sunday, 20 December 2026
+                                        &nbsp;|&nbsp;8:00AM&nbsp;-&nbsp;12:00PM
+                                    </div>
+                                </li>
+                                <li>
+                                    <div class="date">
+                                        Sunday, 27 December 2026
+                                        &nbsp;|&nbsp;8:00AM&nbsp;-&nbsp;12:00PM
+                                    </div>
+                                </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+<script>
+    (function () {
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.spark-like-control').forEach(function (container) {
+                if (container.dataset.likeInit) return;
+                container.dataset.likeInit = '1';
+                var btn = container.querySelector('.spark-like-btn');
+                if (!btn) return;
+                btn.addEventListener('click', function () {
+                    var msgEl = container.querySelector('.spark-like-message');
+                    if (btn.getAttribute('data-require-login')) {
+                        msgEl.textContent = 'Please log in to like this item.';
+                        msgEl.style.display = 'block';
+                        setTimeout(function () { msgEl.style.display = 'none'; }, 3000);
+                        return;
+                    }
+                    btn.disabled = true;
+                    msgEl.style.display = 'none';
+                    var errorEl = container.querySelector('.spark-like-error');
+                    var badge = container.querySelector('.spark-like-badge');
+                    $.ajax({
+                        type: 'POST',
+                        url: '/api/cms/v1/likes/' + container.getAttribute('data-module-id') + '/' + container.getAttribute('data-entity-id'),
+                        contentType: 'application/json',
+                        success: function (data) {
+                            btn.disabled = false;
+                            if (data.likeCount > 0) {
+                                badge.textContent = data.likeCount;
+                                badge.style.display = 'block';
+                            } else {
+                                badge.style.display = 'none';
+                            }
+                            if (data.liked) {
+                                btn.classList.add('spark-like-btn--active');
+                            } else {
+                                btn.classList.remove('spark-like-btn--active');
+                            }
+                        },
+                        error: function () {
+                            errorEl.textContent = 'Unable to process your request. Please try again.';
+                            errorEl.style.display = '';
+                            btn.disabled = false;
+                        }
+                    });
+                });
+            });
+        });
+    }());
+</script>
+        
+<p class="module-return"><a class="btn btn-primary" href="/events/">Back to All Events</a></p>
+</body></html>
