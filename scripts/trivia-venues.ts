@@ -319,4 +319,17 @@ export const TRIVIA_VENUES = new Map<string, Venue>([
     'The White Horse Tavern',
     { name: 'The White Horse Tavern', lat: -32.31285, lon: 115.81435 },
   ],
+  // Quiz Meisters' list only gives the suburb, but each venue's own page has its address
+  // node/13762976487, The Berwick Bar and Kitchen at the same 15 Hill View Terrace
+  ['Baillie Hill', { name: 'Baillie Hill', lat: -31.99337, lon: 115.90823 }],
+  // 27 Welwyn Avenue, between the post office at 15 (node/4594138904) and 33 (node/2147471961)
+  ["Henry M's", { name: "Henry M's", lat: -32.01531, lon: 115.86853 }],
+  // way/4828215, Karrinyup Shopping Centre, which is 200 Karrinyup Road
+  ['Ciao Dandy', { name: 'Ciao Dandy', lat: -31.87698, lon: 115.77922 }],
+  // 61 Key Largo Drive isn't mapped, so this is 36 (node/9572098291), the middle of a street that's
+  // 700 m end to end
+  [
+    "Dave & Buster's Clarkson",
+    { name: "Dave & Buster's", lat: -31.69024, lon: 115.7191 },
+  ],
 ])
