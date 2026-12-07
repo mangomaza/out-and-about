@@ -14,7 +14,7 @@ export type Kind =
   // can take them alongside the places
   | 'event'
 
-// Shuffle rounds go round these in this order, so every group in range gets a slot (ADR-013)
+// The rounds go round these in this order, so every group in range gets a slot (ADR-013)
 export const GROUPS = [
   'outdoors',
   'food and drink',
@@ -68,7 +68,7 @@ export interface Suburb {
 
 // A photo from Wikimedia Commons, hosted with the app, and the credit its licence needs (ADR-011)
 export interface Photo {
-  // Under the app's address, like photos/<sha1>-960-q30.webp
+  // Under the app's address, like photos/<sha1>-960-4x3-720-q35.webp
   src: string
   width: number
   height: number

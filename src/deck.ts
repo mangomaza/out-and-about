@@ -1,4 +1,4 @@
-// The swipe deck on the Picks tab, one card at a time (ADR-031). The order is the shuffle rounds one
+// The swipe deck on the Picks tab, one card at a time (ADR-031). The order is the rounds one
 // after another, so the groups stay mixed and nothing comes up twice (ADR-008, ADR-013). Where
 // you are in it is React state only, a list of the cards you've been through and what you did with
 // each, so a new location or a changed switch starts the deck over.
