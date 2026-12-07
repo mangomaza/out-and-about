@@ -249,19 +249,27 @@ function daysLeft(event: Event, copies: Event[]): Event[] {
   return runs
 }
 
-// Perth Festival's copy has the show's own start, where Visit Perth's films start when the doors
-// open, and Eventfinda's sessions and prices come from the tickets, so theirs are the copies that
-// stay, in that order (ADR-018, ADR-046)
-const FIRST_CHOICES = ['perth-festival', 'eventfinda']
+// A venue's own list has its own times, like the Astor's 8 pm for Joost Klein where Eventfinda had
+// 5 pm, which is 8 pm in Sydney (ADR-048). Perth Festival's copy has the show's own start, where
+// Visit Perth's films start when the doors open, and Eventfinda's sessions and prices come from
+// the tickets, so theirs are the copies that stay, in that order (ADR-018, ADR-046).
+const FIRST_CHOICES = [
+  'rac-arena',
+  'astor-theatre',
+  'lyrics-underground',
+  'metro-city',
+  'perth-festival',
+  'eventfinda',
+]
 
 const choice = ({ source }: Event) => {
   const index = FIRST_CHOICES.indexOf(source)
   return index < 0 ? FIRST_CHOICES.length : index
 }
 
-// When two listings with times are the same thing, the festival's copy stays, then Eventfinda's
-// over Visit Perth's, and between two from the same source, like two Visit Perth pages for one
-// free film, the one whose id comes first does. The sources' order can change between runs, and
+// When two listings with times are the same thing, a venue's own copy stays, then the festival's,
+// then Eventfinda's over Visit Perth's, and between two from the same source, like two Visit Perth
+// pages for one free film, the one whose id comes first does. The sources' order can change between runs, and
 // the id is what a saved pick and a shared link hold on to, so it has to be the same one every time.
 function listingsToKeep(listings: Event[]): Set<Event> {
   const firstChoiceFirst = [...listings].sort(

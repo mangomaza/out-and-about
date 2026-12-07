@@ -153,6 +153,12 @@ describe('With kids', () => {
     expect(isForKids(event('KIDS ROCK', 1))).toBe(true)
   })
 
+  it("never keeps an 18+ event, even when its name or type says it's for kids", () => {
+    const lateNight = { ...event('Kid Kenobi All Night', 1), adultsOnly: true }
+    expect(isForKids(lateNight)).toBe(false)
+    expect(isForKids({ ...lateNight, type: 'kids' })).toBe(false)
+  })
+
   it('leaves out a park with no facilities at all', () => {
     expect(isForKids(place('park', 1))).toBe(false)
   })
