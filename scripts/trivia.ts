@@ -30,8 +30,9 @@ export interface QuizNight {
   venue: string
   // The bit of the address with the suburb in it, like "Perth CBD" or "Hillarys Boat Harbour"
   suburb: string
-  // 0 is Sunday. A weekly night has this and a one-off has on.
+  // 0 is Sunday. A recurring night has a weekday and a one-off has on.
   weekday?: number
+  week?: 1 | 2 | 3 | 4 | 'last'
   on?: string
   // Days a special takes the weekly night's place, like 2026-12-10
   except?: string[]
@@ -95,6 +96,26 @@ export const weekdayOf = (text: string) => {
   return index < 0 ? undefined : index
 }
 
+const MONTHLY =
+  /^(first|second|third|fourth|last)\s+(\w+)\s+of\s+(?:(?:the|each)\s+)?month$/i
+const MONTH_WEEKS = new Map<string, NonNullable<QuizNight['week']>>([
+  ['first', 1],
+  ['second', 2],
+  ['third', 3],
+  ['fourth', 4],
+  ['last', 'last'],
+])
+
+// "First Wednesday of the month" or "Last Tuesday of each month"
+export function monthlyOf(text: string) {
+  const match = MONTHLY.exec(text.trim())
+  if (!match) return undefined
+  const week = MONTH_WEEKS.get(match[1].toLowerCase())
+  const weekday = weekdayOf(match[2])
+  if (week === undefined || weekday === undefined) return undefined
+  return { week, weekday }
+}
+
 const CLOCK = /(\d{1,2})(?:[:.](\d{2}))?\s*([ap])\.?m\b/i
 
 // "Quiz starts 7:00pm", "@ 7.30pm" or "7pm", as 19:30
@@ -124,8 +145,8 @@ export interface Run {
   end: Date
 }
 
-// A weekly night on each of its days in the window, or a one-off on its day, as long as it hasn't
-// finished yet
+// The matching days in the window for a weekly night, monthly night or one-off, as long as it
+// hasn't finished yet
 export function sessionsOf(night: QuizNight, now: Date): Run[] {
   const [hours, minutes] = night.time.split(':').map(Number)
   const today = startOfPerthDay(now)
@@ -133,10 +154,15 @@ export function sessionsOf(night: QuizNight, now: Date): Run[] {
   for (let days = 0; days <= WINDOW_DAYS; days += 1) {
     const midnight = addDays(today, days)
     const day = perthDate(midnight)
+    const local = perthTime(midnight)
     const isOn =
       night.on !== undefined
         ? day === night.on
-        : perthTime(midnight).weekday === night.weekday &&
+        : local.weekday === night.weekday &&
+          (night.week === undefined ||
+            night.week === Math.ceil(local.day / 7) ||
+            (night.week === 'last' &&
+              perthTime(addDays(midnight, 7)).month !== local.month)) &&
           !night.except?.includes(day) &&
           (night.from === undefined || day >= night.from)
     if (!isOn) continue

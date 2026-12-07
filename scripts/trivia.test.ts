@@ -3,6 +3,7 @@ import type { Place, Suburb } from '../src/place.ts'
 import {
   type QuizNight,
   clockOf,
+  monthlyOf,
   placeFor,
   quizEvents,
   sessionsOf,
@@ -52,6 +53,27 @@ describe('clockOf', () => {
   })
 })
 
+describe('monthlyOf', () => {
+  it.each([
+    ['First Wednesday of the month', 1, 3],
+    ['First Wednesday of the Month', 1, 3],
+    ['Last Tuesday of each month', 'last', 2],
+    ['Last Thursday of the Month', 'last', 4],
+    ['SECOND Monday of each month', 2, 1],
+    ['Third Friday of month', 3, 5],
+    ['Fourth Saturday of the month', 4, 6],
+  ])('reads %s', (text, week, weekday) => {
+    expect(monthlyOf(text)).toEqual({ week, weekday })
+  })
+
+  it.each(['Fortnightly @ 7pm', 'Every 2nd Thursday', 'Every Monday'])(
+    'leaves out %s',
+    (text) => {
+      expect(monthlyOf(text)).toBeUndefined()
+    },
+  )
+})
+
 describe('suburbIn', () => {
   it("finds the app's suburb in a bit of an address, the longest one first", () => {
     expect(suburbIn('West Perth', SUBURBS)?.name).toBe('West Perth')
@@ -74,6 +96,31 @@ describe('sessionsOf', () => {
         end: new Date('2026-12-15T20:30:00+08:00'),
       },
     ])
+  })
+
+  it('finds monthly dates across a year end in Perth and still keeps weekly dates', () => {
+    const acrossNewYear = new Date('2026-12-28T00:00:00+08:00')
+    const starts = (overrides: Partial<QuizNight>) =>
+      sessionsOf(night(overrides), acrossNewYear).map(({ start }) => start)
+
+    expect(starts({ weekday: 3, week: 1 })).toEqual([
+      new Date('2027-01-06T18:30:00+08:00'),
+    ])
+    expect(starts({ weekday: 2, week: 'last' })).toEqual([
+      new Date('2026-12-29T18:30:00+08:00'),
+    ])
+    expect(starts({ weekday: 2 })).toEqual([
+      new Date('2026-12-29T18:30:00+08:00'),
+      new Date('2027-01-05T18:30:00+08:00'),
+    ])
+  })
+
+  it('keeps the fourth Tuesday when there is a fifth that month', () => {
+    expect(
+      sessionsOf(night({ week: 4 }), new Date('2026-12-21T08:00:00+08:00')).map(
+        ({ start }) => start,
+      ),
+    ).toEqual([new Date('2026-12-22T18:30:00+08:00')])
   })
 
   it("keeps tonight's while it's still on and drops it once it's over", () => {
