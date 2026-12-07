@@ -141,8 +141,8 @@ describe('eventLabel', () => {
 
   it('leads with the type when the event has one', () => {
     expect(
-      eventLabel(event({ type: 'music', price: 'paid', priceFrom: 25 })),
-    ).toBe('Music · from $25')
+      eventLabel(event({ type: 'live music', price: 'paid', priceFrom: 25 })),
+    ).toBe('Live music · from $25')
     expect(eventLabel(event({ type: 'kids', price: 'free' }))).toBe(
       'Kids · Free',
     )

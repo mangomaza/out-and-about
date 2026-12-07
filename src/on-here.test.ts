@@ -411,7 +411,7 @@ describe('describeOnHere', () => {
     expect(describeOnHere(market, mondayMorning)).toBe(
       'A market here tonight, 6 pm',
     )
-    const gig = { ...hospoHoedown, type: 'music' as const }
+    const gig = { ...hospoHoedown, type: 'live music' as const }
     expect(describeOnHere(gig, mondayMorning)).toBe(
       'Live music here tonight, 6 pm',
     )

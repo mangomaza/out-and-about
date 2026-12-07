@@ -160,7 +160,7 @@ function dayOf(start: Date, now: Date): string {
 // What's on, to start a sentence with, since the card's short "Kids" would read like the kids are
 // what's there
 const WHATS_ON: Record<EventType, string> = {
-  music: 'Live music',
+  'live music': 'Live music',
   comedy: 'Comedy',
   theatre: 'Theatre',
   dance: 'Dance',

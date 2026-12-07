@@ -388,7 +388,7 @@ describe('countBySource', () => {
       source: 'eventfinda',
       price: 'paid' as const,
       priceFrom: 25,
-      type: 'music' as const,
+      type: 'live music' as const,
     }
     const picnic = {
       ...event(

@@ -353,7 +353,7 @@ describe('typeOf', () => {
     expect(typeOf('Tennis Ball Social Cricket', 'Sporting')).toBe('sport')
     expect(
       typeOf('Brass on the Grass', 'Community,Concert,Food and drink'),
-    ).toBe('music')
+    ).toBe('live music')
     expect(
       typeOf('Fringe World Festival', 'Concert,Music festival,Food and drink'),
     ).toBe('festival')
@@ -385,7 +385,7 @@ describe('toEvents', () => {
         id: 'city-of-perth:EVI-2026/187:2026-12-06',
         kind: 'event',
         name: 'Brass on the Grass',
-        type: 'music',
+        type: 'live music',
         start: '2026-12-06T00:00:00+08:00',
         end: '2026-12-07T00:00:00+08:00',
         allDay: true,

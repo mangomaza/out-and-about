@@ -311,7 +311,7 @@ export function venueOf(address: string | null): string {
 const STYLES_IN_ORDER: [string, EventType][] = [
   ['Sporting', 'sport'],
   ['Music festival', 'festival'],
-  ['Concert', 'music'],
+  ['Concert', 'live music'],
 ]
 
 export function typeOf(

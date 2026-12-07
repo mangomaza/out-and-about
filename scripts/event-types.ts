@@ -10,7 +10,7 @@ const NAME_WORDS: [EventType, RegExp][] = [
   ['market', /\b(?:markets?|bazaars?)\b/i],
   ['dance', /\b(?:dance|dancing|ballet)\b/i],
   [
-    'music',
+    'live music',
     /\b(?:music|jazz|blues|concerts?|gigs?|bands?|orchestras?|symphony|choirs?|carols|carollers|singing|acoustic)\b/i,
   ],
   [

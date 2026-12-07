@@ -2,10 +2,10 @@
 export type Price = 'free' | 'paid' | 'unknown'
 
 // What kind of thing an event is, from its source's own category or failing that its name
-// (ADR-026). A small fixed set, so a card can say "Music" and never a source's own wording, and
-// each one short enough that "Music · from $125" still fits beside Share and Apple Maps.
+// (ADR-026). A small fixed set, so a card can say "Live music" and never a source's own wording.
+// Kids and food are one word so their label fits beside Share and Apple Maps.
 export const EVENT_TYPES = [
-  'music',
+  'live music',
   'comedy',
   'theatre',
   'dance',

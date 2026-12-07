@@ -201,7 +201,7 @@ describe('typeOf', () => {
       [
         "Christmas Carols on the His Majesty's Theatre Balcony",
         ['Christmas', 'Concerts', 'Live music', 'Free', 'Adults'],
-        'music',
+        'live music',
       ],
       ['Hospo Hoedown', ['Dance', 'Food & drink', 'Ticketed'], 'dance'],
       ['FREE FESTIVE FLICKS FOR KIDS', ['Christmas', 'Cinema', 'Kids'], 'film'],

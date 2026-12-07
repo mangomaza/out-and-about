@@ -109,7 +109,7 @@ const SPORT = [
   'Wrestling',
 ]
 const CATEGORY_TYPES = new Map<string, EventType>([
-  ...LIVE_MUSIC.map((name): [string, EventType] => [name, 'music']),
+  ...LIVE_MUSIC.map((name): [string, EventType] => [name, 'live music']),
   ...SPORT.map((name): [string, EventType] => [name, 'sport']),
   ['Comedy', 'comedy'],
   ['Theatre', 'theatre'],

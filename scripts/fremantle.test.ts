@@ -359,7 +359,7 @@ describe('typeOf', () => {
         'Sunday Music at WFAC: Blak Christmas',
         detailsOf('sunday-music-at-wfac-blak-christmas').types,
       ),
-    ).toBe('music')
+    ).toBe('live music')
     expect(
       typeOf('A Very Freo Christmas', detailsOf('a-very-freo-christmas').types),
     ).toBe('kids')
