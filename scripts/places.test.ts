@@ -57,6 +57,78 @@ describe('toPlaces', () => {
     expect(walk).toMatchObject({ kind: 'walk', lat: -32.01, lon: 115.75 })
   })
 
+  it("works out a trail's length, shape and start from its ways, without its side trips", () => {
+    const places = toPlaces([
+      {
+        type: 'relation',
+        id: 3,
+        bounds: {
+          minlat: -32.0,
+          minlon: 115.9,
+          maxlat: -32.0,
+          maxlon: 115.921,
+        },
+        tags: { route: 'foot', name: 'River Walk' },
+        members: [
+          {
+            type: 'way',
+            role: '',
+            geometry: [
+              { lat: -32.0, lon: 115.9 },
+              { lat: -32.0, lon: 115.921 },
+            ],
+          },
+          {
+            type: 'way',
+            role: 'excursion',
+            geometry: [
+              { lat: -32.0, lon: 115.91 },
+              { lat: -32.01, lon: 115.91 },
+            ],
+          },
+          { type: 'node', role: 'guidepost' },
+        ],
+      },
+      // A car park about 170 m from the east end
+      {
+        type: 'way',
+        id: 4,
+        center: { lat: -32.0015, lon: 115.921 },
+        tags: { amenity: 'parking' },
+      },
+    ])
+    expect(places).toEqual([
+      expect.objectContaining({
+        id: 'relation/3',
+        walk: { km: 2, start: [-32.0, 115.921], loop: false },
+      }),
+    ])
+  })
+
+  it('marks a beach on the sea, and leaves one on the river or a lake alone', () => {
+    const places = toPlaces([
+      {
+        type: 'way',
+        id: 1,
+        center: { lat: -31.99, lon: 115.75 },
+        tags: { natural: 'beach', name: 'Cottesloe Beach' },
+      },
+      { type: 'sea_beach', id: 1, tags: { osm_type: 'way' } },
+      {
+        type: 'way',
+        id: 2,
+        center: { lat: -32.0, lon: 115.85 },
+        tags: { natural: 'beach', name: 'Como Beach' },
+      },
+      // The same number on a node isn't the same beach
+      { type: 'sea_beach', id: 2, tags: { osm_type: 'node' } },
+    ])
+    expect(places.map(({ name, sea }) => [name, sea])).toEqual([
+      ['Cottesloe Beach', true],
+      ['Como Beach', undefined],
+    ])
+  })
+
   it('keeps a park outline and puts the park in the middle of its bounds', () => {
     const [park] = toPlaces([
       {
@@ -560,6 +632,7 @@ describe('toPlaces', () => {
         suburb: 'Rockingham',
         outline: [square],
         unnamed: true,
+        sea: true,
       },
     ])
   })
@@ -1104,6 +1177,23 @@ describe('shippedPlaces with facilities', () => {
     ])
   })
 
+  it('gives a place with accessible toilets plain toilets as well, for a copy of the app that only knows those', () => {
+    const [shipped] = shippedPlaces(
+      [westPark],
+      [
+        point('node/36', 'drinking_water', -31.905, 115.805),
+        point('node/37', 'accessible_toilets', -31.906, 115.806),
+        point('node/38', 'shade', -31.907, 115.807),
+      ],
+    )
+    expect(shipped.facilities).toEqual([
+      'toilets',
+      'accessible_toilets',
+      'shade',
+      'drinking_water',
+    ])
+  })
+
   it('gives nothing to a nature reserve, since only parks and beaches have the line', () => {
     const reserve = park('way/5', [-31.91, 115.8, -31.9, 115.81], 'walk')
     const [shipped] = shippedPlaces(
@@ -1477,7 +1567,7 @@ describe('facilitiesIn', () => {
         id: 5,
         lat: -31.95,
         lon: 115.85,
-        tags: { amenity: 'drinking_water' },
+        tags: { amenity: 'bench' },
       },
       {
         type: 'node',
@@ -1497,6 +1587,62 @@ describe('facilitiesIn', () => {
       { id: 'way/2', facility: 'toilets', lat: -31.96, lon: 115.86 },
       { id: 'way/4', facility: 'playground', lat: -31.95123, lon: 115.85123 },
     ])
+  })
+
+  it('keeps shelters, taps, showers and accessible toilets, but not a bus stop or carport', () => {
+    const at = { lat: -31.95, lon: 115.85 }
+    const facilities = facilitiesIn([
+      { type: 'node', id: 1, ...at, tags: { amenity: 'shelter' } },
+      {
+        type: 'node',
+        id: 2,
+        ...at,
+        tags: { amenity: 'shelter', shelter_type: 'picnic_shelter' },
+      },
+      {
+        type: 'node',
+        id: 3,
+        ...at,
+        tags: { amenity: 'shelter', shelter_type: 'public_transport' },
+      },
+      {
+        type: 'node',
+        id: 4,
+        ...at,
+        tags: { amenity: 'shelter', shelter_type: 'parking' },
+      },
+      { type: 'node', id: 5, ...at, tags: { amenity: 'drinking_water' } },
+      { type: 'node', id: 6, ...at, tags: { amenity: 'shower' } },
+      {
+        type: 'node',
+        id: 7,
+        ...at,
+        tags: { amenity: 'toilets', wheelchair: 'yes' },
+      },
+      {
+        type: 'node',
+        id: 8,
+        ...at,
+        tags: { amenity: 'toilets', wheelchair: 'designated' },
+      },
+      {
+        type: 'node',
+        id: 9,
+        ...at,
+        tags: { amenity: 'toilets', wheelchair: 'limited' },
+      },
+    ])
+    expect(
+      Object.fromEntries(facilities.map(({ id, facility }) => [id, facility])),
+    ).toEqual({
+      'node/1': 'shade',
+      'node/2': 'shade',
+      'node/5': 'drinking_water',
+      'node/6': 'showers',
+      'node/7': 'accessible_toilets',
+      'node/8': 'accessible_toilets',
+      'node/9': 'toilets',
+    })
   })
 
   it('leaves out a playground or toilets that are private', () => {

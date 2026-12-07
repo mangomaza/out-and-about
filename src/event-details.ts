@@ -1,4 +1,4 @@
-import type { Event } from './event.ts'
+import { EVENT_TYPES, type Event } from './event.ts'
 import { describeDistance } from './pick-details.ts'
 import {
   clockLabel,
@@ -26,20 +26,38 @@ function dollars(amount: number): string {
   return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`
 }
 
-// The card's label carries the price, like "Event · Free" or "Event · from $25", and not sure says
-// nothing rather than guess
-export function eventLabel({ price, priceFrom }: Event): string {
-  if (price === 'free') return 'Event · Free'
+const capitalised = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1)
+
+// "Live music" or "Kids", or just Event with no type. A type from a newer events.json
+// that this copy of the app doesn't know yet is Event too.
+export function typeLabel({ type }: Event): string {
+  return type && EVENT_TYPES.includes(type) ? capitalised(type) : 'Event'
+}
+
+// The card's label carries the type and price, like "Live music · from $25" or "Event · Free",
+// and not sure says nothing rather than guess
+export function eventLabel(event: Event): string {
+  const { price, priceFrom } = event
+  const type = typeLabel(event)
+  if (price === 'free') return `${type} · Free`
   if (price === 'paid') {
     return priceFrom === undefined
-      ? 'Event · Paid'
-      : `Event · from ${dollars(priceFrom)}`
+      ? `${type} · Paid`
+      : `${type} · from ${dollars(priceFrom)}`
   }
-  return 'Event'
+  return type
+}
+
+// 0 for later today, 1 for tomorrow, by Perth's calendar
+export function daysAheadOf(at: Date, now: Date): number {
+  return Math.round(
+    (startOfPerthDay(at).getTime() - startOfPerthDay(now).getTime()) / DAY_MS,
+  )
 }
 
 // A weekday is enough inside a week. Further out it gets the date, so it can't be read as this week's.
-function dayLabel(at: Date, daysAhead: number): string {
+export function dayLabel(at: Date, daysAhead: number): string {
   const { weekday, day, month } = perthTime(at)
   return daysAhead < 7
     ? WEEKDAYS[weekday]
@@ -56,10 +74,7 @@ function whenLabel(event: Event, now: Date): string {
   if (event.onUntil) return tillLabel(event.onUntil)
   const start = new Date(event.start)
   if (start <= now) return event.allDay ? 'today' : 'on now'
-  const daysAhead = Math.round(
-    (startOfPerthDay(start).getTime() - startOfPerthDay(now).getTime()) /
-      DAY_MS,
-  )
+  const daysAhead = daysAheadOf(start, now)
   if (event.allDay) return dayLabel(start, daysAhead)
   if (daysAhead === 0) return clockLabel(start)
   return `${dayLabel(start, daysAhead)} ${clockLabel(start)}`
@@ -68,12 +83,7 @@ function whenLabel(event: Event, now: Date): string {
 // "7:30 pm · Victoria Gardens · 1.4 km", "Sat 10 am", "On now" or "On till 31 Jan", all in Perth
 // time. The price goes in the label instead.
 export function describeEvent(event: Event, km: number, now: Date): string {
-  const when = whenLabel(event, now)
-  return [
-    when.charAt(0).toUpperCase() + when.slice(1),
-    event.venue,
-    describeDistance(km),
-  ]
+  return [capitalised(whenLabel(event, now)), event.venue, describeDistance(km)]
     .filter(Boolean)
     .join(' · ')
 }

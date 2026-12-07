@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { Event } from './event.ts'
-import { weekendName } from './event-filters.ts'
+import Icon, { type IconName } from './icons/Icon.tsx'
+import { MOODS } from './mood.ts'
 import Picks from './Picks.tsx'
 import SavedPicks from './SavedPicks.tsx'
 import type { Place, Suburb } from './place.ts'
-import type { Mode } from './ranking.ts'
 import { loadFreeOnly, loadMode, saveFreeOnly, saveMode } from './remembered.ts'
 import { announce } from './announce.ts'
 import {
@@ -17,10 +17,10 @@ import {
   withoutSharedParams,
 } from './shared-round.ts'
 import SharedPicks, { SharedBanner } from './SharedPicks.tsx'
-import { SHOW_OPTIONS, type Show } from './show.ts'
 import { measuredFrom } from './spot.ts'
 import SpotPicker from './SpotPicker.tsx'
-import type { When } from './switches.ts'
+import { describeSwitches } from './switch-line.ts'
+import SwitchSheet from './SwitchSheet.tsx'
 import { useEvents } from './use-events.ts'
 import { useLocation, type LocationState } from './use-location.ts'
 import { LookContext, useLook } from './use-look.ts'
@@ -37,19 +37,6 @@ import {
 import { describeWhereAndWhen, speakWhereAndWhen } from './where-and-when.ts'
 import type { Choices } from './widen.ts'
 
-const MODES: PillOption<Mode>[] = [
-  { value: 'walk', label: 'Walk' },
-  { value: 'drive', label: 'Drive' },
-]
-
-// "This weekend" won't fit beside Tonight and Free only on a 375 px phone, so it says Weekend and
-// VoiceOver still hears which one, which turns into Next weekend on a Sunday night (ADR-023)
-const whensAt = (now: Date): PillOption<When>[] => [
-  { value: 'now', label: 'Now' },
-  { value: 'tonight', label: 'Tonight' },
-  { value: 'weekend', label: 'Weekend', name: weekendName(now) },
-]
-
 // Eventfinda's terms want this link on any page showing their events (ADR-014), so it's there
 // whenever events.json has one, and Visit Perth and the City of Fremantle get the same thanks
 // when they're in (ADR-018, ADR-025)
@@ -57,74 +44,118 @@ const EVENTFINDA = 'eventfinda'
 const VISIT_PERTH = 'visit-perth'
 const FREMANTLE = 'fremantle'
 
-interface PillOption<T extends string> {
-  value: T
-  label: string
-  // What VoiceOver reads when it's more than the label on screen
-  name?: string
+type Tab = 'picks' | 'saved'
+
+// A Map tab can go on the end later without anything else changing
+const TABS: { value: Tab; label: string; icon: IconName; chosen: IconName }[] =
+  [
+    { value: 'picks', label: 'Picks', icon: 'deck', chosen: 'deck-fill' },
+    { value: 'saved', label: 'Saved', icon: 'saved', chosen: 'saved-fill' },
+  ]
+
+interface TabBarProps {
+  tab: Tab
+  choose: (tab: Tab) => void
 }
 
-interface PillProps<T extends string> {
-  label: string
-  options: PillOption<T>[]
-  value: T
-  onChange: (value: T) => void
-}
-
-function Pill<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: PillProps<T>) {
+// Fixed to the bottom, Bold icons with the chosen one in Fill and its label under it. Left and
+// right move along the tabs, the way a tab list does.
+function TabBar({ tab, choose }: TabBarProps) {
+  const tabs = useRef<HTMLDivElement>(null)
+  const move = (by: number) => {
+    const at = TABS.findIndex(({ value }) => value === tab)
+    const next = TABS[(at + by + TABS.length) % TABS.length]
+    choose(next.value)
+    tabs.current?.querySelector<HTMLElement>(`#tab-${next.value}`)?.focus()
+  }
   return (
-    <div className="pill" role="group" aria-label={label}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-label={option.name}
-          aria-pressed={value === option.value}
-          onClick={() => {
-            // Tapping the side that's already on isn't a change, so it doesn't leave a shared round
-            if (option.value !== value) onChange(option.value)
-          }}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
+    <nav className="tabs">
+      <div
+        ref={tabs}
+        role="tablist"
+        aria-label="Views"
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowRight') move(1)
+          if (event.key === 'ArrowLeft') move(-1)
+        }}
+      >
+        {TABS.map(({ value, label, icon, chosen }) => (
+          <button
+            key={value}
+            id={`tab-${value}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === value}
+            aria-controls={`panel-${value}`}
+            tabIndex={tab === value ? 0 : -1}
+            onClick={() => choose(value)}
+          >
+            <Icon name={tab === value ? chosen : icon} />
+            {label}
+          </button>
+        ))}
+      </div>
+    </nav>
   )
 }
 
-interface ShowSelectProps {
-  value: Show
-  onChange: (show: Show) => void
+// The O is the swim ring from the app icon (public/favicon.svg), drawn small. VoiceOver reads the
+// name from the hidden text, since the ring isn't a letter to it.
+function Wordmark() {
+  return (
+    <>
+      <span className="visually-hidden">Out and About</span>
+      <span className="wordmark" aria-hidden="true">
+        <svg className="wordmark-ring" viewBox="37 37 106 106">
+          <circle className="wordmark-float" cx="90" cy="90" r="40" />
+          <circle
+            className="wordmark-stripes"
+            cx="90"
+            cy="90"
+            r="40"
+            transform="rotate(-25 90 90)"
+          />
+        </svg>
+        ut and About
+      </span>
+    </>
+  )
 }
 
-// A native select dressed as a chip, so an iPhone opens its own picker for it, and it fits on Walk
-// and Drive's row instead of costing the screen a row of its own (ADR-021)
-function ShowSelect({ value, onChange }: ShowSelectProps) {
+interface MoodChipsProps {
+  choices: Choices
+  change: (next: Partial<Choices>) => void
+}
+
+// One row that scrolls sideways. With kids goes first, since it sits on top of whichever mood is
+// chosen and would be off the edge at the end of the row.
+function MoodChips({ choices, change }: MoodChipsProps) {
   return (
-    <span className="show" data-chosen={value !== 'all'}>
-      <label htmlFor="show" className="visually-hidden">
-        Show
-      </label>
-      <select
-        id="show"
-        value={value}
-        onChange={(event) => onChange(event.target.value as Show)}
+    <div className="moods" role="group" aria-label="What you're after">
+      <button
+        type="button"
+        className="chip"
+        aria-pressed={choices.withKids}
+        onClick={() => change({ withKids: !choices.withKids })}
       >
-        {SHOW_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M4.5 6.5 8 10l3.5-3.5" />
-      </svg>
-    </span>
+        With kids
+      </button>
+      <span className="moods-divider" aria-hidden="true" />
+      {MOODS.map(({ value, label }) => (
+        <button
+          key={value}
+          type="button"
+          className="chip"
+          aria-pressed={choices.mood === value}
+          onClick={() => {
+            // Tapping the one that's already on isn't a change, so it doesn't leave a shared link
+            if (choices.mood !== value) change({ mood: value })
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -162,6 +193,7 @@ function Problem({ text, retry, pickSuburb }: ProblemProps) {
 }
 
 interface BodyProps {
+  tab: Tab
   location: LocationState
   places: PlacesState
   events: Event[] | undefined
@@ -179,6 +211,7 @@ interface BodyProps {
 }
 
 function Body({
+  tab,
   location,
   places,
   events,
@@ -224,7 +257,7 @@ function Body({
   }
 
   const { here } = location
-  const { mode, when, freeOnly, show } = choices
+  const { mode, when, freeOnly, mood, withKids } = choices
   if (shared) {
     return (
       <SharedPicks
@@ -235,52 +268,74 @@ function Body({
         here={here}
         choices={choices}
         now={now}
+        weather={weather}
         forecast={forecast}
         savedIds={savedIds}
         toggleSaved={toggleSaved}
       />
     )
   }
-  // The saved list starts over when the app catches up with the time, so an ended event goes
-  if (show === 'saved') {
-    return (
-      <SavedPicks
-        key={`${mode}:${when}:${here.lat},${here.lon}:${now.getTime()}`}
-        places={places.places}
-        events={events}
-        here={here}
-        choices={choices}
-        now={now}
-        forecast={forecast}
-        savedIds={savedIds}
-        toggleSaved={toggleSaved}
-      />
-    )
-  }
+  // The deck stays drawn under the Saved tab, so where you were in it is still there coming back.
+  // The saved list only draws while it's open, and starts over when the app catches up with the
+  // time, so an ended event goes.
   return (
-    <Picks
-      key={`${mode}:${when}:${freeOnly}:${show}:${here.lat},${here.lon}`}
-      places={places.places}
-      events={events}
-      suburbs={places.suburbs}
-      here={here}
-      choices={choices}
-      now={now}
-      weather={weather}
-      choose={choose}
-      savedIds={savedIds}
-      toggleSaved={toggleSaved}
-    />
+    <>
+      <div
+        id="panel-picks"
+        className="panel"
+        role="tabpanel"
+        aria-labelledby="tab-picks"
+        hidden={tab !== 'picks'}
+      >
+        <Picks
+          key={`${mode}:${when}:${freeOnly}:${mood}:${withKids}:${here.lat},${here.lon}`}
+          places={places.places}
+          events={events}
+          here={here}
+          choices={choices}
+          now={now}
+          weather={weather}
+          forecast={forecast}
+          choose={choose}
+          savedIds={savedIds}
+          toggleSaved={toggleSaved}
+        />
+      </div>
+      <div
+        id="panel-saved"
+        className="panel"
+        role="tabpanel"
+        aria-labelledby="tab-saved"
+        hidden={tab !== 'saved'}
+      >
+        {tab === 'saved' && (
+          <SavedPicks
+            key={`${mode}:${when}:${here.lat},${here.lon}:${now.getTime()}`}
+            places={places.places}
+            events={events}
+            suburbs={places.suburbs}
+            here={here}
+            choices={choices}
+            now={now}
+            forecast={forecast}
+            savedIds={savedIds}
+            toggleSaved={toggleSaved}
+          />
+        )}
+      </div>
+    </>
   )
 }
 
 interface CreditsProps {
   events: Event[] | undefined
   hasWeather: boolean
+  hasSea: boolean
 }
 
-// Open-Meteo's CC BY 4.0 licence wants its credit wherever its forecast shows (ADR-019)
-function Credits({ events, hasWeather }: CreditsProps) {
+// Open-Meteo's CC BY 4.0 licence wants its credit wherever its forecast shows (ADR-019), and the
+// sea temperature it passes on from Copernicus wants Copernicus named as well (ADR-028)
+function Credits({ events, hasWeather, hasSea }: CreditsProps) {
   const hasEventfinda = events?.some(({ source }) => source === EVENTFINDA)
   const hasVisitPerth = events?.some(({ source }) => source === VISIT_PERTH)
   const hasFremantle = events?.some(({ source }) => source === FREMANTLE)
@@ -312,6 +367,20 @@ function Credits({ events, hasWeather }: CreditsProps) {
               Open-Meteo
             </a>{' '}
             (CC BY 4.0).
+          </>
+        )}
+        {hasSea && (
+          <>
+            {' '}
+            Sea temperatures generated using{' '}
+            <a
+              href="https://doi.org/10.48670/moi-00016"
+              target="_blank"
+              rel="noreferrer"
+            >
+              E.U. Copernicus Marine Service Information
+            </a>
+            .
           </>
         )}
       </p>
@@ -369,14 +438,17 @@ function Credits({ events, hasWeather }: CreditsProps) {
 }
 
 function App() {
-  // Walk or Drive and Free only stick between opens, and it's always Now and All kinds to start,
-  // since the app's mostly about right now and what you're after changes each time
+  // Walk or Drive and Free only stick between opens, and it's always Now and All without With kids
+  // to start, since the app's mostly about right now and what you're after changes each time
   const [choices, setChoices] = useState<Choices>(() => ({
     mode: loadMode(() => localStorage),
     when: 'now',
     freeOnly: loadFreeOnly(() => localStorage),
-    show: 'all',
+    mood: 'all',
+    withKids: false,
   }))
+  const [tab, setTab] = useState<Tab>('picks')
+  const [isSwitching, setIsSwitching] = useState(false)
   // A friend's round or ?at= on its own, read once as the app opens. A shared round's mode and when
   // only last while it's showing, and never go into choices, so they're never remembered (ADR-022).
   const [link] = useState(() => readLink(window.location.search))
@@ -395,6 +467,7 @@ function App() {
   const [isPicking, setIsPicking] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
   const line = useRef<HTMLButtonElement>(null)
+  const switches = useRef<HTMLButtonElement>(null)
   const opener = useRef<HTMLElement>(null)
   const start = measuredFrom(shared?.at ?? picked, location)
   // Until a weekly pull has saved the suburbs there's nothing to pick, so the line stays plain text
@@ -452,6 +525,14 @@ function App() {
     wasPicking.current = isPicking
   }, [isPicking])
 
+  // The sheet's a native dialog, which hands focus back by itself, but not always once the deck
+  // behind it has been drawn again
+  const wasSwitching = useRef(false)
+  useEffect(() => {
+    if (wasSwitching.current && !isSwitching) switches.current?.focus()
+    wasSwitching.current = isSwitching
+  }, [isSwitching])
+
   const choose = (next: Choices) => {
     setChoices(next)
     saveMode(() => localStorage, next.mode)
@@ -481,10 +562,11 @@ function App() {
     const note = forecast && describeWeather(forecast, when, now)
     return {
       text: describeWhereAndWhen(placeList, here, when, now, pickedName, note),
-      // Only with the weather on it, so without any the button reads the way it always has
-      label:
-        note &&
-        `${speakWhereAndWhen(placeList, here, when, now, pickedName, note)}, Change`,
+      // Only with the weather on it, so without any the button reads the way it always has. It's
+      // hidden text rather than an aria-label, since a name that doesn't hold the words on screen,
+      // like "22 degrees" for "22°", trips up voice control.
+      spoken:
+        note && speakWhereAndWhen(placeList, here, when, now, pickedName, note),
     }
   }, [here, placeList, weather, when, now, pickedName, forecast])
   // Waits for the places and events, so an id that's gone can't be taken for one still loading
@@ -496,89 +578,108 @@ function App() {
     [shared, placeList, events, now],
   )
 
+  const whereAndWhenText = whereAndWhen?.spoken ? (
+    <>
+      <span aria-hidden="true">{whereAndWhen.text}</span>
+      <span className="visually-hidden">{whereAndWhen.spoken}</span>
+    </>
+  ) : (
+    whereAndWhen?.text
+  )
+  const switchLine = describeSwitches(shown, now)
+
   return (
     <LookContext value={look}>
       <main>
-        <header>
-          <h1 ref={title} tabIndex={-1}>
-            Out and About
-          </h1>
-          {whereAndWhen &&
-            (canPick ? (
-              <button
-                ref={line}
-                type="button"
-                className="where-when"
-                aria-haspopup="dialog"
-                aria-label={whereAndWhen.label}
-                onClick={(event) => startPicking(event.currentTarget)}
-              >
-                {whereAndWhen.text}
-                <span className="where-when-change">
-                  Change
-                  <svg viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M4.5 6.5 8 10l3.5-3.5" />
-                  </svg>
-                </span>
-              </button>
-            ) : (
-              <p className="where-when">{whereAndWhen.text}</p>
-            ))}
-          {whereAndWhen && sharedPicks && (
-            <SharedBanner
-              showing={sharedPicks.picks.length}
-              finished={sharedPicks.finished}
-              missing={sharedPicks.missing}
-              leave={showMine}
-            />
-          )}
-          <div className="switches">
-            <Pill
-              label="How far to go"
-              options={MODES}
-              value={shown.mode}
-              onChange={(mode) => change({ mode })}
-            />
-            <ShowSelect
-              value={shown.show}
-              onChange={(show) => change({ show })}
-            />
-            {/* Together, so they wrap as a pair under Walk/Drive and the select on a phone */}
-            <div className="switches">
-              <Pill
-                label="When"
-                options={whensAt(now)}
-                value={shown.when}
-                onChange={(when) => change({ when })}
+        <div className="screen">
+          <header>
+            <h1 ref={title} tabIndex={-1}>
+              <Wordmark />
+            </h1>
+            {whereAndWhen &&
+              (canPick ? (
+                <button
+                  ref={line}
+                  type="button"
+                  className="where-when"
+                  aria-haspopup="dialog"
+                  onClick={(event) => startPicking(event.currentTarget)}
+                >
+                  <span>{whereAndWhenText}</span>
+                  <span className="where-when-change">
+                    Change
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M4.5 6.5 8 10l3.5-3.5" />
+                    </svg>
+                  </span>
+                </button>
+              ) : (
+                <p className="where-when">{whereAndWhenText}</p>
+              ))}
+            {whereAndWhen && sharedPicks && (
+              <SharedBanner
+                showing={sharedPicks.picks.length}
+                finished={sharedPicks.finished}
+                missing={sharedPicks.missing}
+                leave={showMine}
               />
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={shown.freeOnly}
-                onClick={() => change({ freeOnly: !shown.freeOnly })}
-              >
-                Free only
-              </button>
-            </div>
+            )}
+            <button
+              ref={switches}
+              type="button"
+              className="switch-line"
+              aria-haspopup="dialog"
+              onClick={() => setIsSwitching(true)}
+            >
+              {/* One span round the lot, since a flex item drops the spaces round its dots */}
+              <span>
+                {switchLine.map((part, index) => (
+                  <span key={part}>
+                    {index > 0 && <span aria-hidden="true"> · </span>}
+                    {index > 0 && <span className="visually-hidden">, </span>}
+                    {part}
+                  </span>
+                ))}
+              </span>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4.5 6.5 8 10l3.5-3.5" />
+              </svg>
+            </button>
+            {(shared || tab === 'picks') && (
+              <MoodChips choices={shown} change={change} />
+            )}
+          </header>
+          <div className="panels">
+            <Body
+              tab={tab}
+              location={start}
+              places={places}
+              events={events}
+              weather={weather}
+              forecast={forecast}
+              choices={shown}
+              now={now}
+              choose={choose}
+              pickSuburb={canPick ? startPicking : undefined}
+              savedIds={savedIds}
+              toggleSaved={toggleSaved}
+              shared={sharedPicks}
+            />
           </div>
-        </header>
-        <div>
-          <Body
-            location={start}
-            places={places}
-            events={events}
-            weather={weather}
-            forecast={forecast}
-            choices={shown}
-            now={now}
-            choose={choose}
-            pickSuburb={canPick ? startPicking : undefined}
-            savedIds={savedIds}
-            toggleSaved={toggleSaved}
-            shared={sharedPicks}
-          />
         </div>
-        <Credits events={events} hasWeather={Boolean(weather)} />
+        <Credits
+          events={events}
+          hasWeather={Boolean(weather)}
+          hasSea={Boolean(weather?.coast)}
+        />
+        {!shared && <TabBar tab={tab} choose={setTab} />}
+        <SwitchSheet
+          open={isSwitching}
+          choices={shown}
+          now={now}
+          change={change}
+          close={() => setIsSwitching(false)}
+        />
         {canPick && (
           <SpotPicker
             open={isPicking}

@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { describeNothing, wideningsFor, type Choices } from './widen.ts'
+import {
+  describeEnd,
+  describeNothing,
+  wideningsFor,
+  type Choices,
+} from './widen.ts'
 
 const narrowest: Choices = {
   mode: 'walk',
   when: 'now',
   freeOnly: true,
-  show: 'all',
+  mood: 'all',
+  withKids: false,
 }
 const wednesday = new Date('2026-12-09T18:00:00+08:00')
 const sundayNight = new Date('2026-12-13T19:00:00+08:00')
@@ -36,14 +42,21 @@ describe('wideningsFor', () => {
       mode: 'drive',
       when: 'weekend',
       freeOnly: false,
-      show: 'all',
+      mood: 'all',
+      withKids: false,
     })
   })
 
   it('has nothing to offer once every switch is already at its widest', () => {
     expect(
       offered(
-        { mode: 'drive', when: 'weekend', freeOnly: false, show: 'all' },
+        {
+          mode: 'drive',
+          when: 'weekend',
+          freeOnly: false,
+          mood: 'all',
+          withKids: false,
+        },
         () => true,
       ),
     ).toEqual([])
@@ -57,19 +70,29 @@ describe('wideningsFor', () => {
     ])
   })
 
-  it('offers all kinds when a group is chosen, in the order the switches sit', () => {
-    expect(offered({ ...narrowest, show: 'culture' }, () => true)).toEqual([
+  it('offers all kinds when a mood is chosen, in the order things sit on screen', () => {
+    expect(offered({ ...narrowest, mood: 'culture' }, () => true)).toEqual([
       'drive',
-      'all kinds',
       'weekend',
       'paid too',
+      'all kinds',
     ])
   })
 
-  it('goes back to all kinds and leaves the other switches be', () => {
-    const anyKindWould = (wider: Choices) => wider.show === 'all'
+  it('offers all kinds when With kids is on, even on All', () => {
+    expect(offered({ ...narrowest, withKids: true }, () => true)).toContain(
+      'all kinds',
+    )
+  })
+
+  it('goes back to All without With kids and leaves the switches be', () => {
+    const anyKindWould = (wider: Choices) =>
+      wider.mood === 'all' && !wider.withKids
     expect(
-      wideningsFor({ ...narrowest, show: 'events' }, anyKindWould),
+      wideningsFor(
+        { ...narrowest, mood: 'whats on', withKids: true },
+        anyKindWould,
+      ),
     ).toEqual([{ widening: 'all kinds', choices: narrowest }])
   })
 })
@@ -81,37 +104,62 @@ describe('describeNothing', () => {
     )
     expect(
       describeNothing(
-        { mode: 'drive', when: 'weekend', freeOnly: false, show: 'all' },
+        {
+          mode: 'drive',
+          when: 'weekend',
+          freeOnly: false,
+          mood: 'all',
+          withKids: false,
+        },
         true,
         wednesday,
       ),
     ).toBe('Nothing within 15 km this weekend.')
   })
 
-  it('names the group when one is chosen', () => {
+  it('names the mood when one is chosen', () => {
     expect(
-      describeNothing({ ...narrowest, show: 'events' }, true, wednesday),
+      describeNothing({ ...narrowest, mood: 'whats on' }, true, wednesday),
     ).toBe('No free events within 2 km right now.')
     expect(
       describeNothing(
-        { ...narrowest, freeOnly: false, show: 'food and drink' },
+        { ...narrowest, freeOnly: false, mood: 'coffee' },
         true,
         wednesday,
       ),
-    ).toBe('No food or drink within 2 km right now.')
+    ).toBe('No cafés within 2 km right now.')
+  })
+
+  it('says for kids with With kids on', () => {
+    expect(
+      describeNothing({ ...narrowest, withKids: true }, true, wednesday),
+    ).toBe('Nothing free for kids within 2 km right now.')
+    expect(
+      describeNothing(
+        { ...narrowest, mood: 'fresh air', withKids: true },
+        true,
+        wednesday,
+      ),
+    ).toBe('No free outdoor places for kids within 2 km right now.')
   })
 
   it('names Tonight', () => {
     expect(
       describeNothing(
-        { mode: 'walk', when: 'tonight', freeOnly: false, show: 'all' },
+        {
+          mode: 'walk',
+          when: 'tonight',
+          freeOnly: false,
+          mood: 'all',
+          withKids: false,
+        },
         true,
         wednesday,
       ),
     ).toBe('Nothing within 2 km tonight.')
     expect(
       describeNothing(
-        { ...narrowest, when: 'tonight', show: 'events' },
+        { ...narrowest, when: 'tonight', mood: 'whats on' },
         true,
         wednesday,
       ),
@@ -121,7 +169,13 @@ describe('describeNothing', () => {
   it('says next weekend on a Sunday night', () => {
     expect(
       describeNothing(
-        { mode: 'walk', when: 'weekend', freeOnly: false, show: 'all' },
+        {
+          mode: 'walk',
+          when: 'weekend',
+          freeOnly: false,
+          mood: 'all',
+          withKids: false,
+        },
         true,
         sundayNight,
       ),
@@ -131,12 +185,63 @@ describe('describeNothing', () => {
   it("says it's only Perth when no switch would help", () => {
     expect(
       describeNothing(
-        { mode: 'drive', when: 'now', freeOnly: false, show: 'all' },
+        {
+          mode: 'drive',
+          when: 'now',
+          freeOnly: false,
+          mood: 'all',
+          withKids: false,
+        },
         false,
         wednesday,
       ),
     ).toBe(
       'Nothing within 15 km right now. Out and About only covers Perth for now.',
+    )
+  })
+})
+
+describe('describeEnd', () => {
+  const anyPrice = { ...narrowest, freeOnly: false }
+
+  it('says how many there were and what was looked for', () => {
+    expect(describeEnd(anyPrice, 23, wednesday)).toBe(
+      "That's all 23 within 2 km right now.",
+    )
+    expect(
+      describeEnd(
+        { ...anyPrice, mode: 'drive', when: 'weekend' },
+        40,
+        wednesday,
+      ),
+    ).toBe("That's all 40 within 15 km this weekend.")
+  })
+
+  it('says free and for kids when they narrowed it', () => {
+    expect(describeEnd(narrowest, 12, wednesday)).toBe(
+      "That's all 12 free picks within 2 km right now.",
+    )
+    expect(
+      describeEnd(
+        { ...narrowest, mood: 'fresh air', withKids: true, when: 'tonight' },
+        5,
+        wednesday,
+      ),
+    ).toBe("That's all 5 free outdoor places for kids within 2 km tonight.")
+  })
+
+  it('names the mood', () => {
+    expect(describeEnd({ ...anyPrice, mood: 'coffee' }, 7, wednesday)).toBe(
+      "That's all 7 cafés within 2 km right now.",
+    )
+  })
+
+  it('says the only one when there was just one', () => {
+    expect(describeEnd(anyPrice, 1, wednesday)).toBe(
+      "That's the only one within 2 km right now.",
+    )
+    expect(describeEnd({ ...narrowest, withKids: true }, 1, wednesday)).toBe(
+      "That's the only free one for kids within 2 km right now.",
     )
   })
 })

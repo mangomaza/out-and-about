@@ -57,7 +57,7 @@ export function afterLocateError(previous: Located, denied: boolean): Located {
 
 const STEADY_KM = 0.1
 
-// GPS wanders a few metres between fixes, and a new position would reset Shuffle and move the list under a tap
+// GPS wanders a few metres between fixes, and a new position would start the deck over under a tap
 export function afterLocateSuccess(previous: Located, here: LatLon): Located {
   if (
     previous.status === 'found' &&

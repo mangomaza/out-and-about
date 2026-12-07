@@ -9,7 +9,7 @@ import type { Place } from './place.ts'
 import { describeShared } from './shared-round.ts'
 import { sunTimes } from './sun.ts'
 import { conditionsFor } from './switches.ts'
-import type { Forecast } from './weather.ts'
+import type { Forecast, WeatherFile } from './weather.ts'
 import type { Choices } from './widen.ts'
 
 interface SharedBannerProps {
@@ -47,14 +47,16 @@ interface SharedPicksProps {
   here: LatLon
   choices: Choices
   now: Date
+  weather: WeatherFile | null
   forecast?: Forecast
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
 }
 
-// Exactly the picks a friend sent, in their order, measured from their suburb's point. There's no
-// Shuffle, since they're one round, and the cards read for the round's Walk or Drive and Now,
-// Tonight or This weekend. The sunset time and the after line come the same way as in the rounds.
+// Exactly the picks a friend sent, in their order, measured from their suburb's point. They're a
+// list rather than a deck, since someone already picked them, and the cards read for the link's
+// Walk or Drive and Now, Tonight or This weekend. The sunset time and the after line come the same
+// way as on the deck.
 function SharedPicks({
   picks,
   finished,
@@ -63,6 +65,7 @@ function SharedPicks({
   here,
   choices,
   now,
+  weather,
   forecast,
   savedIds,
   toggleSaved,
@@ -91,6 +94,7 @@ function SharedPicks({
           now={now}
           sunset={sunset}
           after={afterFor(pick, places, onScreen, choices, now)}
+          weather={weather}
           isSaved={savedIds.has(keyOf(pick))}
           toggleSaved={() => toggleSaved(pick)}
         />

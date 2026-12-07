@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (7 Dec 2026)
+Accepted (7 Dec 2026). ADR-033 added accessible toilets, shade, drinking water and showers the same day, once the counts showed they aren't at nearly every park after all.
 
 ## Context
 

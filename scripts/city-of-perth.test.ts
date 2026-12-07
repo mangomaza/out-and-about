@@ -6,6 +6,7 @@ import {
   isForThePublic,
   tidyName,
   toEvents,
+  typeOf,
   venueOf,
   type Permit,
 } from './city-of-perth.ts'
@@ -347,6 +348,36 @@ describe('venueOf', () => {
   })
 })
 
+describe('typeOf', () => {
+  it('goes by the sport, music festival or concert box, in that order', () => {
+    expect(typeOf('Tennis Ball Social Cricket', 'Sporting')).toBe('sport')
+    expect(
+      typeOf('Brass on the Grass', 'Community,Concert,Food and drink'),
+    ).toBe('live music')
+    expect(
+      typeOf('Fringe World Festival', 'Concert,Music festival,Food and drink'),
+    ).toBe('festival')
+  })
+
+  it('goes by the name before the food and drink box, which a food stall is enough for', () => {
+    expect(typeOf('Latin Market', 'Community,Food and drink')).toBe('market')
+    expect(typeOf('Hawker Nights', 'Food and drink')).toBe('food')
+  })
+
+  it("gives nothing when the boxes and the name don't say", () => {
+    expect(
+      typeOf('Northbridge Activation Programme', 'Community'),
+    ).toBeUndefined()
+    expect(
+      typeOf(
+        'SkyVista at Langley Park – Spring, Christmas & Summer',
+        'Unspecified',
+      ),
+    ).toBeUndefined()
+    expect(typeOf('Something On', null)).toBeUndefined()
+  })
+})
+
 describe('toEvents', () => {
   it("makes a day-only event in Perth time, with the City of Perth's credit", () => {
     expect(toEvents([permit()])).toEqual([
@@ -354,6 +385,7 @@ describe('toEvents', () => {
         id: 'city-of-perth:EVI-2026/187:2026-12-06',
         kind: 'event',
         name: 'Brass on the Grass',
+        type: 'live music',
         start: '2026-12-06T00:00:00+08:00',
         end: '2026-12-07T00:00:00+08:00',
         allDay: true,

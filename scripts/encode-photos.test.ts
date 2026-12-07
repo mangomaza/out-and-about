@@ -52,11 +52,13 @@ describe('encodePhotos', () => {
     )
 
     expect(encoded.places.map(({ photo }) => photo?.src)).toEqual([
-      'photos/good-960-9x2-q30.webp',
+      'photos/good-960-4x3-720-q35.webp',
       undefined,
     ])
     expect(encoded.files).toBe(1)
-    expect(await readdir(join(to, 'photos'))).toEqual(['good-960-9x2-q30.webp'])
+    expect(await readdir(join(to, 'photos'))).toEqual([
+      'good-960-4x3-720-q35.webp',
+    ])
     expect(lines).toEqual([
       expect.stringMatching(
         /^::warning::Couldn't encode photos\/broken-960\.jpg/,
@@ -64,24 +66,24 @@ describe('encodePhotos', () => {
     ])
   })
 
-  it('crops a photo to the strip from its middle that the card shows', async () => {
+  it('crops a photo to 4:3 from its middle and shrinks it to 720 wide', async () => {
     const from = await mkdtemp(join(tmpdir(), 'out-and-about-encode-'))
     const to = await mkdtemp(join(tmpdir(), 'out-and-about-site-'))
     await mkdir(join(from, 'photos'))
     await sharp({
-      create: { width: 90, height: 60, channels: 3, background: '#3a7d44' },
+      create: { width: 960, height: 480, channels: 3, background: '#3a7d44' },
     })
       .jpeg()
-      .toFile(join(from, 'photos', 'wide-960.jpg'))
-    const photos = { Q1: { ...stored('wide-960.jpg'), width: 90, height: 60 } }
+      .toFile(join(from, 'photos', 'big-960.jpg'))
+    const photos = { Q1: { ...stored('big-960.jpg'), width: 960, height: 480 } }
     const places = withPhotos([place('way/1', 'Q1')], photos, new Set())
 
     const encoded = await encodePhotos(places, photos, from, to, () => {})
 
     const { width, height } = await sharp(
-      join(to, 'photos', 'wide-960-9x2-q30.webp'),
+      join(to, 'photos', 'big-960-4x3-720-q35.webp'),
     ).metadata()
-    expect({ width, height }).toEqual({ width: 90, height: 20 })
-    expect(encoded.places[0].photo).toMatchObject({ width: 90, height: 20 })
+    expect({ width, height }).toEqual({ width: 720, height: 540 })
+    expect(encoded.places[0].photo).toMatchObject({ width: 720, height: 540 })
   })
 })

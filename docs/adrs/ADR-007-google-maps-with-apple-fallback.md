@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (decided 5 Dec 2026, links search by name since 6 Dec 2026)
+Accepted (decided 5 Dec 2026, links search by name since 6 Dec 2026, directions since 7 Dec 2026). A walking trail with a start goes there by position since 7 Dec 2026 (ADR-027).
 
 ## Context
 
@@ -23,3 +23,7 @@ From a home screen web app, iOS might open the Google link in its own browser sh
 It opens what I use, with no error pages, and anyone on an iPhone without Google Maps still has a one-tap way in. A café opens as the café, with its hours, and a park opens with its name instead of a pin in a field. The nearest suburb point isn't always the suburb in the address. On the 6 Dec pull, 73 of the 103 cafés, bars and museums that have an `addr:suburb` tag matched it, and the rest were the suburb next door, like Northbridge for a gallery on a Perth address, which still narrows the search right down. It spells out Western Australia, because "WA" on its own found Midland in Washington state for one café. Apple's search link needs iOS 18.4 or later, so an older iPhone might not find the place. Each card has two tap targets instead of one, so the Apple link has to stay big enough to hit.
 
 Going by position for everything was the first version, and it's still the fallback, but it opens a pin instead of the place. A street address would pin a café down better, and 233 of the 384 that ship have one, but parks, beaches and walks have none, and I wanted one rule for every kind.
+
+## Update, 7 Dec 2026: directions
+
+With the deck (ADR-031), Let's go and the card open directions rather than a search, since by then you've already picked the place and the next thing you want is how to get there. Google's is `https://www.google.com/maps/dir/?api=1&destination=<name>, <suburb>, Western Australia&travelmode=walking|driving`, following the Walk/Drive switch, and a second, quieter Train or bus link under the detail is the same with `travelmode=transit`. Apple Maps stays where it was and uses Apple's older `https://maps.apple.com/?daddr=<the same>&dirflg=w|d`, which works on every iPhone rather than only iOS 18.4 and up. The destination is the same search text as before, an event's venue for an event, and the place's position when the name could land anywhere. None of them has a start, so the maps app starts from wherever the phone is and the link still carries the place and never my position. An event with a listing still opens the listing first, and gets directions through Train or bus and Apple Maps. Share and a shared link keep sending the plain search, since a friend wants the place itself, not a route from where I was standing (`googleDirectionsUrl`, `appleDirectionsUrl` and `shareUrlFor` in `src/pick-details.ts`).

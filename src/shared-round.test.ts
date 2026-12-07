@@ -1,9 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Event } from './event.ts'
-import type { LatLon } from './distance.ts'
 import { keyOf } from './pick-key.ts'
 import type { Place, Suburb } from './place.ts'
-import { roundsOf } from './ranking.ts'
 import { loadMode, saveMode } from './remembered.ts'
 import {
   afterSwitch,
@@ -11,8 +9,9 @@ import {
   describeShared,
   readLink,
   readSharedRound,
-  roundToShare,
-  sendRound,
+  savedToShare,
+  sendLink,
+  SHARED_MAX,
   sharedChoices,
   stillOn,
   withoutSharedParams,
@@ -73,21 +72,20 @@ const comedyTuesday: Event = {
 
 const sixPm = new Date('2026-12-07T18:00:00+08:00')
 
-// Rounds that come out the same wherever they're measured from
-const always = (ids: string[]) => () => [ids.map((id) => ({ ...bathers, id }))]
+// Places going south from Fremantle's point about 100 m apart, so the link keeps them in this order
+const at = (ids: string[]) =>
+  ids.map((id, step) => ({
+    ...bathers,
+    id,
+    lat: fremantle.lat - step * 0.001,
+    lon: fremantle.lon,
+  }))
 
 const linkFor = (ids: string[], mode = 'walk', when = 'now') =>
-  roundToShare(
-    SITE,
-    suburbs,
-    {
-      here: phone,
-      round: 0,
-      mode: mode as Choices['mode'],
-      when: when as Choices['when'],
-    },
-    always(ids),
-  )
+  savedToShare(SITE, suburbs, phone, at(ids), {
+    mode: mode as Choices['mode'],
+    when: when as Choices['when'],
+  })
 
 const searchOf = (url: string | undefined) => new URL(url ?? SITE).search
 
@@ -104,11 +102,15 @@ describe('closestSuburb', () => {
   })
 })
 
-describe('roundToShare', () => {
-  it('links to the picks on screen in their order, with the mode and when', () => {
-    const link = linkFor([bathers.id, comedy.id, gino.id], 'drive', 'weekend')
+describe('savedToShare', () => {
+  it('links to every saved pick, with the mode and when', () => {
+    const link = savedToShare(SITE, suburbs, phone, [bathers, comedy, gino], {
+      mode: 'drive',
+      when: 'weekend',
+    })
+    const listing = encodeURIComponent(comedy.url ?? '')
     expect(link?.url).toBe(
-      `${SITE}?picks=way%2F4242,eventfinda%3A405297%3A2026-12-07T19%3A00,node%2F77` +
+      `${SITE}?picks=node%2F77,${listing},way%2F4242` +
         '&at=-32.05341,115.75862&mode=drive&when=weekend',
     )
   })
@@ -130,31 +132,49 @@ describe('roundToShare', () => {
         lat: -32.1 + step * 0.004321,
         lon: 115.7 + step * 0.003579,
       }
-      const url = roundToShare(
-        SITE,
-        suburbs,
-        { here, round: 0, mode: 'walk', when: 'now' },
-        always([bathers.id]),
-      )?.url
+      const url = savedToShare(SITE, suburbs, here, [bathers], {
+        mode: 'walk',
+        when: 'now',
+      })?.url
       expect(points).toContainEqual(readSharedRound(searchOf(url))?.at)
     }
   })
 
   it('rounds the point to 5 decimal places, the way the suburb list stores it', () => {
     const rough: Suburb = { name: 'Rough', lat: -32.0534149, lon: 115.758621 }
-    const url = roundToShare(
-      SITE,
-      [rough],
-      { here: phone, round: 0, mode: 'walk', when: 'now' },
-      always([bathers.id]),
-    )?.url
+    const url = savedToShare(SITE, [rough], phone, [bathers], {
+      mode: 'walk',
+      when: 'now',
+    })?.url
     expect(url).toContain('&at=-32.05341,115.75862&')
   })
 
-  it('keeps to a round of 4', () => {
-    const ids = ['way/1', 'way/2', 'way/3', 'way/4', 'way/5']
-    expect(readSharedRound(searchOf(linkFor(ids)?.url))?.ids).toEqual(
-      ids.slice(0, 4),
+  it("puts the picks closest first from the suburb's point, not from the phone", () => {
+    // Fremantle's point is closest for both, but they're about 300 m apart
+    const byBathers = { lat: -32.0563, lon: 115.7441 }
+    const byGino = { lat: -32.0541, lon: 115.7478 }
+    const share = (here: typeof phone, picks: Place[]) =>
+      savedToShare(SITE, suburbs, here, picks, { mode: 'walk', when: 'now' })
+    expect(share(byBathers, [bathers, gino])?.url).toBe(
+      share(byGino, [gino, bathers])?.url,
+    )
+    expect(
+      readSharedRound(searchOf(share(byBathers, [bathers, gino])?.url))?.ids,
+    ).toEqual([gino.id, bathers.id])
+  })
+
+  it('sends an event as its listing, so it still finds the show another day', () => {
+    const link = savedToShare(SITE, suburbs, phone, [comedy], {
+      mode: 'walk',
+      when: 'now',
+    })
+    expect(readSharedRound(searchOf(link?.url))?.ids).toEqual([comedy.url])
+  })
+
+  it(`keeps to ${SHARED_MAX} picks`, () => {
+    const ids = Array.from({ length: SHARED_MAX + 5 }, (_, n) => `way/${n}`)
+    expect(readSharedRound(searchOf(linkFor(ids)?.url))?.ids).toHaveLength(
+      SHARED_MAX,
     )
   })
 
@@ -166,92 +186,12 @@ describe('roundToShare', () => {
 
   it('has no link without any suburbs to send instead of the phone', () => {
     expect(
-      roundToShare(
-        SITE,
-        [],
-        { here: phone, round: 0, mode: 'walk', when: 'now' },
-        always([bathers.id]),
-      ),
+      savedToShare(SITE, [], phone, [bathers], { mode: 'walk', when: 'now' }),
     ).toBeUndefined()
   })
-})
 
-describe('roundToShare from the suburb rather than the phone', () => {
-  // Fremantle's point is closest for both, but they're about 300 m apart
-  const byBathers = { lat: -32.0563, lon: 115.7441 }
-  const byGino = { lat: -32.0541, lon: 115.7478 }
-  const roundsFrom = (from: LatLon) => roundsOf([bathers, gino], from, 'walk')
-  const shareFrom = (here: LatLon, round = 0) =>
-    roundToShare(
-      SITE,
-      suburbs,
-      { here, round, mode: 'walk', when: 'now' },
-      roundsFrom,
-    )
-
-  it("ranks the round again from the suburb's point", () => {
-    const measuredFrom: LatLon[] = []
-    roundToShare(
-      SITE,
-      suburbs,
-      { here: phone, round: 0, mode: 'walk', when: 'now' },
-      (from) => {
-        measuredFrom.push(from)
-        return [[bathers]]
-      },
-    )
-    expect(measuredFrom).toEqual([{ lat: fremantle.lat, lon: fremantle.lon }])
-  })
-
-  it('gives the same link from two spots near one suburb, though their own picks differ', () => {
-    expect(roundsFrom(byBathers)[0]).toEqual([bathers, gino])
-    expect(roundsFrom(byGino)[0]).toEqual([gino, bathers])
-    expect(shareFrom(byBathers)?.url).toBe(shareFrom(byGino)?.url)
-    expect(readSharedRound(searchOf(shareFrom(byBathers)?.url))?.ids).toEqual([
-      gino.id,
-      bathers.id,
-    ])
-  })
-
-  it("sends the round that's on screen, going round like Shuffle does", () => {
-    const rounds = [[{ ...bathers, id: 'way/1' }], [{ ...gino, id: 'way/2' }]]
-    const idsAt = (round: number) =>
-      readSharedRound(
-        searchOf(
-          roundToShare(
-            SITE,
-            suburbs,
-            { here: phone, round, mode: 'walk', when: 'now' },
-            () => rounds,
-          )?.url,
-        ),
-      )?.ids
-    expect(idsAt(1)).toEqual(['way/2'])
-    expect(idsAt(2)).toEqual(['way/1'])
-  })
-
-  it('sends an event as its listing, so it still finds the show another day', () => {
-    const link = roundToShare(
-      SITE,
-      suburbs,
-      { here: phone, round: 0, mode: 'walk', when: 'now' },
-      () => [[comedy, bathers]],
-    )
-    expect(readSharedRound(searchOf(link?.url))?.ids).toEqual([
-      comedy.url,
-      bathers.id,
-    ])
-  })
-
-  it("has no link when nothing's in range of the suburb's point", () => {
-    expect(
-      roundToShare(
-        SITE,
-        suburbs,
-        { here: phone, round: 0, mode: 'walk', when: 'now' },
-        () => [],
-      ),
-    ).toBeUndefined()
+  it('has no link with nothing saved', () => {
+    expect(linkFor([])).toBeUndefined()
   })
 })
 
@@ -305,16 +245,17 @@ describe('readSharedRound', () => {
     }
   })
 
-  it('skips empty ids and repeats, and keeps at most 4', () => {
+  it('skips empty ids and repeats', () => {
     const search =
-      '?picks=way%2F1,,way%2F1,way%2F2,way%2F3,way%2F4,way%2F5' +
+      '?picks=way%2F1,,way%2F1,way%2F2,way%2F3' +
       '&at=-32.05341,115.75862&mode=walk&when=now'
-    expect(readSharedRound(search)?.ids).toEqual([
-      'way/1',
-      'way/2',
-      'way/3',
-      'way/4',
-    ])
+    expect(readSharedRound(search)?.ids).toEqual(['way/1', 'way/2', 'way/3'])
+  })
+
+  it(`reads at most ${SHARED_MAX} ids`, () => {
+    const ids = Array.from({ length: SHARED_MAX + 1 }, (_, n) => `way%2F${n}`)
+    const search = `?picks=${ids.join(',')}&at=-32.05341,115.75862&mode=walk&when=now`
+    expect(readSharedRound(search)?.ids).toHaveLength(SHARED_MAX)
   })
 })
 
@@ -460,7 +401,8 @@ describe("a shared round's switches", () => {
     mode: 'walk',
     when: 'now',
     freeOnly: true,
-    show: 'food and drink',
+    mood: 'coffee',
+    withKids: true,
   }
   const driveRound = readSharedRound(
     '?picks=way%2F1&at=-32.05341,115.75862&mode=drive&when=weekend',
@@ -471,7 +413,8 @@ describe("a shared round's switches", () => {
       mode: 'drive',
       when: 'weekend',
       freeOnly: false,
-      show: 'all',
+      mood: 'all',
+      withKids: false,
     })
   })
 
@@ -496,7 +439,7 @@ describe("a shared round's switches", () => {
   })
 })
 
-describe('sendRound', () => {
+describe('sendLink', () => {
   const round = {
     title: 'Out and About picks near Fremantle',
     url: `${SITE}?picks=way%2F4242&at=-32.05341,115.75862&mode=walk&when=now`,
@@ -505,7 +448,7 @@ describe('sendRound', () => {
   it('shares the title and link through the share sheet', async () => {
     const share = vi.fn(async () => undefined)
     const copy = vi.fn(async () => undefined)
-    expect(await sendRound(round, share, copy)).toBeUndefined()
+    expect(await sendLink(round, share, copy)).toBeUndefined()
     expect(share).toHaveBeenCalledWith(round)
     expect(copy).not.toHaveBeenCalled()
   })
@@ -515,19 +458,19 @@ describe('sendRound', () => {
       Promise.reject(new DOMException('Share canceled', 'AbortError')),
     )
     const copy = vi.fn(async () => undefined)
-    expect(await sendRound(round, share, copy)).toBeUndefined()
+    expect(await sendLink(round, share, copy)).toBeUndefined()
     expect(copy).not.toHaveBeenCalled()
   })
 
   it("copies the link where there's no share sheet, and says so", async () => {
     const copy = vi.fn(async () => undefined)
-    expect(await sendRound(round, undefined, copy)).toBe('Link copied.')
+    expect(await sendLink(round, undefined, copy)).toBe('Link copied.')
     expect(copy).toHaveBeenCalledWith(round.url)
   })
 
   it("says when the link couldn't be copied", async () => {
     const copy = () => Promise.reject(new DOMException('', 'NotAllowedError'))
-    expect(await sendRound(round, undefined, copy)).toBe(
+    expect(await sendLink(round, undefined, copy)).toBe(
       "Couldn't copy the link.",
     )
   })

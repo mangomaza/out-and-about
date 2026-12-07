@@ -57,12 +57,12 @@ const outdoorsLast: Order = (a, b) =>
   Number(isOutdoors(a)) - Number(isOutdoors(b)) || closestFirst(a, b)
 
 // On a 35° day the beach goes first, then the air conditioned museums and galleries (ADR-019)
-const heatRank = ({ place }: Nearby<Rankable>) => {
-  if (place.kind === 'beach') return 0
-  return GROUP_OF[place.kind] === 'culture' ? 1 : 2
+export function heatRank(kind: Kind): number {
+  if (kind === 'beach') return 0
+  return GROUP_OF[kind] === 'culture' ? 1 : 2
 }
 const coolestFirst: Order = (a, b) =>
-  heatRank(a) - heatRank(b) || closestFirst(a, b)
+  heatRank(a.place.kind) - heatRank(b.place.kind) || closestFirst(a, b)
 
 const ORDERS: Record<Conditions, Order> = {
   usual: closestFirst,
@@ -122,7 +122,7 @@ function linesByGroup<T extends Rankable>(
 // a slot before any gets a second. A line whose front would be a third of its kind sits the rest
 // of the round out. Everything it picks comes off its line, so a later round can't show it again.
 // The round shows in the same order as the lines, so before sunset or on a hot day the beach is the
-// top card. With one group chosen in the select, like Events, there can be only one kind to show,
+// top card. With one mood chosen, like What's on, there can be only one kind to show,
 // so the round fills up past two of it rather than coming up short (ADR-021).
 function nextRound<T extends Rankable>(
   lines: Nearby<T>[][],
@@ -165,7 +165,8 @@ export function roundsOf<T extends Rankable>(
   return rounds
 }
 
-// Shuffle goes back to the first round after the last
+// One round at a time, going back to the first after the last, the way Shuffle used to. The tests
+// look at the rounds through it.
 export function pickPlaces<T extends Rankable>(
   places: T[],
   here: LatLon,
