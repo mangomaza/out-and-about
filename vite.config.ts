@@ -59,6 +59,20 @@ function serviceWorker(): Plugin {
 export default defineConfig({
   base: '/out-and-about/',
   plugins: [react(), serviceWorker()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // MapLibre gets a chunk of its own, which imports nothing from the app, so its name only
+        // changes when MapLibre does. Inside the map's chunk it would get a new name with every
+        // deploy (ADR-032).
+        codeSplitting: {
+          groups: [{ name: 'maplibre', test: /node_modules[\\/]maplibre-gl/ }],
+        },
+      },
+    },
+    // MapLibre is about 1.1 MB minified, and only the Map tab loads it
+    chunkSizeWarningLimit: 1200,
+  },
   test: {
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
   },

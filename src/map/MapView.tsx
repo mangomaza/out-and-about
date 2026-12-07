@@ -1,0 +1,281 @@
+import { MapLibreMap, setWorkerUrl } from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+import {
+  use,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type Ref,
+} from 'react'
+import type { LatLon } from '../distance.ts'
+import type { Event } from '../event.ts'
+import type { Look } from '../look.ts'
+import { keyOf } from '../pick-key.ts'
+import type { Place } from '../place.ts'
+import { RANGE_KM, type Mode } from '../ranking.ts'
+import type { When } from '../switches.ts'
+import { LookContext } from '../use-look.ts'
+import day from './day.json'
+import { PIN_LAYERS, withPins, type Style } from './map-style.ts'
+import './map-view.css'
+import night from './night.json'
+import { describePin, rangeBounds, type PinText } from './pins.ts'
+
+// MapLibre finds its worker next to its own file, which the bundle renames, so it gets the
+// worker's hashed address from Vite instead
+setWorkerUrl(workerUrl)
+
+// Written by scripts/map-styles.ts from OpenFreeMap's Positron (ADR-032)
+const STYLES: Record<Look, Style> = {
+  day: day as Style,
+  night: night as Style,
+}
+
+// Room round the walk or drive range, so a pin right on its edge isn't cut in half
+const EDGE = 24
+// A pin's only 22 px across, so a tap anywhere in the 44 px around it counts
+const TAP = 22
+
+export interface MapViewProps {
+  picks: (Place | Event)[]
+  // Where the picks are measured from, the phone or a picked suburb
+  here: LatLon
+  mode: Mode
+  when: When
+  now: Date
+  savedIds: ReadonlySet<string>
+  toggleSaved: (pick: Place | Event) => void
+  // The style's tiles or the first ones couldn't load, which nearly always means no signal
+  failed: () => void
+}
+
+interface PinCardProps {
+  pick: Place | Event
+  text: PinText
+  isSaved: boolean
+  toggleSaved: () => void
+  close: () => void
+  ref: Ref<HTMLDivElement>
+}
+
+// Over a tapped pin, above the map's credit line, which has to stay in view
+function PinCard({
+  pick,
+  text,
+  isSaved,
+  toggleSaved,
+  close,
+  ref,
+}: PinCardProps) {
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') close()
+  }
+  return (
+    <div
+      ref={ref}
+      className="map-card"
+      role="group"
+      aria-labelledby="map-card-name"
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+    >
+      <span className="map-card-kind" style={{ color: text.colour }}>
+        {text.label}
+      </span>
+      <h2 id="map-card-name" className="map-card-name">
+        {pick.name}
+      </h2>
+      <p className="map-card-detail">{text.detail}</p>
+      <div className="map-card-buttons">
+        <a
+          className="map-card-go"
+          href={text.href}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Let's go to ${pick.name}`}
+        >
+          Let's go
+        </a>
+        <button
+          type="button"
+          className="map-card-save"
+          aria-pressed={isSaved}
+          aria-label={`Save ${pick.name}`}
+          onClick={toggleSaved}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 20.2c-3-1.9-8.4-5.8-8.4-10.9a4.2 4.2 0 0 1 8.4-1.7 4.2 4.2 0 0 1 8.4 1.7c0 5.1-5.4 9-8.4 10.9z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function MapView({
+  picks,
+  here,
+  mode,
+  when,
+  now,
+  savedIds,
+  toggleSaved,
+  failed,
+}: MapViewProps) {
+  const look = use(LookContext)
+  const container = useRef<HTMLDivElement>(null)
+  const map = useRef<MapLibreMap>(null)
+  const card = useRef<HTMLDivElement>(null)
+  // The list button that opened the card, so focus can go back to it
+  const opener = useRef<HTMLButtonElement>(null)
+  const [loaded, setLoaded] = useState(false)
+  const [chosenId, setChosenId] = useState<string>()
+  const chosen = picks.find(({ id }) => id === chosenId)
+  // The map gets made once, in whatever look it opens in, and setStyle below keeps it up to date
+  const [firstStyle] = useState(() =>
+    withPins(STYLES[look], look, picks, here, undefined),
+  )
+  const fail = useEffectEvent(failed)
+
+  useEffect(() => {
+    if (!container.current) return
+    let made: MapLibreMap
+    try {
+      made = new MapLibreMap({
+        container: container.current,
+        style: firstStyle,
+        attributionControl: { compact: false },
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        maxPitch: 0,
+        renderWorldCopies: false,
+      })
+    } catch {
+      // No WebGL, which an iPhone always has, so this is mostly old laptops
+      fail()
+      return
+    }
+    made.touchZoomRotate.disableRotation()
+    // It's a visual extra, and the list does the same job for VoiceOver and keyboards
+    const canvas = made.getCanvas()
+    canvas.tabIndex = -1
+    canvas.setAttribute('aria-hidden', 'true')
+
+    let ready = false
+    made.on('load', () => {
+      ready = true
+      setLoaded(true)
+    })
+    // Once it's up, a tile that fails is just a gap, but before then it means no signal
+    made.on('error', () => {
+      if (!ready) fail()
+    })
+    made.on('click', ({ point }) => {
+      if (!ready) return
+      const near = made.queryRenderedFeatures(
+        [
+          [point.x - TAP, point.y - TAP],
+          [point.x + TAP, point.y + TAP],
+        ],
+        { layers: PIN_LAYERS },
+      )
+      const gap = (feature: (typeof near)[number]) =>
+        feature.geometry.type === 'Point'
+          ? made
+              .project(feature.geometry.coordinates as [number, number])
+              .dist(point)
+          : Infinity
+      const [closest] = near.sort((a, b) => gap(a) - gap(b))
+      opener.current = null
+      setChosenId(closest?.properties.id)
+    })
+    map.current = made
+    return () => {
+      made.remove()
+      map.current = null
+    }
+  }, [firstStyle])
+
+  // The whole walk or drive in view, straight away when it opens and gliding there after a change
+  const { lat, lon } = here
+  const hasFitted = useRef(false)
+  useEffect(() => {
+    map.current?.fitBounds(rangeBounds({ lat, lon }, RANGE_KM[mode]), {
+      padding: EDGE,
+      animate: hasFitted.current,
+    })
+    hasFitted.current = true
+  }, [lat, lon, mode])
+
+  useEffect(() => {
+    if (!loaded) return
+    map.current?.setStyle(withPins(STYLES[look], look, picks, here, chosenId))
+  }, [loaded, look, picks, here, chosenId])
+
+  // From the list, focus goes into the card, so VoiceOver reads it next
+  useEffect(() => {
+    if (chosenId && opener.current) card.current?.focus()
+  }, [chosenId])
+
+  const chooseFromList = (pick: Place | Event, button: HTMLButtonElement) => {
+    opener.current = button
+    setChosenId(pick.id)
+    const shown = map.current?.getBounds().contains([pick.lon, pick.lat])
+    if (shown === false) map.current?.easeTo({ center: [pick.lon, pick.lat] })
+  }
+  const close = () => {
+    setChosenId(undefined)
+    opener.current?.focus()
+  }
+
+  return (
+    <div className="map-view">
+      <section className="map-list" aria-labelledby="map-list-name">
+        <h2 id="map-list-name">On the map</h2>
+        <ul role="list">
+          {picks.map((pick) => {
+            const { label, detail } = describePin(pick, here, mode, when, now)
+            return (
+              <li key={pick.id}>
+                <button
+                  type="button"
+                  onClick={(event) => chooseFromList(pick, event.currentTarget)}
+                >
+                  {pick.name}
+                  <span>
+                    , {label}, {detail}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+      <div ref={container} className="map-canvas" />
+      {!loaded && (
+        <p className="status loading map-loading">Loading the map...</p>
+      )}
+      {chosen ? (
+        <PinCard
+          ref={card}
+          pick={chosen}
+          text={describePin(chosen, here, mode, when, now)}
+          isSaved={savedIds.has(keyOf(chosen))}
+          toggleSaved={() => toggleSaved(chosen)}
+          close={close}
+        />
+      ) : (
+        <p className="map-note">
+          Map tiles come from OpenFreeMap, which sees the area you're looking
+          at.
+        </p>
+      )}
+    </div>
+  )
+}
+
+export default MapView
