@@ -1,0 +1,137 @@
+{
+  "results": [
+    {
+      "id": 17444,
+      "title": "Bubs at the Hub",
+      "start": "2026-12-07T09:30:00",
+      "url": "https://www.belmont.wa.gov.au/discover/what-s-happening/upcoming-events/bubs-at-the-hub-(3)-7c1a1454?t=2026-12-07",
+      "starttime": "09:30",
+      "endtime": "10:30",
+      "eventplacename": "Children's Space, Ruth Faulkner Library",
+      "eventcategorieslist": [
+        {
+          "EventCategoryName": "Children"
+        },
+        {
+          "EventCategoryName": "Culture and Education"
+        },
+        {
+          "EventCategoryName": "Family"
+        },
+        {
+          "EventCategoryName": "Library"
+        },
+        {
+          "EventCategoryName": "Music and Arts"
+        }
+      ],
+      "eventprice": "Free"
+    },
+    {
+      "id": 20274,
+      "title": "Echoes in the Pavement by Blue Joy Theatre Company: SPACED Know Thy Neighbor 4 Residency Presentation",
+      "start": "2026-12-09T17:30:00",
+      "url": "https://www.belmont.wa.gov.au/discover/what-s-happening/upcoming-events/echoes-in-the-pavement-by-blue-joy-theatre-company-99d6ecf8?t=2026-12-09",
+      "starttime": "17:30",
+      "endtime": "18:30",
+      "eventplacename": "Events Room, Ruth Faulkner Library, 213 Wright Street, Cloverdale",
+      "eventcategorieslist": [
+        {
+          "EventCategoryName": "Adults"
+        },
+        {
+          "EventCategoryName": "Culture and Education"
+        },
+        {
+          "EventCategoryName": "Music and Arts"
+        }
+      ],
+      "eventprice": "Free"
+    },
+    {
+      "id": 20358,
+      "title": "LEGO Club: Christmas",
+      "start": "2026-12-10T16:00:00",
+      "url": "https://www.belmont.wa.gov.au/discover/what-s-happening/upcoming-events/lego-club-christmas-97ab6d51?t=2026-12-10",
+      "starttime": "16:00",
+      "endtime": "17:00",
+      "eventplacename": "Innovation Lab, Ruth Falkner Library",
+      "eventcategorieslist": [
+        {
+          "EventCategoryName": "Children"
+        },
+        {
+          "EventCategoryName": "Family"
+        },
+        {
+          "EventCategoryName": "Library"
+        }
+      ],
+      "eventprice": "Free"
+    },
+    {
+      "id": 20258,
+      "title": "Let's Celebrate Christmas",
+      "start": "2026-12-12T17:00:00",
+      "url": "https://www.belmont.wa.gov.au/discover/what-s-happening/upcoming-events/let-s-celebrate-christmas-91585907?t=2026-12-12",
+      "starttime": "17:00",
+      "endtime": "21:00",
+      "eventplacename": "Miles Park",
+      "eventcategorieslist": [
+        {
+          "EventCategoryName": "Family"
+        }
+      ],
+      "eventprice": "Free"
+    },
+    {
+      "id": 17474,
+      "title": "Sunday Book Club",
+      "start": "2026-12-13T14:00:00",
+      "url": "https://www.belmont.wa.gov.au/discover/what-s-happening/upcoming-events/sunday-book-club-63d66d1f?t=2026-12-13",
+      "starttime": "14:00",
+      "endtime": "15:00",
+      "eventplacename": "Events Room, Ruth Faulkner Library",
+      "eventcategorieslist": [
+        {
+          "EventCategoryName": "Adults"
+        },
+        {
+          "EventCategoryName": "Library"
+        },
+        {
+          "EventCategoryName": "Seniors"
+        },
+        {
+          "EventCategoryName": "Youth"
+        }
+      ],
+      "eventprice": "Free, bookings essential"
+    },
+    {
+      "id": 20376,
+      "title": "Belmont Blockbusters 2027 | Dune: Part Three",
+      "start": "2027-01-09T18:00:00",
+      "url": "https://www.belmont.wa.gov.au/discover/what-s-happening/upcoming-events/belmont-blockbusters-2027-dune-part-three-eb2b9ebe?t=2027-01-09",
+      "starttime": "18:00",
+      "endtime": "20:30",
+      "eventplacename": "Reading Cinemas, Cnr Knutsford Ave &, Fulham St, Belmont ",
+      "eventcategorieslist": [
+        {
+          "EventCategoryName": "Adults"
+        },
+        {
+          "EventCategoryName": "Children"
+        },
+        {
+          "EventCategoryName": "Family"
+        },
+        {
+          "EventCategoryName": "Youth"
+        }
+      ],
+      "eventprice": "$10 for City of Belmont residents, $15 for Non-residents"
+    }
+  ],
+  "totalCount": 38
+}
