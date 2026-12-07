@@ -397,6 +397,8 @@ function toPlace(element: OverpassElement, around: Around): Place | undefined {
   if (treat && treat !== 'ice cream') place.treat = treat
   const cuisine = kind === 'restaurant' ? cuisineOf(tags) : undefined
   if (cuisine) place.cuisine = cuisine
+  // A pub's still a bar for the rounds and the chips, but its label says Pub (ADR-003)
+  if (tags.amenity === 'pub') place.pub = true
   if (tags.leisure === 'park' || tags.leisure === 'nature_reserve' || unnamed) {
     place.outline = outlineOf(element)
   }

@@ -407,6 +407,16 @@ describe('describeAfter', () => {
     expect(at(0.01)).toBe('50 m · till 10 pm')
   })
 
+  it('calls a pub a pub', () => {
+    const pub = {
+      ...metresAway(150, 'bar', 'The Brisbane', lateNights),
+      pub: true as const,
+    }
+    expect(
+      describeAfter({ place: pub, km: 0.15, opening: 'till 11 pm' }).kind,
+    ).toBe('pub')
+  })
+
   it('says what a restaurant serves, keeping the capital on where it is from', () => {
     const kind = (cuisine: string) =>
       describeAfter({
