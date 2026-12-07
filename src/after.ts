@@ -8,7 +8,7 @@ import {
   type WeeklyHours,
 } from './hours.ts'
 import { isForKids, type MoodChoice } from './mood.ts'
-import { kindLabel, minutesAway } from './pick-details.ts'
+import { minutesAway, placeLabel } from './pick-details.ts'
 import { FREE_ANY_TIME, type Kind, type Place } from './place.ts'
 import type { Switches, When } from './switches.ts'
 
@@ -88,10 +88,10 @@ function openingAfter(
 const isTooEarly = (kind: Kind, when: When, now: Date) =>
   kind === 'restaurant' && when === 'now' && !isDinnerTime(perthWeekMinute(now))
 
-// The nearest café, ice cream shop, bar or restaurant a short walk from an outdoor pick or public
+// The nearest café, sweet treat, bar or restaurant a short walk from an outdoor pick or public
 // art that'll still be open once you're done there, and isn't already one of the picks on screen.
 // Free only says no to spending money, so then there's nothing, and With kids leaves the same ones
-// out as it does from the deck, so only ice cream's left (ADR-034).
+// out as it does from the deck, so only the sweet treats are left (ADR-034, ADR-039).
 export function afterFor(
   pick: LatLon & { kind: Kind },
   places: Place[],
@@ -124,7 +124,7 @@ const roughMetres = (km: number) => Math.max(50, Math.round(km * 20) * 50)
 export interface AfterText {
   // The name on the link, cut short at a word when it's long, like "James Parker…"
   name: string
-  // "ice cream", in the food colour on the card
+  // "ice cream" or "bubble tea", in the food colour on the card
   kind: string
   // "200 m · till 10 pm"
   detail: string
@@ -148,7 +148,7 @@ function shortName(name: string): string {
 // The card shows "After: Gelare, ice cream · 200 m · till 10 pm", with the name opening the same maps
 // search a card does
 export function describeAfter({ place, km, opening }: After): AfterText {
-  const kind = kindLabel(place.kind).toLowerCase()
+  const kind = placeLabel(place).toLowerCase()
   const metres = roughMetres(km)
   return {
     name: shortName(place.name),

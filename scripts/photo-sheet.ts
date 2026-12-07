@@ -27,7 +27,7 @@ const ROWS = 5
 const BACKGROUND = { r: 34, g: 34, b: 34, alpha: 1 }
 const KIND_NAMES: Partial<Record<Place['kind'], string>> = {
   cafe: 'café',
-  dessert: 'ice cream shop',
+  dessert: 'sweet treat',
 }
 
 interface Waiting {

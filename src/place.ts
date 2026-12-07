@@ -141,6 +141,9 @@ export interface Place {
   walk?: Walk
   // A beach on the sea rather than the river or a lake, so the sea's forecast is about it (ADR-028)
   sea?: boolean
+  // What a sweet treat place sells when it isn't ice cream, like "bubble tea" or "doughnuts", so
+  // its label can say so (ADR-039)
+  treat?: string
 }
 
 // What a walking trail's route relation says about it (ADR-027)

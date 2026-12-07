@@ -39,6 +39,43 @@ export interface OverpassElement {
   tags?: Record<string, string>
 }
 
+// The cuisines that make a café, restaurant or takeaway a sweet treat when they come first, and the
+// word its label uses. Ice cream and gelato are what the kind's called already (ADR-039).
+const SWEET_CUISINES = new Map([
+  ['dessert', 'dessert'],
+  ['ice_cream', 'ice cream'],
+  ['gelato', 'ice cream'],
+  ['frozen_yogurt', 'frozen yoghurt'],
+  ['bubble_tea', 'bubble tea'],
+  ['donut', 'doughnuts'],
+  ['cake', 'cakes'],
+  ['crepe', 'crêpes'],
+  ['waffle', 'waffles'],
+  ['pancake', 'pancakes'],
+  ['churro', 'churros'],
+])
+
+const SWEET_SHOPS = new Map([
+  ['ice_cream', 'ice cream'],
+  ['pastry', 'cakes'],
+  ['chocolate', 'chocolate'],
+])
+
+const SERVES_FOOD = ['cafe', 'restaurant', 'fast_food']
+
+// What a sweet treat place sells, or nothing when it isn't one. A café, restaurant or takeaway only
+// goes by its first cuisine, so "coffee_shop;cake" stays a café and "moroccan;cake" a restaurant.
+// Otherwise a café's a café, and the rest goes the way it always has, so an ice cream shop that
+// also does bubble tea is still ice cream.
+function sweetTreatOf(tags: Record<string, string>): string | undefined {
+  const firstCuisine = (tags.cuisine ?? '').split(';')[0].trim()
+  const cuisine = SWEET_CUISINES.get(firstCuisine)
+  if (SERVES_FOOD.includes(tags.amenity ?? '') && cuisine) return cuisine
+  if (tags.amenity === 'cafe') return undefined
+  if (tags.amenity === 'ice_cream') return 'ice cream'
+  return SWEET_SHOPS.get(tags.shop ?? '')
+}
+
 export function buildQuery(bbox: typeof PERTH_BBOX): string {
   const box = `${bbox.south},${bbox.west},${bbox.north},${bbox.east}`
   // Parks and nature reserves come out with their full outline for the size filter, and zoos and
@@ -53,7 +90,9 @@ export function buildQuery(bbox: typeof PERTH_BBOX): string {
   // (ADR-012, ADR-034), and the zoos with them come from the first statement, so only a zoo mapped
   // as a point needs asking for again. Playgrounds, dog parks, toilets, barbecues, shelters, taps
   // and showers are for the trim to give to the park they're in or the beach they're by (ADR-024,
-  // ADR-033). Everything else just needs a point.
+  // ADR-033). Everything else just needs a point. A takeaway only counts when its first cuisine is a
+  // sweet one (ADR-039).
+  const sweet = [...SWEET_CUISINES.keys()].join('|')
   return `[out:json][timeout:180][bbox:${box}];
 (way[leisure=park][name];relation[leisure=park][name];
 way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];
@@ -78,7 +117,8 @@ out;
 (node[tourism=viewpoint][name];
 node[natural=beach][name];way[natural=beach][name];relation[natural=beach][name];
 nwr[amenity~"^(cafe|ice_cream|bar|pub|restaurant|marketplace)$"][name][opening_hours];
-nwr[shop=ice_cream][name][opening_hours];
+nwr[shop~"^(ice_cream|pastry|chocolate)$"][name][opening_hours];
+nwr[amenity=fast_food][cuisine~"^(${sweet})(;|$)"][name][opening_hours];
 nwr[tourism~"^(museum|gallery|aquarium)$"][name][opening_hours];
 node[tourism=zoo][name][opening_hours];
 nwr[tourism=artwork][name];
@@ -99,9 +139,8 @@ function kindOf(tags: Record<string, string>): Kind | undefined {
   if (tags.tourism === 'viewpoint') return 'lookout'
   if (tags.natural === 'beach') return 'beach'
   if (['hiking', 'foot', 'walking'].includes(tags.route ?? '')) return 'walk'
+  if (sweetTreatOf(tags)) return 'dessert'
   if (tags.amenity === 'cafe') return 'cafe'
-  if (tags.amenity === 'ice_cream' || tags.shop === 'ice_cream')
-    return 'dessert'
   if (tags.amenity === 'bar' || tags.amenity === 'pub') return 'bar'
   if (tags.tourism === 'museum') return 'museum'
   if (tags.tourism === 'gallery') return 'gallery'
@@ -265,6 +304,9 @@ function toPlace(element: OverpassElement, around: Around): Place | undefined {
   if (suburb) place.suburb = suburb
   if (needsHours) place.openingHours = tags.opening_hours
   if (needsHours && tags.fee) place.fee = tags.fee
+  // Ice cream's what the label says already
+  const treat = kind === 'dessert' ? sweetTreatOf(tags) : undefined
+  if (treat && treat !== 'ice cream') place.treat = treat
   if (tags.leisure === 'park' || tags.leisure === 'nature_reserve' || unnamed) {
     place.outline = outlineOf(element)
   }

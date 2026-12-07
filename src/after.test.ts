@@ -407,6 +407,22 @@ describe('describeAfter', () => {
     expect(at(0.01)).toBe('50 m · till 10 pm')
   })
 
+  it('says what a sweet treat sells rather than ice cream', () => {
+    const bubbleTea = {
+      ...metresAway(150, 'dessert', 'T4 Tea For U', lateNights),
+      treat: 'bubble tea',
+    }
+    const line = describeAfter({
+      place: bubbleTea,
+      km: 0.15,
+      opening: 'till 9 pm',
+    })
+    expect(line.kind).toBe('bubble tea')
+    expect(line.label).toBe(
+      'After this, T4 Tea For U, bubble tea, 150 metres, open till 9 pm, in Google Maps',
+    )
+  })
+
   it('names a café in lower case', () => {
     const cafe = metresAway(100, 'cafe', 'Kiosk', lateNights)
     expect(
