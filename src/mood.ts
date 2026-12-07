@@ -41,13 +41,14 @@ export interface MoodChoice {
 // Beaches, ice cream and museums are fine for kids as they are, and a park needs a playground
 const KIDS_KINDS: readonly Kind[] = ['beach', 'dessert', 'museum']
 
-// An event's name is all there is to go on until the sources say who it's for
+// An event has one type, and a more particular one wins, so a kids' comedy show is comedy (ADR-026).
+// Its name still counts, so that show's still in.
 const FOR_KIDS = /\b(kids?|family|families|children)\b/i
 
-// Parks with a playground, beaches, ice cream shops, museums and events that look like they're for
-// kids. Cafés, bars and everything else drop out.
+// Parks with a playground, beaches, ice cream shops, museums and events that are for kids, by their
+// type or their name. Cafés, bars and everything else drop out.
 export function isForKids(pick: Place | Event): boolean {
-  if ('venue' in pick) return FOR_KIDS.test(pick.name)
+  if ('venue' in pick) return pick.type === 'kids' || FOR_KIDS.test(pick.name)
   if (pick.kind === 'park')
     return pick.facilities?.includes('playground') ?? false
   return KIDS_KINDS.includes(pick.kind)

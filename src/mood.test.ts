@@ -119,6 +119,21 @@ describe('With kids', () => {
     expect(only('drink', true)).toEqual([])
   })
 
+  it("keeps an event whose type is kids, whatever it's called", () => {
+    expect(
+      isForKids({ ...event('Storytime in the Park', 1), type: 'kids' }),
+    ).toBe(true)
+    expect(
+      isForKids({ ...event('Storytime in the Park', 1), type: 'talk' }),
+    ).toBe(false)
+  })
+
+  it('keeps a kids event that has another type, by its name', () => {
+    expect(isForKids({ ...event('Kids Comedy Hour', 1), type: 'comedy' })).toBe(
+      true,
+    )
+  })
+
   it('goes by the words in an event name, not bits of other words', () => {
     expect(isForKids(event('Kidman Retrospective', 1))).toBe(false)
     expect(isForKids(event('KIDS ROCK', 1))).toBe(true)
