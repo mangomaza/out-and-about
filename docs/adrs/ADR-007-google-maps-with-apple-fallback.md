@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (decided 5 Dec 2026, links search by name since 6 Dec 2026)
+Accepted (decided 5 Dec 2026, links search by name since 6 Dec 2026). A walking trail with a start goes there by position since 7 Dec 2026 (ADR-027).
 
 ## Context
 
