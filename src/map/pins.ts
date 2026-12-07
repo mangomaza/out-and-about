@@ -1,3 +1,4 @@
+import type { MapGeoJSONFeature } from 'maplibre-gl'
 import type { LatLon } from '../distance.ts'
 import { distanceKm } from '../distance.ts'
 import type { Event } from '../event.ts'
@@ -86,4 +87,40 @@ export function rangeBounds(
     [lon - lonChange, lat - latChange],
     [lon + lonChange, lat + latChange],
   ]
+}
+
+type PinCenter = [number, number]
+
+interface TapFeature {
+  geometry: MapGeoJSONFeature['geometry']
+  properties: { id?: unknown; cluster_id?: unknown }
+}
+
+type PinHit =
+  | { type: 'cluster'; id: number; center: PinCenter }
+  | { type: 'pin'; id: string }
+
+export function pinTap(
+  features: readonly TapFeature[],
+  gap: (center: PinCenter) => number,
+): PinHit | undefined {
+  let closest: PinHit | undefined
+  let closestGap = Infinity
+  for (const { geometry, properties } of features) {
+    if (geometry.type !== 'Point') continue
+    const [lon, lat] = geometry.coordinates
+    const center: PinCenter = [lon, lat]
+    const distance = gap(center)
+    if (distance >= closestGap) continue
+    const { cluster_id: clusterId, id } = properties
+    if (typeof clusterId === 'number') {
+      closest = { type: 'cluster', id: clusterId, center }
+    } else if (typeof id === 'string') {
+      closest = { type: 'pin', id }
+    } else {
+      continue
+    }
+    closestGap = distance
+  }
+  return closest
 }
