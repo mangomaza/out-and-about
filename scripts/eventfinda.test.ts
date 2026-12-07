@@ -10,6 +10,7 @@ import {
   isAnOuting,
   priceOf,
   toEvents,
+  typeOf,
 } from './eventfinda.ts'
 
 // Shaped like the example in their Event resource docs, moved to Perth. Collections come as
@@ -245,6 +246,67 @@ describe('isAnOuting', () => {
     expect(
       toEvents([listed({ name: 'Cannington Ability Dance Class' })]),
     ).toEqual([])
+  })
+})
+
+describe('typeOf', () => {
+  const category = (name: string) => ({ id: 1, name, parent_id: 2 })
+
+  it("goes by Eventfinda's category, as it filed the 7 Dec listings", () => {
+    const cases: [string, string, string][] = [
+      ['Joost Klein', 'Electronica', 'live music'],
+      ['Christmas Carols', 'Covers, Tribute Bands', 'live music'],
+      ['Monday Night Comedy', 'Comedy', 'comedy'],
+      ['Hudsons Circus – Midland 2026', 'Circus', 'theatre'],
+      ['Spinifex Artists', 'Fine Art', 'exhibition'],
+      ['RPYC Crawley Christmas Markets', 'Markets and Fairs', 'market'],
+      [
+        'Oceans: The World Beneath the Waves',
+        'Children, Kids, Holidays',
+        'kids',
+      ],
+    ]
+    for (const [name, filedUnder, type] of cases) {
+      expect(typeOf({ name, category: category(filedUnder) }), name).toBe(type)
+    }
+  })
+
+  it('keeps to the category even when the name says otherwise', () => {
+    expect(
+      typeOf({
+        name: "Perth's Ghosts & Dark History Tour",
+        category: category('Theatre'),
+      }),
+    ).toBe('theatre')
+  })
+
+  it("goes by the name when the category doesn't say what kind of thing it is", () => {
+    expect(
+      typeOf({
+        name: 'Japan Festival',
+        category: category('Ethnic, Multicultural'),
+      }),
+    ).toBe('festival')
+    expect(typeOf({ name: 'Jazz Wednesdays', category: null })).toBe(
+      'live music',
+    )
+  })
+
+  it('gives nothing when neither says', () => {
+    expect(
+      typeOf({ name: 'Sushi Night', category: category('Socials and Balls') }),
+    ).toBeUndefined()
+  })
+
+  it('goes on every session', () => {
+    const gig = listed({
+      name: 'Joost Klein',
+      category: category('Electronica'),
+    })
+    expect(toEvents([gig]).map(({ type }) => type)).toEqual([
+      'live music',
+      'live music',
+    ])
   })
 })
 

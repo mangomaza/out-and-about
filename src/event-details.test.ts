@@ -138,6 +138,23 @@ describe('eventLabel', () => {
   it("says nothing about the price when it's not known", () => {
     expect(eventLabel(event())).toBe('Event')
   })
+
+  it('leads with the type when the event has one', () => {
+    expect(
+      eventLabel(event({ type: 'live music', price: 'paid', priceFrom: 25 })),
+    ).toBe('Live music · from $25')
+    expect(eventLabel(event({ type: 'kids', price: 'free' }))).toBe(
+      'Kids · Free',
+    )
+    expect(eventLabel(event({ type: 'comedy' }))).toBe('Comedy')
+  })
+
+  it("says Event for a type this copy of the app doesn't know", () => {
+    const fromANewerFile = JSON.parse(
+      '{"type": "nightlife", "price": "free"}',
+    ) as Partial<Event>
+    expect(eventLabel(event(fromANewerFile))).toBe('Event · Free')
+  })
 })
 
 describe('describeEvent on a phone set to another timezone', () => {

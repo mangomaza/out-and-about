@@ -377,7 +377,7 @@ describe('similarNames', () => {
 })
 
 describe('countBySource', () => {
-  it('counts what each source gave: kept, with a time, with a price and free', () => {
+  it('counts what each source gave: kept, with a time, with a price, free and with a type', () => {
     const permitDay = {
       ...event('cop', '2026-12-13T00:00:00+08:00', '2026-12-14T00:00:00+08:00'),
       allDay: true,
@@ -388,6 +388,7 @@ describe('countBySource', () => {
       source: 'eventfinda',
       price: 'paid' as const,
       priceFrom: 25,
+      type: 'live music' as const,
     }
     const picnic = {
       ...event(
@@ -399,8 +400,22 @@ describe('countBySource', () => {
       price: 'free' as const,
     }
     expect(countBySource([permitDay, gig, picnic])).toEqual([
-      { source: 'city-of-perth', kept: 1, timed: 0, priced: 0, free: 0 },
-      { source: 'eventfinda', kept: 2, timed: 2, priced: 1, free: 1 },
+      {
+        source: 'city-of-perth',
+        kept: 1,
+        timed: 0,
+        priced: 0,
+        free: 0,
+        typed: 0,
+      },
+      {
+        source: 'eventfinda',
+        kept: 2,
+        timed: 2,
+        priced: 1,
+        free: 1,
+        typed: 1,
+      },
     ])
   })
 })

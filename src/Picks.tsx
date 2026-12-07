@@ -5,6 +5,7 @@ import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import { weekendName } from './event-filters.ts'
 import PickCard from './PickCard.tsx'
+import { eventsAtPlaces } from './on-here.ts'
 import { describeShown } from './pick-details.ts'
 import { keyOf } from './pick-key.ts'
 import type { Place, Suburb } from './place.ts'
@@ -13,6 +14,7 @@ import { roundToShare, sendRound } from './shared-round.ts'
 import { inGroup } from './show.ts'
 import { sunTimes } from './sun.ts'
 import { conditionsFor, eventsFor, placesFor } from './switches.ts'
+import { describeOrder } from './why-this-order.ts'
 import { forecastNear, type WeatherFile } from './weather.ts'
 import {
   describeNothing,
@@ -128,14 +130,18 @@ function Picks({
     (wanted: Choices) => roundsFrom(here, wanted),
     [roundsFrom, here],
   )
+  const conditions = conditionsFor(choices.when, now, sun, forecast)
   // A wet sunset gets no sunset time on its cards, since it gets no boost either
-  const sunset =
-    conditionsFor(choices.when, now, sun, forecast) === 'sunset'
-      ? sun.sunset
-      : undefined
+  const sunset = conditions === 'sunset' ? sun.sunset : undefined
   const rounds = useMemo(() => roundsFor(choices), [roundsFor, choices])
+  // What's on at the places, from the same events the switches would show (ADR-026)
+  const onAtPlaces = useMemo(
+    () => eventsAtPlaces(eventsFor(events, choices, now), places),
+    [events, choices, now, places],
+  )
   const [round, setRound] = useState(0)
-  const shown = rounds.length > 0 ? rounds[round % rounds.length] : []
+  const roundShown = rounds.length > 0 ? round % rounds.length : 0
+  const shown = rounds.length > 0 ? rounds[roundShown] : []
   const onScreen = shown.map(({ id }) => id)
   const widenings =
     shown.length === 0
@@ -179,8 +185,15 @@ function Picks({
     )
   }
 
+  const why = describeOrder(
+    shown.map(({ kind }) => kind),
+    conditions,
+    roundShown,
+    sunset,
+  )
   return (
     <>
+      <p className="picks-why">{why}</p>
       {/* Safari drops the list role once list-style is none */}
       <ul className="picks" role="list">
         {shown.map((pick) => (
@@ -194,6 +207,7 @@ function Picks({
             sunset={sunset}
             after={afterFor(pick, places, onScreen, choices, now)}
             weather={weather}
+            onHere={'venue' in pick ? undefined : onAtPlaces.get(pick.id)}
             isSaved={savedIds.has(keyOf(pick))}
             toggleSaved={() => toggleSaved(pick)}
           />

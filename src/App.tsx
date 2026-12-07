@@ -23,6 +23,7 @@ import SpotPicker from './SpotPicker.tsx'
 import type { When } from './switches.ts'
 import { useEvents } from './use-events.ts'
 import { useLocation, type LocationState } from './use-location.ts'
+import { LookContext, useLook } from './use-look.ts'
 import { useNow } from './use-now.ts'
 import { usePlaces, type PlacesState } from './use-places.ts'
 import { useSaved } from './use-saved.ts'
@@ -400,6 +401,7 @@ function App() {
   const [shared, setShared] = useState(link.shared)
   const location = useLocation(link.demo, !shared)
   const now = useNow()
+  const look = useLook(now)
   const places = usePlaces(now)
   const events = useEvents(now)
   const weather = useWeather(now)
@@ -513,101 +515,103 @@ function App() {
   )
 
   return (
-    <main>
-      <header>
-        <h1 ref={title} tabIndex={-1}>
-          Out and About
-        </h1>
-        {whereAndWhen &&
-          (canPick ? (
-            <button
-              ref={line}
-              type="button"
-              className="where-when"
-              aria-haspopup="dialog"
-              aria-label={whereAndWhen.label}
-              onClick={(event) => startPicking(event.currentTarget)}
-            >
-              {whereAndWhen.text}
-              <span className="where-when-change">
-                Change
-                <svg viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M4.5 6.5 8 10l3.5-3.5" />
-                </svg>
-              </span>
-            </button>
-          ) : (
-            <p className="where-when">{whereAndWhen.text}</p>
-          ))}
-        {whereAndWhen && sharedPicks && (
-          <SharedBanner
-            showing={sharedPicks.picks.length}
-            finished={sharedPicks.finished}
-            missing={sharedPicks.missing}
-            leave={showMine}
-          />
-        )}
-        <div className="switches">
-          <Pill
-            label="How far to go"
-            options={MODES}
-            value={shown.mode}
-            onChange={(mode) => change({ mode })}
-          />
-          <ShowSelect
-            value={shown.show}
-            onChange={(show) => change({ show })}
-          />
-          {/* Together, so they wrap as a pair under Walk/Drive and the select on a phone */}
+    <LookContext value={look}>
+      <main>
+        <header>
+          <h1 ref={title} tabIndex={-1}>
+            Out and About
+          </h1>
+          {whereAndWhen &&
+            (canPick ? (
+              <button
+                ref={line}
+                type="button"
+                className="where-when"
+                aria-haspopup="dialog"
+                aria-label={whereAndWhen.label}
+                onClick={(event) => startPicking(event.currentTarget)}
+              >
+                {whereAndWhen.text}
+                <span className="where-when-change">
+                  Change
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M4.5 6.5 8 10l3.5-3.5" />
+                  </svg>
+                </span>
+              </button>
+            ) : (
+              <p className="where-when">{whereAndWhen.text}</p>
+            ))}
+          {whereAndWhen && sharedPicks && (
+            <SharedBanner
+              showing={sharedPicks.picks.length}
+              finished={sharedPicks.finished}
+              missing={sharedPicks.missing}
+              leave={showMine}
+            />
+          )}
           <div className="switches">
             <Pill
-              label="When"
-              options={whensAt(now)}
-              value={shown.when}
-              onChange={(when) => change({ when })}
+              label="How far to go"
+              options={MODES}
+              value={shown.mode}
+              onChange={(mode) => change({ mode })}
             />
-            <button
-              type="button"
-              className="chip"
-              aria-pressed={shown.freeOnly}
-              onClick={() => change({ freeOnly: !shown.freeOnly })}
-            >
-              Free only
-            </button>
+            <ShowSelect
+              value={shown.show}
+              onChange={(show) => change({ show })}
+            />
+            {/* Together, so they wrap as a pair under Walk/Drive and the select on a phone */}
+            <div className="switches">
+              <Pill
+                label="When"
+                options={whensAt(now)}
+                value={shown.when}
+                onChange={(when) => change({ when })}
+              />
+              <button
+                type="button"
+                className="chip"
+                aria-pressed={shown.freeOnly}
+                onClick={() => change({ freeOnly: !shown.freeOnly })}
+              >
+                Free only
+              </button>
+            </div>
           </div>
+        </header>
+        <div>
+          <Body
+            location={start}
+            places={places}
+            events={events}
+            weather={weather}
+            forecast={forecast}
+            choices={shown}
+            now={now}
+            choose={choose}
+            pickSuburb={canPick ? startPicking : undefined}
+            savedIds={savedIds}
+            toggleSaved={toggleSaved}
+            shared={sharedPicks}
+          />
         </div>
-      </header>
-      <div>
-        <Body
-          location={start}
-          places={places}
+        <Credits
           events={events}
-          weather={weather}
-          forecast={forecast}
-          choices={shown}
-          now={now}
-          choose={choose}
-          pickSuburb={canPick ? startPicking : undefined}
-          savedIds={savedIds}
-          toggleSaved={toggleSaved}
-          shared={sharedPicks}
+          hasWeather={Boolean(weather)}
+          hasSea={Boolean(weather?.coast)}
         />
-      </div>
-      <Credits
-        events={events}
-        hasWeather={Boolean(weather)}
-        hasSea={Boolean(weather?.coast)}
-      />
-      {canPick && (
-        <SpotPicker
-          open={isPicking}
-          suburbs={suburbs}
-          pick={pick}
-          backToLocation={backToLocation}
-          close={() => setIsPicking(false)}
-        />
-      )}
-    </main>
+        {canPick && (
+          <SpotPicker
+            open={isPicking}
+            suburbs={suburbs}
+            pick={pick}
+            backToLocation={backToLocation}
+            close={() => setIsPicking(false)}
+          />
+        )}
+      </main>
+    </LookContext>
   )
 }
 

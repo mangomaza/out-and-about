@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (decided 6 Dec 2026)
+Accepted (decided 6 Dec 2026), amended by ADR-030
 
 ## Context
 
@@ -21,3 +21,7 @@ Dark mode works the same in every browser, because choosing a `<picture>` source
 The cost is twice the bytes on disk and in the precache, about 80 KB gzipped for both sets when a phone only shows one. The worker downloads both at install, which is once per deploy that changes them. The two files of a scene can also drift apart if someone edits one by hand, so they get regenerated together from the traces instead.
 
 Inline SVG components with fills like `var(--scene-leaf)` would follow the page's dark mode perfectly, but they'd put all 40 KB into the main bundle, or need lazy loading per kind and an empty strip while it loads. One file with the media query inside is the neatest, and I'd switch back to it once Safari's fix is in a release I can check on my phone, since it halves the bytes. A CSS `filter` to darken the light scenes can't map each colour to its own dark value, so the sun would go muddy along with the sky.
+
+## Update, 7 Dec 2026
+
+With the Sky pool and Pink Lake look (ADR-030), night comes on after sunset as well as in dark mode, and a `<picture>` media query only knows the phone's mode. So the files became `park.svg` and `park-night.svg`, and `Scene.tsx` reads the app's look from React context and shows that file in a plain `<img>`. Both are still precached, so switching at sunset doesn't need the network. The Safari reasons for two files instead of one still hold, and now there's a second one, since a media query inside the file couldn't know about the sunset either.

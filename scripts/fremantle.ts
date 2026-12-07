@@ -1,4 +1,4 @@
-import type { Event, Price } from '../src/event.ts'
+import type { Event, EventType, Price } from '../src/event.ts'
 import {
   DAY_MS,
   addDays,
@@ -6,6 +6,7 @@ import {
   toPerthIso,
 } from '../src/perth-time.ts'
 import { daysOn, isWeekly, listedDays } from './city-of-perth.ts'
+import { eventType } from './event-types.ts'
 import {
   type EventSource,
   type Fetcher,
@@ -283,6 +284,15 @@ export function isAnOuting(name: string, types: string[]): boolean {
   )
 }
 
+// The council's tags say who it's for and what it's about more than what kind of thing it is, and
+// nearly everything kept is tagged festivals and events, so only sport says what it is. Kids or
+// children only says who it's for, so it comes after the name (ADR-026).
+export function typeOf(name: string, types: string[]): EventType | undefined {
+  const said = types.includes('sport-and-recreation') ? 'sport' : undefined
+  const forKids = types.includes('kids') || types.includes('children')
+  return eventType(name, said, forKids ? 'kids' : undefined)
+}
+
 export type LeftOut = 'not an outing' | 'unknown venue' | 'no days'
 
 // One event per session, each linking back to its page. One that isn't an outing, is somewhere
@@ -299,11 +309,13 @@ export function toEvents(
   const sessions = sessionsOf(details)
   if (!sessions) return { events: [], leftOut: 'no days' }
   const slug = new URL(listed.url).pathname.split('/').filter(Boolean).pop()
+  const type = typeOf(listed.name, details.types)
   return {
     events: sessions.map(({ start, end }) => ({
       id: `fremantle:${slug}:${toPerthIso(start).slice(0, 16)}`,
       kind: 'event' as const,
       name: listed.name,
+      ...(type && { type }),
       start: toPerthIso(start),
       end: toPerthIso(end),
       allDay: false,

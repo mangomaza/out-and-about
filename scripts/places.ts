@@ -622,6 +622,20 @@ export function shippedPlaces(
   places: Place[],
   facilities: FacilityPoint[] = [],
 ): Place[] {
+  // The unnamed mark stays, so the maps links go by position for a made-up name
+  return withFacilities(placesThatShip(places), facilities).map((place) => {
+    const shipped = { ...place }
+    delete shipped.outline
+    delete shipped.openingHours
+    delete shipped.fee
+    return shipped
+  })
+}
+
+// The places the trim keeps, before the facilities and with their outlines. The pull job's photo
+// search runs on these, apart from the cafés and bars whose hours the trim can't read, since
+// reading them needs opening_hours.js (ADR-029).
+export function placesThatShip(places: Place[]): Place[] {
   const namedBeaches = places.filter(
     (place) => place.kind === 'beach' && !place.unnamed,
   )
@@ -638,14 +652,7 @@ export function shippedPlaces(
     )
     .map(tidyName)
     .map(pinInside)
-  // The unnamed mark stays, so the maps links go by position for a made-up name
-  return withFacilities(mergeDoubles(kept), facilities).map((place) => {
-    const shipped = { ...place }
-    delete shipped.outline
-    delete shipped.openingHours
-    delete shipped.fee
-    return shipped
-  })
+  return mergeDoubles(kept)
 }
 
 // The picker's list (ADR-016). OpenStreetMap had no two Perth points with one name on 6 Dec, so a
