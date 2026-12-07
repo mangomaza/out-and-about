@@ -1,0 +1,82 @@
+{
+  "Data": [
+    {
+      "ArticleTitle": "Wanneroo Wonderland",
+      "PageUrl": "/things-to-do/event-calendar/wanneroo-wonderland",
+      "ArticleReleaseDate": "2026-12-12T00:00:00",
+      "ArticleReleaseDateString": "Saturday 12 December, 4pm to 8pm",
+      "Categories": [
+        "Signature Events",
+        "Music and festivals",
+        "Arts and culture"
+      ],
+      "Venues": [
+        "Wanneroo Showgrounds"
+      ]
+    },
+    {
+      "ArticleTitle": "The Magic of Christmas",
+      "PageUrl": "/things-to-do/event-calendar/the-magic-of-christmas",
+      "ArticleReleaseDate": "2026-12-07T00:00:00",
+      "ArticleReleaseDateString": "26 November to 3 January, from 5.30pm",
+      "Categories": [
+        "Community-led"
+      ],
+      "Venues": [
+        "Wanneroo Botanic Gardens"
+      ]
+    },
+    {
+      "ArticleTitle": "Wanneroo swap meet",
+      "PageUrl": "/things-to-do/event-calendar/wanneroo-swap-meet",
+      "ArticleReleaseDate": "2026-12-13T00:00:00",
+      "ArticleReleaseDateString": "Sunday, 6am to 11am",
+      "Categories": [
+        "Community-led"
+      ],
+      "Venues": [
+        "Wanneroo Showgrounds"
+      ]
+    },
+    {
+      "ArticleTitle": "Quiz night at The Central",
+      "PageUrl": "/things-to-do/event-calendar/quiz-night-at-the-central",
+      "ArticleReleaseDate": "2026-12-08T00:00:00",
+      "ArticleReleaseDateString": "Tuesday, from 5pm",
+      "Categories": [
+        "Community-led"
+      ],
+      "Venues": [
+        "The Central"
+      ]
+    },
+    {
+      "ArticleTitle": "Tech help",
+      "PageUrl": "/things-to-do/event-calendar/tech-help",
+      "ArticleReleaseDate": "2026-12-07T00:00:00",
+      "ArticleReleaseDateString": "Various days and times",
+      "Categories": [
+        "Technology",
+        "Libraries"
+      ],
+      "Venues": [
+        "Multiple locations"
+      ]
+    },
+    {
+      "ArticleTitle": "Wanneroo Festival",
+      "PageUrl": "/things-to-do/event-calendar/wanneroo-festival",
+      "ArticleReleaseDate": "2027-01-30T00:00:00",
+      "ArticleReleaseDateString": "Saturday 30 January from 4pm",
+      "Categories": [
+        "Signature Events",
+        "Music and festivals",
+        "Arts and culture"
+      ],
+      "Venues": [
+        "Wanneroo Showgrounds"
+      ]
+    }
+  ],
+  "Total": 6
+}

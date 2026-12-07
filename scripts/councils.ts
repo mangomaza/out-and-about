@@ -1,0 +1,531 @@
+import type { Event, EventType, Price } from '../src/event.ts'
+import { addDays, toPerthIso } from '../src/perth-time.ts'
+import {
+  STIRLING_VENUES,
+  WANNEROO_VENUES,
+  type Venue,
+} from './council-venues.ts'
+import { eventType, typeFromName } from './event-types.ts'
+import {
+  type EventSource,
+  type Fetcher,
+  NOT_AN_OUTING,
+  WINDOW_DAYS,
+} from './events.ts'
+import {
+  type LocalTime,
+  decodeEntities,
+  localTime,
+  sessionsOf,
+} from './fremantle.ts'
+
+// Councils whose sites Alyka built on Kentico. Each one's what's on page gets its list from the
+// site's own search at /ksearch/eventresult, and each event's page has an add to calendar block
+// with its first and last day and its times (ADR-039).
+export interface Council {
+  // The events' source and the start of their ids
+  id: string
+  name: string
+  site: string
+  // The search index the site's own what's on page asks for
+  searchIndex: string
+  // Its events' venues, by the name the listing gives them
+  venues: Map<string, Venue>
+}
+
+export const COUNCILS: Council[] = [
+  {
+    id: 'stirling',
+    name: 'City of Stirling',
+    site: 'https://www.stirling.wa.gov.au',
+    searchIndex: 'events',
+    venues: STIRLING_VENUES,
+  },
+  {
+    id: 'wanneroo',
+    name: 'City of Wanneroo',
+    site: 'https://www.wanneroo.wa.gov.au',
+    searchIndex: 'eventlisting',
+    venues: WANNEROO_VENUES,
+  },
+]
+
+export const creditFor = (council: Council) => `Events from the ${council.name}`
+
+const USER_AGENT = 'out-and-about (https://github.com/mangomaza/out-and-about)'
+
+// Stirling listed 66 events on 7 Dec and Wanneroo 113, so one page of 200 is the lot, and these
+// caps only stop a run that's gone wrong
+const PAGE_SIZE = 200
+const MOST_LISTING_PAGES = 3
+// They're councils' websites, so one page at a time with a second's pause before each. On 7 Dec
+// about 20 a council were outings on in the next 10 days.
+const PAUSE_MS = 1000
+const MOST_EVENT_PAGES = 40
+const REQUEST_TIMEOUT_MS = 20_000
+// Each council has to finish well inside the deploy job's 10 minutes
+const TOTAL_TIMEOUT_MS = 180_000
+
+// What the search sends, every part of which might be missing. Each site has its own set of
+// fields, so Stirling's venue is EventLocationTitle and Wanneroo's is Venues.
+export interface ListedEvent {
+  ArticleTitle?: string | null
+  PageUrl?: string | null
+  // The next day it's on, at midnight, like 2026-12-13T00:00:00
+  ArticleReleaseDate?: string | null
+  // When it's on in words, like "Saturdays weekly, 8.00am - 12.00 noon" or "Sunday, 6am to 11am"
+  ArticleReleaseDateString?: string | null
+  Categories?: string[] | null
+  EventLocationTitle?: string | null
+  Venues?: string[] | null
+  EventIsFullyBooked?: boolean | null
+}
+
+export interface Listing {
+  Data?: ListedEvent[] | null
+  Total?: number | null
+}
+
+export interface Listed {
+  url: string
+  name: string
+  nextDay?: string
+  frequency: string
+  categories: string[]
+  venue?: string
+  fullyBooked: boolean
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+
+const cleanText = (text: string | null | undefined) =>
+  decodeEntities(text ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+// The events in one page of the search, each with the next day the site has it on. Only the
+// council's own pages, whatever a link says.
+export function listedIn(listing: Listing, site: string): Listed[] {
+  return (listing.Data ?? []).flatMap((item) => {
+    const name = cleanText(item.ArticleTitle)
+    const path = item.PageUrl ?? ''
+    if (!name || !path || !URL.canParse(path, site)) return []
+    const url = new URL(path, site)
+    if (url.origin !== new URL(site).origin) return []
+    const nextDay = item.ArticleReleaseDate?.slice(0, 10) ?? ''
+    const venue = cleanText(item.EventLocationTitle ?? item.Venues?.[0])
+    return [
+      {
+        url: url.href,
+        name,
+        nextDay: DAY.test(nextDay) ? nextDay : undefined,
+        frequency: cleanText(item.ArticleReleaseDateString),
+        categories: (item.Categories ?? []).map(cleanText),
+        venue: venue || undefined,
+        fullyBooked: item.EventIsFullyBooked === true,
+      },
+    ]
+  })
+}
+
+// Leaves out the events whose next day is after the window. One with no next day gets kept, to
+// be safe.
+export function dueBy(listed: Listed[], lastDay: string): Listed[] {
+  return listed.filter(({ nextDay }) => !nextDay || nextDay <= lastDay)
+}
+
+// The library's story and rhyme times, crafts, groups, clubs and meetups, council meetings and
+// briefings, and anything called off or full. A club only counts at the end of a name, so a folk
+// club's Christmas show stays.
+const NOT_AN_OUTING_HERE =
+  /\b(?:story ?times?|rhyme ?times?|toddler times?|groups?|meet-?ups?|crafternoons?|crafts?|chat|meetings?|briefings?|drop-in|cancell?ed|postponed|sold out|fully booked)\b|\bclubs?$/i
+// A council's own festivals always count
+const FESTIVALS = new Set(['music and festivals', 'signature events'])
+// Categories that make it a program you sign up to or join every week, like the library's
+// sessions, a seniors' club, youth programs, fitness, workshops and school holiday activities
+const PROGRAMS = new Set([
+  'business',
+  'business education and networking',
+  'council',
+  'health and wellbeing',
+  'libraries',
+  'library',
+  'school holidays',
+  'senior',
+  'technology',
+  'workshops',
+  'young people',
+  'youth',
+])
+// A name that says it's a market, a film or a show counts whatever it's filed under, so the
+// farmers market tagged health and wellbeing and the carols at the library stay
+const OUTING_TYPES = new Set<EventType>([
+  'comedy',
+  'dance',
+  'festival',
+  'film',
+  'live music',
+  'market',
+  'theatre',
+])
+
+// The councils file most of their listings under who they're for, so it's the same line Fremantle
+// draws (ADR-025): festivals and shows are in, programs and the library's sessions are out
+export function isAnOuting(name: string, categories: string[]): boolean {
+  if (NOT_AN_OUTING.test(name) || NOT_AN_OUTING_HERE.test(name)) return false
+  const tags = categories.map((category) => category.toLowerCase())
+  if (tags.some((tag) => FESTIVALS.has(tag))) return true
+  const type = typeFromName(name)
+  if (type && OUTING_TYPES.has(type)) return true
+  return !tags.some((tag) => PROGRAMS.has(tag))
+}
+
+// The categories say who an event's for more than what it is, so only kids comes from them, and
+// after the name (ADR-026)
+export function typeOf(
+  name: string,
+  categories: string[],
+): EventType | undefined {
+  const forKids = categories.some((category) =>
+    /^(?:children|families|kids)$/i.test(category),
+  )
+  return eventType(name, undefined, forKids ? 'kids' : undefined)
+}
+
+// What an event page has that the listing doesn't
+export interface EventPage {
+  // The first day at the start time and the last day at the end time
+  from?: LocalTime
+  to?: LocalTime
+  // What the page says under Cost, like "Free" or "Child: 4 to 13: $6 | Adult 14+: $8"
+  cost: string
+}
+
+// Stirling's add to calendar has a Google Calendar link in local time, like Fremantle's
+const CALENDAR_LINK =
+  /\bdates=(\d{8})T(\d{4})\d{2}\/(\d{8})T(\d{4})\d{2}(?![\dZ])/
+// Wanneroo's has the days and times on the dialog, like data-startdate="December 12, 2026"
+// data-starttime="16:00"
+const CALENDAR_DIALOG = /<[^>]*\bdata-startdate="[^"]*"[^>]*>/
+const COST =
+  /<(?:div class="title"|h6)>\s*Cost\s*<\/(?:div|h6)>\s*<p>([\s\S]*?)<\/p>/
+const MONTHS = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+]
+
+const attribute = (tag: string, name: string) =>
+  decodeEntities(new RegExp(`\\bdata-${name}="([^"]*)"`).exec(tag)?.[1] ?? '')
+
+// "December 7, 2026" and "08:30" is 2026-12-07 at 8:30 am
+function writtenTime(date: string, clock: string): LocalTime | undefined {
+  const [, month, day, year] =
+    /^([a-z]+)\s+(\d{1,2}),\s*(\d{4})$/i.exec(date.trim()) ?? []
+  const monthIndex = MONTHS.indexOf(month?.toLowerCase() ?? '')
+  const [, hours, minutes] = /^(\d{1,2}):(\d{2})$/.exec(clock.trim()) ?? []
+  if (monthIndex < 0 || !hours) return undefined
+  const pad = (value: number | string) => String(value).padStart(2, '0')
+  return localTime(
+    `${year}${pad(monthIndex + 1)}${pad(day)}`,
+    `${pad(hours)}${minutes}`,
+  )
+}
+
+const textOf = (html: string) =>
+  cleanText(html.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, ' '))
+
+// Throws on a page with no calendar on it, like a block page, so it counts as failed
+export function readEventPage(html: string): EventPage {
+  const cost = textOf(COST.exec(html)?.[1] ?? '')
+  const dialog = CALENDAR_DIALOG.exec(html)?.[0]
+  if (dialog) {
+    return {
+      from: writtenTime(
+        attribute(dialog, 'startdate'),
+        attribute(dialog, 'starttime'),
+      ),
+      to: writtenTime(
+        attribute(dialog, 'enddate'),
+        attribute(dialog, 'endtime'),
+      ),
+      cost,
+    }
+  }
+  const link = CALENDAR_LINK.exec(html)
+  if (!link) throw new Error('sent a page with no calendar on it')
+  return {
+    from: localTime(link[1], link[2]),
+    to: localTime(link[3], link[4]),
+    cost,
+  }
+}
+
+// Paid from the cheapest price over $0, free when it says so with no price, and not sure otherwise,
+// like "See event listing" or no Cost at all
+export function priceOf(cost: string): { price: Price; priceFrom?: number } {
+  const prices = [...cost.matchAll(/\$\s?(\d+(?:\.\d{1,2})?)/g)]
+    .map(([, amount]) => Number(amount))
+    .filter((amount) => amount > 0)
+  if (prices.length > 0)
+    return { price: 'paid', priceFrom: Math.min(...prices) }
+  return /\bfree\b/i.test(cost) ? { price: 'free' } : { price: 'unknown' }
+}
+
+// Every other week or once a month, which a calendar from the first day to the last can't say the
+// weeks of
+const NOT_WEEKLY = /\b(?:fortnight(?:ly)?|months?|monthly|every other)\b/i
+// Wanneroo writes a weekly series as its weekday, "Sunday, 6am to 11am", while a one-off has its
+// date, "Saturday 12 December, 4pm to 8pm"
+const STARTS_WITH_A_WEEKDAY =
+  /^(?:mon|tues|wednes|thurs|fri|satur|sun)day\b(?!\s*\d)/i
+
+// The listing's words for when it's on, in the shape sessionsOf reads, or undefined when they can't
+// say which days
+export function frequencyOf(text: string): string | undefined {
+  if (NOT_WEEKLY.test(text)) return undefined
+  return STARTS_WITH_A_WEEKDAY.test(text) ? `Every ${text}` : text
+}
+
+export type LeftOut = 'no days'
+
+// One event per session, each linking back to its page. One that doesn't say which days it's on is
+// left out, with why.
+export function toEvents(
+  council: Council,
+  listed: Listed,
+  venue: Venue,
+  page: EventPage,
+): { events: Event[]; leftOut?: LeftOut } {
+  const frequency = frequencyOf(listed.frequency)
+  const sessions =
+    frequency === undefined
+      ? undefined
+      : sessionsOf({ frequency, from: page.from, to: page.to })
+  if (!sessions) return { events: [], leftOut: 'no days' }
+  const slug = new URL(listed.url).pathname.split('/').filter(Boolean).pop()
+  const type = typeOf(listed.name, listed.categories)
+  return {
+    events: sessions.map(({ start, end }) => ({
+      id: `${council.id}:${slug}:${toPerthIso(start).slice(0, 16)}`,
+      kind: 'event' as const,
+      name: listed.name,
+      ...(type && { type }),
+      start: toPerthIso(start),
+      end: toPerthIso(end),
+      allDay: false,
+      venue: venue.name,
+      lat: venue.lat,
+      lon: venue.lon,
+      ...priceOf(page.cost),
+      url: listed.url,
+      source: council.id,
+      credit: creditFor(council),
+    })),
+  }
+}
+
+// What came back from each event page, for the log
+interface PageOutcome {
+  listed: Listed
+  failed?: string
+  leftOut?: LeftOut
+  events: Event[]
+}
+
+function describePages(council: Council, outcomes: PageOutcome[]): string[] {
+  const failed = outcomes.filter(({ failed }) => failed).length
+  const kept = outcomes.filter(({ events }) => events.length > 0)
+  const sessions = kept.reduce((total, { events }) => total + events.length, 0)
+  const noDays = outcomes
+    .filter(({ leftOut }) => leftOut === 'no days')
+    .map(({ listed }) => `${listed.name} (${listed.frequency})`)
+  return [
+    [
+      `${council.name} event pages: ${outcomes.length - failed} fetched`,
+      `${failed} failed`,
+      `${noDays.length} that don't say which days`,
+      `${sessions} sessions from ${kept.length} events`,
+    ].join(', '),
+    `${council.name}, no days to go by, left out: ${noDays.join(', ') || 'none'}`,
+  ]
+}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// A GET, or a POST of JSON with the search's own headers when there's a body
+type Request = (
+  url: string,
+  post?: { body: unknown; headers: Record<string, string> },
+) => Promise<Response>
+
+export const searchUrl = (council: Council) =>
+  `${council.site}/ksearch/eventresult`
+
+// The same search the what's on page makes, with what to search in its headers and the paging in
+// its body
+function searchFor(council: Council, page: number) {
+  return {
+    headers: {
+      SearchParam: JSON.stringify([
+        {
+          key: 'classname',
+          values: ['AWPT.Event'],
+          or: 'true',
+          operator: 'eq',
+        },
+        {
+          key: 'searchindexes',
+          values: [council.searchIndex],
+          or: 'true',
+          operator: 'eq',
+        },
+      ]),
+      SearchFilter: '[]',
+    },
+    body: {
+      take: PAGE_SIZE,
+      skip: (page - 1) * PAGE_SIZE,
+      page,
+      pageSize: PAGE_SIZE,
+    },
+  }
+}
+
+async function listUpcoming(
+  council: Council,
+  request: Request,
+  pauseMs: number,
+): Promise<Listed[]> {
+  const listed = new Map<string, Listed>()
+  for (let page = 1; page <= MOST_LISTING_PAGES; page++) {
+    if (page > 1) await pause(pauseMs)
+    const response = await request(searchUrl(council), searchFor(council, page))
+    const listing = (await response.json()) as Listing | null
+    if (!Array.isArray(listing?.Data)) throw new Error('sent no events list')
+    for (const item of listedIn(listing, council.site)) {
+      listed.set(item.url, item)
+    }
+    const total = Number(listing.Total)
+    if (listing.Data.length < PAGE_SIZE || listed.size >= total) break
+  }
+  return [...listed.values()]
+}
+
+// A page that fails is skipped and counted, not the end of the run
+async function fetchPage(
+  council: Council,
+  request: Request,
+  listed: Listed,
+  venue: Venue,
+): Promise<PageOutcome> {
+  try {
+    const page = readEventPage(await (await request(listed.url)).text())
+    return { listed, ...toEvents(council, listed, venue, page) }
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    return { listed, failed: reason, events: [] }
+  }
+}
+
+const perthDate = (at: Date) => toPerthIso(at).slice(0, 10)
+
+const names = (listed: Listed[]) =>
+  listed.map(({ name }) => name).join(', ') || 'none'
+
+// One source per council, so each one's fetched alongside the others and one that fails only
+// leaves its own events out
+export function councilEvents(
+  council: Council,
+  {
+    pauseMs = PAUSE_MS,
+    log = console.log,
+  }: { pauseMs?: number; log?: (line: string) => void } = {},
+): EventSource {
+  return {
+    name: council.name,
+    async fetchEvents(fetcher: Fetcher): Promise<Event[]> {
+      const began = Date.now()
+      const deadline = AbortSignal.timeout(TOTAL_TIMEOUT_MS)
+      let requests = 0
+      const request: Request = async (url, post) => {
+        requests += 1
+        const response = await fetcher(url, {
+          method: post ? 'POST' : 'GET',
+          headers: {
+            'User-Agent': USER_AGENT,
+            ...(post && {
+              'Content-Type': 'application/json',
+              ...post.headers,
+            }),
+          },
+          body: post ? JSON.stringify(post.body) : undefined,
+          signal: AbortSignal.any([
+            deadline,
+            AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          ]),
+        })
+        if (!response.ok) {
+          throw new Error(`answered ${response.status} ${response.statusText}`)
+        }
+        return response
+      }
+
+      const listed = await listUpcoming(council, request, pauseMs)
+      const lastDay = perthDate(addDays(new Date(), WINDOW_DAYS))
+      const due = dueBy(listed, lastDay)
+      log(
+        `${council.name} listed ${listed.length} upcoming events, ${due.length} of them on by ${lastDay}`,
+      )
+      const notOutings = due.filter(
+        ({ name, categories, fullyBooked }) =>
+          fullyBooked || !isAnOuting(name, categories),
+      )
+      const outings = due.filter((item) => !notOutings.includes(item))
+      const placed = outings.flatMap((item) => {
+        const venue = council.venues.get(item.venue ?? '')
+        return venue ? [{ item, venue }] : []
+      })
+      const unplaced = outings.filter(
+        (item) => !placed.some((entry) => entry.item === item),
+      )
+      log(
+        `${council.name}, not outings or full, left out: ${names(notOutings)}`,
+      )
+      log(
+        `${council.name}, unknown venues, left out: ${
+          unplaced
+            .map(({ name, venue }) => `${venue ?? 'none'} (${name})`)
+            .join(', ') || 'none'
+        }`,
+      )
+      if (placed.length > MOST_EVENT_PAGES) {
+        log(
+          `Only fetching the first ${MOST_EVENT_PAGES} of ${placed.length} ${council.name} event pages`,
+        )
+      }
+      const outcomes: PageOutcome[] = []
+      for (const { item, venue } of placed.slice(0, MOST_EVENT_PAGES)) {
+        await pause(pauseMs)
+        outcomes.push(await fetchPage(council, request, item, venue))
+      }
+      describePages(council, outcomes).forEach((line) => log(line))
+      const seconds = ((Date.now() - began) / 1000).toFixed(1)
+      log(`${council.name} took ${requests} requests in ${seconds} s`)
+      const failures = outcomes.filter(({ failed }) => failed)
+      if (outcomes.length > 0 && failures.length === outcomes.length) {
+        throw new Error(`every event page failed, like ${failures[0].failed}`)
+      }
+      return outcomes.flatMap(({ events }) => events)
+    },
+  }
+}
