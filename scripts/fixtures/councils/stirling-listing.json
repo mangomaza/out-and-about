@@ -1,0 +1,104 @@
+{
+  "Data": [
+    {
+      "ArticleTitle": "Scarborough Farmer's Market",
+      "PageUrl": "/attractions-and-recreation/arts-and-events/events-calendar/scarborough-farmer-s-market",
+      "ArticleReleaseDate": "2026-12-05T00:00:00",
+      "ArticleReleaseDateString": "Saturdays weekly, 8.00am - 12.00 noon",
+      "Categories": [
+        "Community",
+        "Families",
+        "Health and wellbeing"
+      ],
+      "EventLocationTitle": "Scarborough Primary School",
+      "EventIsFullyBooked": false,
+      "EventFree": true,
+      "EventCost": "Free"
+    },
+    {
+      "ArticleTitle": "The Sandpit by WAZouk",
+      "PageUrl": "/attractions-and-recreation/arts-and-events/events-calendar/the-sandpit-by-wazouk",
+      "ArticleReleaseDate": "2026-12-06T00:00:00",
+      "ArticleReleaseDateString": "Sundays weekly, 3.00pm - 8.00pm",
+      "Categories": [
+        "Music and festivals",
+        "Community"
+      ],
+      "EventLocationTitle": "Scarborough Amphitheatre",
+      "EventIsFullyBooked": false,
+      "EventFree": true,
+      "EventCost": "Free"
+    },
+    {
+      "ArticleTitle": "Perth Folk and Roots Club Xmas Show with The Jukes and Dilip Parekh",
+      "PageUrl": "/attractions-and-recreation/arts-and-events/events-calendar/perth-folk-and-roots-club-xmas-show-with-the-jukes-and-dilip-parekh",
+      "ArticleReleaseDate": "2026-12-13T00:00:00",
+      "ArticleReleaseDateString": "13 December 2026",
+      "Categories": [
+        "Arts and culture",
+        "Community",
+        "Music and festivals"
+      ],
+      "EventLocationTitle": "Inglewood Bowling and Sports Club",
+      "EventIsFullyBooked": false,
+      "EventFree": true,
+      "EventCost": "Free"
+    },
+    {
+      "ArticleTitle": "Osborne Seniors Club",
+      "PageUrl": "/attractions-and-recreation/arts-and-events/events-calendar/osborne-seniors-club",
+      "ArticleReleaseDate": "2026-12-02T00:00:00",
+      "ArticleReleaseDateString": "Various dates and times, see event for more information",
+      "Categories": [
+        "Health and wellbeing"
+      ],
+      "EventLocationTitle": "Osborne Community Hub",
+      "EventIsFullyBooked": false,
+      "EventFree": false,
+      "EventCost": "Contact the club for activity prices"
+    },
+    {
+      "ArticleTitle": "Down To Earth - Upcycle Market",
+      "PageUrl": "/attractions-and-recreation/arts-and-events/events-calendar/down-to-earth-upcycle-market",
+      "ArticleReleaseDate": "2026-12-13T00:00:00",
+      "ArticleReleaseDateString": "Various dates, see event description for details",
+      "Categories": [
+        "Community"
+      ],
+      "EventLocationTitle": "Main Street Piazza",
+      "EventIsFullyBooked": false,
+      "EventFree": true,
+      "EventCost": "Free"
+    },
+    {
+      "ArticleTitle": "Karrinyup SwapMart",
+      "PageUrl": "/attractions-and-recreation/arts-and-events/events-calendar/karrinyup-swapmart",
+      "ArticleReleaseDate": "2026-12-06T00:00:00",
+      "ArticleReleaseDateString": "Sundays, 6.30am - 10.00am",
+      "Categories": [
+        "Community",
+        "Families"
+      ],
+      "EventLocationTitle": "",
+      "EventIsFullyBooked": false,
+      "EventFree": false,
+      "EventCost": "2"
+    },
+    {
+      "ArticleTitle": "Movie Night - Robin Hood",
+      "PageUrl": "/attractions-and-recreation/arts-and-events/events-calendar/movie-night-robin-hood",
+      "ArticleReleaseDate": "2027-01-09T00:00:00",
+      "ArticleReleaseDateString": "9 January 2027",
+      "Categories": [
+        "Community",
+        "Families",
+        "School holidays"
+      ],
+      "EventLocationTitle": "Yokine Reserve near the Play Space",
+      "EventIsFullyBooked": false,
+      "EventFree": false,
+      "EventCost": "$5  Children under 5 free"
+    }
+  ],
+  "Total": 7
+}

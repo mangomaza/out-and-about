@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { EventsFile } from '../src/event.ts'
 import { cityOfPerth } from './city-of-perth.ts'
+import { COUNCILS, councilEvents } from './councils.ts'
 import { credentialsFrom, eventfinda } from './eventfinda.ts'
 import {
   collectEvents,
@@ -16,19 +17,18 @@ import { visitPerth } from './visit-perth.ts'
 // Eventfinda needs its login, which only the deploy has, so CI and a laptop just skip it
 function sourcesToFetch(): EventSource[] {
   const credentials = credentialsFrom(process.env)
-  if (credentials) {
-    return [
-      cityOfPerth,
-      visitPerth(),
-      fremantle(),
-      fringeWorld(),
-      eventfinda(credentials),
-    ]
-  }
+  const sources = [
+    cityOfPerth,
+    visitPerth(),
+    fremantle(),
+    fringeWorld(),
+    ...COUNCILS.map((council) => councilEvents(council)),
+  ]
+  if (credentials) return [...sources, eventfinda(credentials)]
   console.log(
     "Skipping Eventfinda, since EVENTFINDA_USERNAME and EVENTFINDA_PASSWORD aren't both set",
   )
-  return [cityOfPerth, visitPerth(), fremantle(), fringeWorld()]
+  return sources
 }
 
 // Runs in every deploy and writes straight into the site, never onto a branch (ADR-014)

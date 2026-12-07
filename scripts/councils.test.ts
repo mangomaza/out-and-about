@@ -1,0 +1,456 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { addDays, toPerthIso } from '../src/perth-time.ts'
+import {
+  COUNCILS,
+  type Council,
+  type Listing,
+  councilEvents,
+  creditFor,
+  dueBy,
+  frequencyOf,
+  isAnOuting,
+  listedIn,
+  priceOf,
+  readEventPage,
+  searchUrl,
+  toEvents,
+  typeOf,
+} from './councils.ts'
+
+const [stirling, wanneroo] = COUNCILS
+
+// Event pages saved from the sites on 7 Dec 2026, trimmed to the title, the cost and the add to
+// calendar block, and the first few events of each site's search
+const page = (slug: string) =>
+  readFileSync(
+    new URL(`./fixtures/councils/${slug}.html`, import.meta.url),
+    'utf8',
+  )
+const listingOf = (council: Council): Listing =>
+  JSON.parse(
+    readFileSync(
+      new URL(
+        `./fixtures/councils/${council.id}-listing.json`,
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  )
+const listedFor = (council: Council, name: string) => {
+  const listed = listedIn(listingOf(council), council.site).find(
+    (item) => item.name === name,
+  )
+  if (!listed) throw new Error(`no ${name} in the ${council.id} fixture`)
+  return listed
+}
+
+describe('listedIn', () => {
+  it("reads each event's page, next day, words for when, categories and venue from Stirling's search", () => {
+    const [market] = listedIn(listingOf(stirling), stirling.site)
+    expect(market).toEqual({
+      url: 'https://www.stirling.wa.gov.au/attractions-and-recreation/arts-and-events/events-calendar/scarborough-farmer-s-market',
+      name: "Scarborough Farmer's Market",
+      nextDay: '2026-12-05',
+      frequency: 'Saturdays weekly, 8.00am - 12.00 noon',
+      categories: ['Community', 'Families', 'Health and wellbeing'],
+      venue: 'Scarborough Primary School',
+      fullyBooked: false,
+    })
+  })
+
+  it("takes Wanneroo's venue from its list of venues", () => {
+    expect(listedFor(wanneroo, 'Wanneroo swap meet').venue).toBe(
+      'Wanneroo Showgrounds',
+    )
+  })
+
+  it('has no venue when the listing leaves it blank', () => {
+    expect(listedFor(stirling, 'Karrinyup SwapMart').venue).toBeUndefined()
+  })
+
+  it("skips events with no title, ones linking off the council's site, and a listing with no events", () => {
+    const listing: Listing = {
+      Data: [
+        { ArticleTitle: '', PageUrl: '/a' },
+        { ArticleTitle: 'Elsewhere', PageUrl: 'https://example.com/b' },
+        { ArticleTitle: 'Here', PageUrl: '/c', ArticleReleaseDate: 'soon' },
+      ],
+    }
+    expect(listedIn(listing, stirling.site)).toEqual([
+      expect.objectContaining({
+        url: `${stirling.site}/c`,
+        nextDay: undefined,
+        categories: [],
+      }),
+    ])
+    expect(listedIn({ Data: null }, stirling.site)).toEqual([])
+  })
+})
+
+describe('dueBy', () => {
+  it('keeps the events next on by the last day, and any with no next day', () => {
+    const listed = listedIn(listingOf(stirling), stirling.site)
+    const names = dueBy(listed, '2026-12-17').map(({ name }) => name)
+    expect(names).toContain("Scarborough Farmer's Market")
+    expect(names).not.toContain('Movie Night - Robin Hood')
+  })
+})
+
+describe('isAnOuting', () => {
+  it("keeps the councils' festivals and shows, and markets and films whatever they're filed under", () => {
+    expect(isAnOuting('Wanneroo Wonderland', ['Signature Events'])).toBe(true)
+    expect(
+      isAnOuting("Scarborough Farmer's Market", ['Health and wellbeing']),
+    ).toBe(true)
+    expect(isAnOuting('Movie Night - Robin Hood', ['School holidays'])).toBe(
+      true,
+    )
+    expect(
+      isAnOuting('Perth Folk and Roots Club Xmas Show', [
+        'Music and festivals',
+      ]),
+    ).toBe(true)
+    expect(isAnOuting('Wanneroo swap meet', ['Community-led'])).toBe(true)
+  })
+
+  it('leaves out library sessions, clubs, groups, crafts and council business', () => {
+    expect(isAnOuting('Tech help', ['Technology', 'Libraries'])).toBe(false)
+    expect(isAnOuting('Osborne Seniors Club', ['Health and wellbeing'])).toBe(
+      false,
+    )
+    expect(isAnOuting('Junior chess club', ['Youth'])).toBe(false)
+    expect(isAnOuting('Knitters group', ['Arts and culture'])).toBe(false)
+    expect(
+      isAnOuting('Christmas Craft for Children: Decorative Sun Catcher', [
+        'Children',
+        'Christmas',
+      ]),
+    ).toBe(false)
+    expect(isAnOuting('Ordinary Council Meeting | December 2026', [])).toBe(
+      false,
+    )
+  })
+})
+
+describe('typeOf', () => {
+  it('goes by the name first, then kids for an event filed under children or families', () => {
+    expect(typeOf('Movie Night - Robin Hood', ['Families'])).toBe('film')
+    expect(typeOf('Wanneroo Wonderland', ['Families'])).toBe('kids')
+    expect(
+      typeOf('Quiz night at The Central', ['Community-led']),
+    ).toBeUndefined()
+  })
+})
+
+describe('readEventPage', () => {
+  it("reads Stirling's first and last day and times from its Google Calendar link, and its cost", () => {
+    expect(readEventPage(page('scarborough-farmer-s-market'))).toEqual({
+      from: { day: '2026-12-12', minutes: 8 * 60 },
+      to: { day: '2027-03-12', minutes: 12 * 60 },
+      cost: 'Free',
+    })
+  })
+
+  it("reads Wanneroo's from its add to calendar dialog", () => {
+    expect(readEventPage(page('the-magic-of-christmas'))).toEqual({
+      from: { day: '2026-12-07', minutes: 17 * 60 + 30 },
+      to: { day: '2026-12-30', minutes: 20 * 60 + 30 },
+      cost: 'Child: 4 to 13: $6 | Adult 14+: $8',
+    })
+  })
+
+  it('has no cost when the page leaves it out', () => {
+    expect(readEventPage(page('wanneroo-wonderland')).cost).toBe('')
+  })
+
+  it("throws on a page with no calendar, so it's counted as failed", () => {
+    expect(() => readEventPage('<h1>Access denied</h1>')).toThrow('no calendar')
+  })
+})
+
+describe('priceOf', () => {
+  it('is free when it says so, paid from the cheapest price, and not sure otherwise', () => {
+    expect(priceOf('Free')).toEqual({ price: 'free' })
+    expect(priceOf('Child: 4 to 13: $6 | Adult 14+: $8')).toEqual({
+      price: 'paid',
+      priceFrom: 6,
+    })
+    expect(priceOf('Free entry, rides from $5')).toEqual({
+      price: 'paid',
+      priceFrom: 5,
+    })
+    expect(priceOf('See event listing')).toEqual({ price: 'unknown' })
+    expect(priceOf('')).toEqual({ price: 'unknown' })
+  })
+})
+
+describe('frequencyOf', () => {
+  it("reads Wanneroo's weekday on its own as every week, and leaves a dated one alone", () => {
+    expect(frequencyOf('Sunday, 6am to 11am')).toBe('Every Sunday, 6am to 11am')
+    expect(frequencyOf('Saturday 12 December, 4pm to 8pm')).toBe(
+      'Saturday 12 December, 4pm to 8pm',
+    )
+    expect(frequencyOf('Saturdays weekly, 8.00am - 12.00 noon')).toBe(
+      'Saturdays weekly, 8.00am - 12.00 noon',
+    )
+  })
+
+  it("can't say the days of something fortnightly or monthly", () => {
+    expect(
+      frequencyOf('Thursdays fortnightly, 10.00am - 12.30pm'),
+    ).toBeUndefined()
+    expect(
+      frequencyOf('The last Saturday of each month, 9.30am - 12.30pm'),
+    ).toBeUndefined()
+  })
+})
+
+describe('toEvents', () => {
+  const showgrounds = {
+    name: 'Wanneroo Showgrounds',
+    lat: -31.75736,
+    lon: 115.80396,
+  }
+  const schoolOval = {
+    name: 'Scarborough Primary School',
+    lat: -31.89697,
+    lon: 115.76708,
+  }
+
+  it('gives a weekly market a session every week from its first day to its last, linking back to its page', () => {
+    const listed = listedFor(stirling, "Scarborough Farmer's Market")
+    const { events } = toEvents(
+      stirling,
+      listed,
+      schoolOval,
+      readEventPage(page('scarborough-farmer-s-market')),
+    )
+    // Every Saturday from 12 Dec to 6 Mar, the last one before 12 Mar
+    expect(events).toHaveLength(13)
+    expect(events[0]).toEqual({
+      id: 'stirling:scarborough-farmer-s-market:2026-12-12T08:00',
+      kind: 'event',
+      name: "Scarborough Farmer's Market",
+      type: 'market',
+      start: '2026-12-12T08:00:00+08:00',
+      end: '2026-12-12T12:00:00+08:00',
+      allDay: false,
+      venue: 'Scarborough Primary School',
+      lat: -31.89697,
+      lon: 115.76708,
+      price: 'free',
+      url: listed.url,
+      source: 'stirling',
+      credit: 'Events from the City of Stirling',
+    })
+    expect(events.map(({ start }) => start.slice(0, 10)).slice(0, 3)).toEqual([
+      '2026-12-12',
+      '2026-12-19',
+      '2026-12-26',
+    ])
+  })
+
+  it("gives Wanneroo's Sunday swap meet a session every Sunday", () => {
+    const { events } = toEvents(
+      wanneroo,
+      listedFor(wanneroo, 'Wanneroo swap meet'),
+      showgrounds,
+      readEventPage(page('wanneroo-swap-meet')),
+    )
+    expect(events.slice(0, 2).map(({ start, end }) => [start, end])).toEqual([
+      ['2026-12-13T06:00:00+08:00', '2026-12-13T11:00:00+08:00'],
+      ['2026-12-20T06:00:00+08:00', '2026-12-20T11:00:00+08:00'],
+    ])
+    expect(events[0].price).toBe('unknown')
+  })
+
+  it('gives a one-off its one session', () => {
+    const { events } = toEvents(
+      wanneroo,
+      listedFor(wanneroo, 'Wanneroo Wonderland'),
+      showgrounds,
+      readEventPage(page('wanneroo-wonderland')),
+    )
+    expect(events.map(({ start, end }) => [start, end])).toEqual([
+      ['2026-12-12T16:00:00+08:00', '2026-12-12T20:00:00+08:00'],
+    ])
+  })
+
+  it("leaves out a run of weeks that doesn't say which days, with why", () => {
+    expect(
+      toEvents(
+        wanneroo,
+        listedFor(wanneroo, 'The Magic of Christmas'),
+        showgrounds,
+        readEventPage(page('the-magic-of-christmas')),
+      ),
+    ).toEqual({ events: [], leftOut: 'no days' })
+  })
+})
+
+describe('councilEvents', () => {
+  const quiet = { pauseMs: 0, log: () => {} }
+  const today = toPerthIso(new Date()).slice(0, 10)
+  const nextMonth = toPerthIso(addDays(new Date(), 30)).slice(0, 10)
+
+  // Stirling's search with the first six events next on today, and the movie night next month
+  function listingFromToday(): Listing {
+    const listing = listingOf(stirling)
+    return {
+      ...listing,
+      Data: listing.Data?.map((item, index) => ({
+        ...item,
+        ArticleReleaseDate: `${index < 6 ? today : nextMonth}T00:00:00`,
+      })),
+    }
+  }
+
+  function fakeSite(
+    listings: (Listing | number)[],
+    eventPages: Record<string, string | number>,
+  ) {
+    const calls: {
+      url: string
+      method: string
+      headers: Headers
+      body?: { page?: number; skip?: number }
+    }[] = []
+    let inFlight = 0
+    let mostInFlight = 0
+    const fetcher = async (url: string, init?: RequestInit) => {
+      const body =
+        typeof init?.body === 'string' ? JSON.parse(init.body) : undefined
+      calls.push({
+        url,
+        method: init?.method ?? 'GET',
+        headers: new Headers(init?.headers),
+        body,
+      })
+      inFlight += 1
+      mostInFlight = Math.max(mostInFlight, inFlight)
+      await new Promise((resolve) => setTimeout(resolve, 1))
+      inFlight -= 1
+      if (url === searchUrl(stirling)) {
+        const listed = listings[(body?.page ?? 1) - 1] ?? 503
+        return typeof listed === 'number'
+          ? new Response('', { status: listed })
+          : Response.json(listed)
+      }
+      const slug = new URL(url).pathname.split('/').filter(Boolean).pop() ?? ''
+      const html = eventPages[slug]
+      if (html === undefined || typeof html === 'number') {
+        return new Response('', { status: Number(html ?? 404) })
+      }
+      return new Response(html)
+    }
+    return { calls, fetcher, mostInFlight: () => mostInFlight }
+  }
+
+  const pages = {
+    'scarborough-farmer-s-market': page('scarborough-farmer-s-market'),
+    'the-sandpit-by-wazouk': page('the-sandpit-by-wazouk'),
+    'perth-folk-and-roots-club-xmas-show-with-the-jukes-and-dilip-parekh': page(
+      'perth-folk-and-roots-club-xmas-show',
+    ),
+  }
+
+  it("searches the way the council's own page does, then fetches the pages of the outings it can place, one at a time", async () => {
+    const site = fakeSite([listingFromToday()], pages)
+    const events = await councilEvents(stirling, quiet).fetchEvents(
+      site.fetcher,
+    )
+
+    const [search, ...pageCalls] = site.calls
+    expect(search.method).toBe('POST')
+    expect(search.headers.get('Content-Type')).toBe('application/json')
+    expect(JSON.parse(search.headers.get('SearchParam') ?? '')).toEqual([
+      { key: 'classname', values: ['AWPT.Event'], or: 'true', operator: 'eq' },
+      { key: 'searchindexes', values: ['events'], or: 'true', operator: 'eq' },
+    ])
+    expect(search.body).toEqual({ take: 200, skip: 0, page: 1, pageSize: 200 })
+    expect(search.headers.get('User-Agent')).toBe(
+      'out-and-about (https://github.com/mangomaza/out-and-about)',
+    )
+    // The seniors club isn't an outing, Down To Earth's venue and the SwapMart's blank one aren't
+    // in the table, the Sandpit's amphitheatre isn't either, and the movie night is next month
+    expect(pageCalls.map(({ url }) => url)).toEqual([
+      'https://www.stirling.wa.gov.au/attractions-and-recreation/arts-and-events/events-calendar/scarborough-farmer-s-market',
+      'https://www.stirling.wa.gov.au/attractions-and-recreation/arts-and-events/events-calendar/perth-folk-and-roots-club-xmas-show-with-the-jukes-and-dilip-parekh',
+    ])
+    expect(site.mostInFlight()).toBe(1)
+    expect(new Set(events.map(({ source }) => source))).toEqual(
+      new Set(['stirling']),
+    )
+    expect(events.every(({ credit }) => credit === creditFor(stirling))).toBe(
+      true,
+    )
+    expect(events.find(({ name }) => name.startsWith('Perth Folk'))).toEqual(
+      expect.objectContaining({
+        start: '2026-12-13T17:00:00+08:00',
+        venue: 'Inglewood Bowling and Sports Club',
+      }),
+    )
+  })
+
+  it('logs what it left out and why', async () => {
+    const lines: string[] = []
+    const site = fakeSite([listingFromToday()], pages)
+    await councilEvents(stirling, {
+      pauseMs: 0,
+      log: (line) => lines.push(line),
+    }).fetchEvents(site.fetcher)
+    expect(lines.join('\n')).toContain(
+      'not outings or full, left out: Osborne Seniors Club',
+    )
+    expect(lines.join('\n')).toContain(
+      'Scarborough Amphitheatre (The Sandpit by WAZouk)',
+    )
+    expect(lines.join('\n')).toContain('none (Karrinyup SwapMart)')
+  })
+
+  it('skips a page that fails and keeps the rest', async () => {
+    const site = fakeSite([listingFromToday()], {
+      ...pages,
+      'scarborough-farmer-s-market': 500,
+    })
+    const events = await councilEvents(stirling, quiet).fetchEvents(
+      site.fetcher,
+    )
+    expect(events.map(({ name }) => name)).toEqual([
+      'Perth Folk and Roots Club Xmas Show with The Jukes and Dilip Parekh',
+    ])
+  })
+
+  it('throws when every page fails, so the run warns and ships the other sources', async () => {
+    const site = fakeSite([listingFromToday()], {})
+    await expect(
+      councilEvents(stirling, quiet).fetchEvents(site.fetcher),
+    ).rejects.toThrow('every event page failed, like answered 404')
+  })
+
+  it('throws when the search fails or sends no list', async () => {
+    await expect(
+      councilEvents(stirling, quiet).fetchEvents(fakeSite([503], {}).fetcher),
+    ).rejects.toThrow('answered 503')
+    await expect(
+      councilEvents(stirling, quiet).fetchEvents(
+        fakeSite([{ Data: null }], {}).fetcher,
+      ),
+    ).rejects.toThrow('sent no events list')
+  })
+
+  it('asks for the next page while a full one comes back, up to three', async () => {
+    const full: Listing = {
+      Data: Array.from({ length: 200 }, (_, index) => ({
+        ArticleTitle: `Event ${index}`,
+        PageUrl: `/events/${index}`,
+        ArticleReleaseDate: `${nextMonth}T00:00:00`,
+      })),
+      Total: 1000,
+    }
+    const site = fakeSite([full, full, full, full], {})
+    await councilEvents(stirling, quiet).fetchEvents(site.fetcher)
+    expect(site.calls.map(({ body }) => body?.skip)).toEqual([0, 200, 400])
+  })
+})

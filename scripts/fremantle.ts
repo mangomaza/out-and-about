@@ -155,7 +155,7 @@ const utcToDay = (ms: number) =>
   Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : ''
 
 // 20261018 and 1400 is 2026-10-18 at 2 pm. Anything that isn't a real day and time is left out.
-function localTime(date: string, clock: string): LocalTime | undefined {
+export function localTime(date: string, clock: string): LocalTime | undefined {
   const day = `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6)}`
   const hours = Number(clock.slice(0, 2))
   const minutes = Number(clock.slice(2))
@@ -227,7 +227,7 @@ export function sessionsOf({
   frequency,
   from,
   to,
-}: EventDetails): Run[] | undefined {
+}: Pick<EventDetails, 'frequency' | 'from' | 'to'>): Run[] | undefined {
   if (!from || !to || SCHOOL_TERMS.test(frequency)) return undefined
   // The same start and end is a start time with no end, or all day, and neither says when it's on
   if (to.minutes === from.minutes) return undefined
