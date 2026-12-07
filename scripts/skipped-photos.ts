@@ -159,4 +159,6 @@ export const SKIPPED_PHOTOS = new Set([
   'Challenger Cray Trail 04.jpg',
   // A close-up of a flower, found for Talbot Road Nature Reserve
   'Bossiaea (7159767887).jpg',
+  // A car park, found for Challenger Cray Trail
+  'Challenger Cray Trail 19.jpg',
 ])
