@@ -55,8 +55,31 @@ describe('describeEvent', () => {
     )
   })
 
-  it('says on now once it has started', () => {
-    const going = event({ start: '2026-12-09T17:00:00+08:00' })
+  it('says when it finishes once it has started', () => {
+    const going = event({
+      start: '2026-12-09T16:30:00+08:00',
+      end: '2026-12-09T20:30:00+08:00',
+    })
+    expect(when(describeEvent(going, KM, wednesday6pm))).toBe('On till 8:30 pm')
+  })
+
+  it('says midnight for one that runs to the end of the day', () => {
+    for (const end of [
+      '2026-12-09T23:59:00+08:00',
+      '2026-12-10T00:00:00+08:00',
+    ]) {
+      const going = event({ start: '2026-12-09T17:00:00+08:00', end })
+      expect(when(describeEvent(going, KM, wednesday6pm))).toBe(
+        'On till midnight',
+      )
+    }
+  })
+
+  it('says on now when it finishes more than a day away', () => {
+    const going = event({
+      start: '2026-12-09T17:00:00+08:00',
+      end: '2026-12-11T17:00:00+08:00',
+    })
     expect(when(describeEvent(going, KM, wednesday6pm))).toBe('On now')
   })
 
@@ -133,7 +156,7 @@ describe('describeEvent', () => {
         distanceKm(northbridge, film),
         new Date('2026-12-12T18:40:00+08:00'),
       ),
-    ).toBe('On now · Northbridge Piazza · here')
+    ).toBe('On till 8 pm · Northbridge Piazza · here')
   })
 })
 

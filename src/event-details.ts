@@ -70,17 +70,34 @@ function tillLabel(day: string): string {
   return `on till ${date} ${MONTHS[month - 1]}`
 }
 
+// Some sources end the day at 11:59 pm and some at 12 am, and both mean midnight
+function finishLabel(end: Date): string {
+  const { hour, minute } = perthTime(end)
+  const isMidnight =
+    (hour === 23 && minute === 59) || (hour === 0 && minute === 0)
+  return isMidnight ? 'midnight' : clockLabel(end)
+}
+
+// Once it's started, when it finishes is what's worth knowing, like a place's closing time
+function runningLabel(event: Event, now: Date): string {
+  if (event.allDay) return 'today'
+  const end = new Date(event.end)
+  return end.getTime() - now.getTime() < DAY_MS
+    ? `on till ${finishLabel(end)}`
+    : 'on now'
+}
+
 function whenLabel(event: Event, now: Date): string {
   if (event.onUntil) return tillLabel(event.onUntil)
   const start = new Date(event.start)
-  if (start <= now) return event.allDay ? 'today' : 'on now'
+  if (start <= now) return runningLabel(event, now)
   const daysAhead = daysAheadOf(start, now)
   if (event.allDay) return dayLabel(start, daysAhead)
   if (daysAhead === 0) return clockLabel(start)
   return `${dayLabel(start, daysAhead)} ${clockLabel(start)}`
 }
 
-// "7:30 pm · Victoria Gardens · 1.4 km", "Sat 10 am", "On now" or "On till 31 Jan", all in Perth
+// "7:30 pm · Victoria Gardens · 1.4 km", "Sat 10 am", "On till 9 pm" or "On till 31 Jan", all in Perth
 // time, and "here" for the distance once you're at it. The price goes in the label instead.
 export function describeEvent(event: Event, km: number, now: Date): string {
   const distance = isHere(km) ? 'here' : describeDistance(km)
