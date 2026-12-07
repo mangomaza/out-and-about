@@ -25,25 +25,37 @@ import {
 } from './events.ts'
 import type { Run } from './fremantle.ts'
 
-// WA Museum Boola Bardip's what's on list is Drupal HTML with no feed. Its cards say what each
-// thing is, which museum it's at and its days, with the start time when it has one, and each
-// event's page has the end times and the cost (ADR-047).
+// The WA Museum's what's on lists are Drupal HTML with no feed. Their cards give the museum,
+// days and start times, and each event's page gives the end times and cost (ADR-047).
 const SITE = 'https://visit.museum.wa.gov.au'
-export const WHATS_ON = `${SITE}/boolabardip/whats-on`
 const SOURCE = 'wa-museum'
-const NAME = 'WA Museum Boola Bardip'
+const NAME = 'WA Museum'
+const MUSEUM_LISTS = [
+  ['WA Museum Boola Bardip', `${SITE}/boolabardip/whats-on`],
+  ['WA Maritime Museum', `${SITE}/maritime/whats-on`],
+  ['WA Shipwrecks Museum', `${SITE}/shipwrecks/whats-on`],
+] as const
 const CREDIT = 'Events from the Western Australian Museum'
 // 71 cards over six pages on 7 Dec, so the cap only stops a run that's gone wrong
 const MOST_LISTING_PAGES = 8
 const MINUTE_MS = 60 * 1000
 
-// Every card says which of the museum's sites it's at, and this list only has Boola Bardip, at the
-// point of the app's own place for it
+// Each card gives its museum's name.
 const VENUES = new Map<string, Venue>([
   // way/563455636
   [
     'WA Museum Boola Bardip',
     { name: 'WA Museum Boola Bardip', lat: -31.94946, lon: 115.8618 },
+  ],
+  // way/47121746
+  [
+    'WA Maritime Museum',
+    { name: 'WA Maritime Museum', lat: -32.05473, lon: 115.7389 },
+  ],
+  // way/49736345
+  [
+    'WA Shipwrecks Museum',
+    { name: 'WA Shipwrecks Museum', lat: -32.05714, lon: 115.74248 },
   ],
 ])
 
@@ -200,14 +212,13 @@ const firstDay = ({ dates }: MuseumCard) =>
 // things with no days, like the galleries. So once a page ends after the window, the rest do too.
 async function cardsUpTo(
   request: Request,
-  pauseMs: number,
+  listingUrl: string,
   lastDay: string,
 ): Promise<{ cards: MuseumCard[]; pages: number }> {
   const cards: MuseumCard[] = []
   let pages = 0
   for (let page = 0; page < MOST_LISTING_PAGES; page++) {
-    if (page > 0) await pause(pauseMs)
-    const url = page === 0 ? WHATS_ON : `${WHATS_ON}?page=${page}`
+    const url = page === 0 ? listingUrl : `${listingUrl}?page=${page}`
     const listed = readWhatsOn(await (await request(url)).text(), page)
     if (page === 0 && listed.cards.length === 0) {
       throw new Error("sent a what's on page with no events on it")
@@ -269,10 +280,13 @@ export function waMuseum({
     async fetchEvents(fetcher: Fetcher): Promise<Event[]> {
       const began = Date.now()
       const at = now ?? new Date()
-      const { request, count } = councilRequests(fetcher)
+      const { request: send, count } = councilRequests(fetcher)
+      const request: Request = async (url) => {
+        if (count() > 0) await pause(pauseMs)
+        return send(url)
+      }
       const today = perthDate(at)
       const lastDay = perthDate(addDays(at, WINDOW_DAYS))
-      const { cards, pages } = await cardsUpTo(request, pauseMs, lastDay)
 
       const isDue = (day: string) => day >= today && day <= lastDay
       const hasSession = ({ dates }: MuseumCard) =>
@@ -285,15 +299,34 @@ export function waMuseum({
             dayOf(date.end ?? date.start) >= today,
         )
       // The cards with no days at all are the galleries and the things on every day
-      const due = cards.filter((card) => hasSession(card) || isShowing(card))
-      log(
-        `${NAME} listed ${cards.length} events on ${pages} pages, ${due.length} of them on by ${lastDay}`,
-      )
+      const due = new Map<string, MuseumCard>()
+      const listFailures: string[] = []
+      for (const [museum, url] of MUSEUM_LISTS) {
+        try {
+          const { cards, pages } = await cardsUpTo(request, url, lastDay)
+          const listed = cards.filter(
+            (card) => hasSession(card) || isShowing(card),
+          )
+          log(
+            `${museum} listed ${cards.length} events on ${pages} pages, ${listed.length} of them on by ${lastDay}`,
+          )
+          for (const card of listed) {
+            if (!due.has(card.url)) due.set(card.url, card)
+          }
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error)
+          listFailures.push(reason)
+          log(`${museum} list failed: ${reason}`)
+        }
+      }
+      if (listFailures.length === MUSEUM_LISTS.length) {
+        throw new Error(`every museum list failed, like ${listFailures[0]}`)
+      }
 
       const notOutings: string[] = []
       const untimed: string[] = []
       const unplaced: string[] = []
-      const toFetch = due.flatMap((card) => {
+      const toFetch = [...due.values()].flatMap((card) => {
         const venue = VENUES.get(card.museum)
         if (!isOuting(card)) notOutings.push(card.name)
         else if (!hasSession(card)) untimed.push(card.name)
@@ -309,7 +342,6 @@ export function waMuseum({
       const failures: string[] = []
       let fetched = 0
       for (const { card, venue } of toFetch.slice(0, MOST_EVENT_PAGES)) {
-        await pause(pauseMs)
         let page: MuseumEventPage
         try {
           page = readMuseumEvent(await (await request(card.url)).text())
