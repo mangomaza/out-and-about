@@ -1,0 +1,185 @@
+{
+  "1267": {
+    "currentPage": 1,
+    "totalPages": 1,
+    "totalItems": 2,
+    "itemsPerPage": 200,
+    "hasNextPage": false,
+    "hasPreviousPage": false,
+    "items": [
+      {
+        "eventEndTime": "20:30:00",
+        "eventStartDate": "2026-12-12",
+        "eventStartTime": "17:30:00",
+        "listingId": "13356",
+        "location": "Civic Amphitheatre",
+        "id": 13356,
+        "name": "Christmas Carols Concert 2026",
+        "url": "/events/christmas-carols-concert-2026/",
+        "category": null
+      },
+      {
+        "eventEndTime": "20:15:00",
+        "eventStartDate": "2027-01-01",
+        "eventStartTime": "15:30:00",
+        "listingId": "13609",
+        "location": "Shelley Beach Foreshore Park",
+        "id": 13609,
+        "name": "New Year's Day Concert and Fireworks 2027",
+        "url": "/events/new-years-day-concert-and-fireworks-2027/",
+        "category": null
+      }
+    ]
+  },
+  "1268": {
+    "currentPage": 1,
+    "totalPages": 1,
+    "totalItems": 6,
+    "itemsPerPage": 200,
+    "hasNextPage": false,
+    "hasPreviousPage": false,
+    "items": [
+      {
+        "eventEndTime": "20:00:00",
+        "eventStartDate": "2026-12-08",
+        "eventStartTime": "18:00:00",
+        "listingId": "repeatEvent-13207_7",
+        "location": "Hillview Intercultural Community Centre",
+        "id": 13207,
+        "name": "Perth Latino Choir",
+        "url": "/events/perth-latino-choir/?eventStartDate=08-12-2026",
+        "category": null
+      },
+      {
+        "eventEndTime": "15:30:00",
+        "eventStartDate": "2026-12-09",
+        "eventStartTime": "13:30:00",
+        "listingId": "6655",
+        "location": "Riverton Library",
+        "id": 6655,
+        "name": "Forget Me Not Memory Cafe (December)",
+        "url": "/events/forget-me-not-memory-cafe-december/",
+        "category": null
+      },
+      {
+        "eventEndTime": "13:00:00",
+        "eventStartDate": "2026-12-13",
+        "eventStartTime": "07:00:00",
+        "listingId": "repeatEvent-12418_19",
+        "location": null,
+        "id": 12418,
+        "name": "Sunday Community Markets",
+        "url": "/events/sunday-community-markets/?eventStartDate=13-12-2026",
+        "category": null
+      },
+      {
+        "eventEndTime": "19:30:00",
+        "eventStartDate": "2026-12-14",
+        "eventStartTime": "17:30:00",
+        "listingId": "repeatEvent-13188_8",
+        "location": "Hillview Intercultural Community Centre",
+        "id": 13188,
+        "name": "Estonian Folk Dance",
+        "url": "/events/estonian-folk-dance/?eventStartDate=14-12-2026",
+        "category": null
+      },
+      {
+        "eventEndTime": "20:30:00",
+        "eventStartDate": "2026-12-15",
+        "eventStartTime": "16:30:00",
+        "listingId": "repeatEvent-13157_3",
+        "location": "Shelley Beach Foreshore Park",
+        "id": 13157,
+        "name": "Shelley Food Trucks Night",
+        "url": "/events/shelley-food-trucks-night/?eventStartDate=15-12-2026",
+        "category": null
+      },
+      {
+        "eventEndTime": "20:30:00",
+        "eventStartDate": "2026-12-29",
+        "eventStartTime": "16:30:00",
+        "listingId": "repeatEvent-13157_4",
+        "location": "Shelley Beach Foreshore Park",
+        "id": 13157,
+        "name": "Shelley Food Trucks Night",
+        "url": "/events/shelley-food-trucks-night/?eventStartDate=29-12-2026",
+        "category": null
+      }
+    ]
+  },
+  "1270": {
+    "currentPage": 1,
+    "totalPages": 1,
+    "totalItems": 2,
+    "itemsPerPage": 200,
+    "hasNextPage": false,
+    "hasPreviousPage": false,
+    "items": [
+      {
+        "eventEndTime": "12:00:00",
+        "eventStartDate": "2026-12-08",
+        "eventStartTime": "10:00:00",
+        "listingId": "repeatEvent-13201_7",
+        "location": "Hillview Intercultural Community Centre",
+        "id": 13201,
+        "name": "Conversational English",
+        "url": "/events/conversational-english/?eventStartDate=08-12-2026",
+        "category": null
+      },
+      {
+        "eventEndTime": "19:30:00",
+        "eventStartDate": "2026-12-14",
+        "eventStartTime": "17:30:00",
+        "listingId": "repeatEvent-13188_8",
+        "location": "Hillview Intercultural Community Centre",
+        "id": 13188,
+        "name": "Estonian Folk Dance",
+        "url": "/events/estonian-folk-dance/?eventStartDate=14-12-2026",
+        "category": null
+      }
+    ]
+  },
+  "2900": {
+    "currentPage": 1,
+    "totalPages": 1,
+    "totalItems": 3,
+    "itemsPerPage": 200,
+    "hasNextPage": false,
+    "hasPreviousPage": false,
+    "items": [
+      {
+        "eventEndTime": "12:00:00",
+        "eventStartDate": "2026-12-08",
+        "eventStartTime": "10:00:00",
+        "listingId": "repeatEvent-13201_7",
+        "location": "Hillview Intercultural Community Centre",
+        "id": 13201,
+        "name": "Conversational English",
+        "url": "/events/conversational-english/?eventStartDate=08-12-2026",
+        "category": null
+      },
+      {
+        "eventEndTime": "20:00:00",
+        "eventStartDate": "2026-12-08",
+        "eventStartTime": "18:00:00",
+        "listingId": "repeatEvent-13207_7",
+        "location": "Hillview Intercultural Community Centre",
+        "id": 13207,
+        "name": "Perth Latino Choir",
+        "url": "/events/perth-latino-choir/?eventStartDate=08-12-2026",
+        "category": null
+      },
+      {
+        "eventEndTime": "19:30:00",
+        "eventStartDate": "2026-12-14",
+        "eventStartTime": "17:30:00",
+        "listingId": "repeatEvent-13188_8",
+        "location": "Hillview Intercultural Community Centre",
+        "id": 13188,
+        "name": "Estonian Folk Dance",
+        "url": "/events/estonian-folk-dance/?eventStartDate=14-12-2026",
+        "category": null
+      }
+    ]
+  }
+}

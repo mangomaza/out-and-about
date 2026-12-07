@@ -1,0 +1,158 @@
+{
+  "total": 6,
+  "items": [
+    {
+      "contentType": "eventSchedule",
+      "name": "2026-12-07",
+      "route": {
+        "path": "/see-do/good-to-know/events/manual-events/cultural-services-recurring-events/monday-your-move-board-games-club-05f0e083/2026-12-07/"
+      },
+      "id": "989e25c8-66e5-46aa-95f9-a693df2a30af",
+      "properties": {
+        "title": "Monday Your Move board games club",
+        "date": "2026-12-07T00:00:00",
+        "startTime": "09:30:00",
+        "endTime": "12:00:00",
+        "location": "\"The Nook\", Evelyn H Parker Library",
+        "category": [
+          "hobbies-special-interest"
+        ],
+        "categoryNames": [
+          "Hobbies & Special Interest"
+        ],
+        "url": "/see-do/good-to-know/events/monday-your-move-board-games-club-05f0e083?a=989e25c8"
+      }
+    },
+    {
+      "contentType": "eventSchedule",
+      "name": "2026-12-07",
+      "route": {
+        "path": "/see-do/good-to-know/events/eventbrite-events/2026/12/nintendo-switch-session-16ae602a/2026-12-07/"
+      },
+      "id": "d9726e50-4d99-4385-ae32-6ef04c462ff1",
+      "properties": {
+        "title": "Nintendo Switch Session",
+        "date": "2026-12-07T00:00:00",
+        "startTime": "15:30:00",
+        "endTime": "16:30:00",
+        "location": "Subiaco Library",
+        "category": null,
+        "url": "/see-do/good-to-know/events/nintendo-switch-session-16ae602a?a=d9726e50"
+      }
+    },
+    {
+      "contentType": "eventSchedule",
+      "name": "2026-12-12",
+      "route": {
+        "path": "/see-do/good-to-know/events/manual-events/2026/october/subi-night-market-2026-27-bf1de9cd/2026-12-12/"
+      },
+      "id": "3a448f9f-9ff6-4b04-8694-cedc88b15def",
+      "properties": {
+        "title": "Subi Night Market 2026-27",
+        "date": "2026-12-12T00:00:00",
+        "startTime": "17:00:00",
+        "endTime": "21:00:00",
+        "location": "Market Square Park",
+        "category": [
+          "family",
+          "food-drink",
+          "seasonal-holiday"
+        ],
+        "categoryNames": [
+          "Family",
+          "Food & Drink",
+          "Seasonal & Holiday"
+        ],
+        "url": "/see-do/good-to-know/events/subi-night-market-2026-27-bf1de9cd?a=3a448f9f"
+      }
+    },
+    {
+      "contentType": "eventSchedule",
+      "name": "2026-12-19",
+      "route": {
+        "path": "/see-do/good-to-know/events/manual-events/2026/october/subi-night-market-2026-27-bf1de9cd/2026-12-19/"
+      },
+      "id": "55fde6d5-a4a9-4662-8fbf-e4ca43fa698b",
+      "properties": {
+        "title": "Subi Night Market 2026-27",
+        "date": "2026-12-19T00:00:00",
+        "startTime": "17:00:00",
+        "endTime": "21:00:00",
+        "location": "Market Square Park",
+        "category": [
+          "family",
+          "food-drink",
+          "seasonal-holiday"
+        ],
+        "categoryNames": [
+          "Family",
+          "Food & Drink",
+          "Seasonal & Holiday"
+        ],
+        "url": "/see-do/good-to-know/events/subi-night-market-2026-27-bf1de9cd?a=55fde6d5"
+      }
+    },
+    {
+      "contentType": "eventSchedule",
+      "name": "2026-12-20",
+      "route": {
+        "path": "/see-do/good-to-know/events/manual-events/2026/december/sunset-subi-christmas-concert-1d4627e0/2026-12-20/"
+      },
+      "id": "a717c14c-d4f9-4085-abec-f4a9720cb181",
+      "properties": {
+        "title": "sunset@subi - Christmas Concert",
+        "date": "2026-12-20T00:00:00",
+        "startTime": "18:00:00",
+        "endTime": "20:00:00",
+        "location": "Lake Jualbup",
+        "category": [
+          "music",
+          "community-culture",
+          "seasonal-holiday",
+          "family",
+          "film-media-entertainment"
+        ],
+        "categoryNames": [
+          "Music",
+          "Community & Culture",
+          "Seasonal & Holiday",
+          "Family",
+          "Film, Media & Entertainment"
+        ],
+        "url": "/see-do/good-to-know/events/sunset-subi-christmas-concert-1d4627e0?a=a717c14c"
+      }
+    },
+    {
+      "contentType": "eventSchedule",
+      "name": "2027-01-16",
+      "route": {
+        "path": "/see-do/good-to-know/events/manual-events/2027/january/what-s-wrong-with-my-plants-559d8f43/2027-01-16/"
+      },
+      "id": "9c07aa9d-c0be-47af-a856-05c4dfc61d4e",
+      "properties": {
+        "title": "What's wrong with my plants?! ",
+        "date": "2027-01-16T00:00:00",
+        "startTime": "12:00:00",
+        "endTime": "13:00:00",
+        "location": "Online",
+        "category": [
+          "family",
+          "business-professional",
+          "community-culture",
+          "home-lifestyle",
+          "hobbies-special-interest",
+          "school-activities"
+        ],
+        "categoryNames": [
+          "Family",
+          "Business & Professional",
+          "Community & Culture",
+          "Home & Lifestyle",
+          "Hobbies & Special Interest",
+          "School Activities"
+        ],
+        "url": "/see-do/good-to-know/events/what-s-wrong-with-my-plants-559d8f43?a=9c07aa9d"
+      }
+    }
+  ]
+}

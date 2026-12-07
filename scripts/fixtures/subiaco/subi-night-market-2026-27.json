@@ -1,0 +1,33 @@
+{
+  "contentType": "eventPage",
+  "name": "Subi Night Market 2026-27",
+  "route": {
+    "path": "/see-do/good-to-know/events/subi-night-market-2026-27-bf1de9cd/"
+  },
+  "id": "bf1de9cd-cee5-4cd0-87c2-39518d48c699",
+  "properties": {
+    "title": null,
+    "venue": [
+      {
+        "contentType": "eventVenue",
+        "name": "Market Square",
+        "id": "5134f1d8-39e7-4180-a58e-87c4527c2c05",
+        "properties": {
+          "venueName": "Market Square Park",
+          "venueAddress": "Roberts Rd, Subiaco, WA 6008.",
+          "venueLatitude": -31.94,
+          "venueLongitude": 115.83
+        }
+      }
+    ],
+    "eventDate": "2026-09-12T00:00:00",
+    "startTime": "17:00:00",
+    "endTime": "21:00:00",
+    "eventCostText": "Free",
+    "categoryNames": [
+      "Family",
+      "Food & Drink",
+      "Seasonal & Holiday"
+    ]
+  }
+}

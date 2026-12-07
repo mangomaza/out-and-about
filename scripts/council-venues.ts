@@ -256,3 +256,63 @@ export const JOONDALUP_SUBURBS = new Set([
   'Warwick',
   'Woodvale',
 ])
+
+// Canning's and Subiaco's venues the same way, as their outings had them on 7 Dec 2026 (ADR-042).
+// Subiaco's own venues have points, but Market Square Park's and Lake Jualbup's are rounded to two
+// decimals, half a kilometre out, so they're here too.
+export const CANNING_VENUES = new Map<string, Venue>([
+  // A stand-in: way/807448393, the Civic Gardens site next to the council's offices, whose
+  // address the page gives as 2 Civic Gardens. OpenStreetMap doesn't have the amphitheatre.
+  [
+    'Civic Amphitheatre',
+    { name: 'Civic Amphitheatre, Cannington', lat: -32.01802, lon: 115.92807 },
+  ],
+  // way/22496836
+  [
+    'Edgeware Park',
+    { name: 'Edgeware Park, Lynwood', lat: -32.03363, lon: 115.92921 },
+  ],
+  // way/239925459
+  [
+    'Shelley Beach Foreshore Park',
+    { name: 'Shelley Foreshore Reserve', lat: -32.02718, lon: 115.88345 },
+  ],
+])
+
+export const SUBIACO_VENUES = new Map<string, Venue>([
+  // way/5445226, Lake Jualbup Reserve
+  ['Lake Jualbup', { name: 'Lake Jualbup', lat: -31.95858, lon: 115.81214 }],
+  // way/153158820, Market Square
+  [
+    'Market Square Park',
+    { name: 'Market Square Park, Subiaco', lat: -31.94436, lon: 115.82682 },
+  ],
+])
+
+// Bentley, Canning Vale, Leeming, St James and Welshpool are only partly Canning's, and Jolimont
+// only partly Subiaco's
+export const CANNING_SUBURBS = new Set([
+  'Bentley',
+  'Canning Vale',
+  'Cannington',
+  'East Cannington',
+  'Ferndale',
+  'Leeming',
+  'Lynwood',
+  'Parkwood',
+  'Queens Park',
+  'Riverton',
+  'Rossmoyne',
+  'Shelley',
+  'St James',
+  'Welshpool',
+  'Willetton',
+  'Wilson',
+])
+
+export const SUBIACO_SUBURBS = new Set([
+  'Daglish',
+  'Jolimont',
+  'Shenton Park',
+  'Subiaco',
+])

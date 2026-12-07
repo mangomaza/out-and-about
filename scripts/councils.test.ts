@@ -10,12 +10,14 @@ import {
   councilEvents,
   creditFor,
   dueBy,
+  filedUnder,
   frequencyOf,
   isAnOuting,
   listedIn,
   priceOf,
   readEventPage,
   searchUrl,
+  sessionOn,
   tidyName,
   toEvents,
   typeOf,
@@ -259,6 +261,107 @@ describe('isAnOuting', () => {
     )
     expect(isAnOuting('Santa and his elf', ['Libraries'])).toBe(true)
   })
+
+  it("draws the same line through Canning's and Subiaco's own categories", () => {
+    expect(isAnOuting('Christmas Carols Concert 2026', ['City Events'])).toBe(
+      true,
+    )
+    expect(isAnOuting('Shelley Food Trucks Night', ['Community Events'])).toBe(
+      true,
+    )
+    expect(
+      isAnOuting('Subi Night Market 2026-27', [
+        'Family',
+        'Food & Drink',
+        'Seasonal & Holiday',
+      ]),
+    ).toBe(true)
+    expect(
+      isAnOuting('Repair Lab - December 2026', [
+        'CREEC',
+        'Waste and Sustainability',
+      ]),
+    ).toBe(false)
+    expect(
+      isAnOuting('Pump Track Skills', [
+        'Children and Youth',
+        'Waste and Sustainability',
+      ]),
+    ).toBe(false)
+    expect(
+      isAnOuting('Rusty Riders', ['Adults', 'Waste and Sustainability']),
+    ).toBe(false)
+    expect(
+      isAnOuting('Christmas community lunch', [
+        'Family',
+        'Community & Culture',
+        'Religion & Spirituality',
+        'Health & Wellness',
+      ]),
+    ).toBe(false)
+    expect(
+      isAnOuting("What's wrong with my plants?!", [
+        'Family',
+        'Business & Professional',
+        'Community & Culture',
+        'Home & Lifestyle',
+        'Hobbies & Special Interest',
+        'School Activities',
+      ]),
+    ).toBe(false)
+  })
+
+  it("leaves out everything at Canning's Hillview centre, even the choirs and the folk dance", () => {
+    expect(
+      isAnOuting('Perth Latino Choir', ['Community Events', 'Hillview']),
+    ).toBe(false)
+    expect(
+      isAnOuting('Estonian Folk Dance', [
+        'Community Events',
+        'Workshops and Programs',
+        'Hillview',
+      ]),
+    ).toBe(false)
+  })
+})
+
+describe('filedUnder', () => {
+  it('counts an event at a library as filed under the library', () => {
+    expect(filedUnder([], 'Subiaco Library')).toEqual(['Library'])
+    expect(
+      isAnOuting('Nintendo Switch Session', filedUnder([], 'Subiaco Library')),
+    ).toBe(false)
+    expect(
+      isAnOuting(
+        'Forget Me Not Memory Cafe (December)',
+        filedUnder(['Community Events'], 'Riverton Library'),
+      ),
+    ).toBe(false)
+    expect(filedUnder(['City Events'], 'Civic Amphitheatre')).toEqual([
+      'City Events',
+    ])
+  })
+})
+
+describe('sessionOn', () => {
+  it('puts the times on the day in Perth', () => {
+    const session = sessionOn('2026-12-12', '17:30:00', '20:30:00')
+    expect(session && toPerthIso(session.start)).toBe(
+      '2026-12-12T17:30:00+08:00',
+    )
+    expect(session && toPerthIso(session.end)).toBe('2026-12-12T20:30:00+08:00')
+  })
+
+  it('ends a night that goes past midnight the next day', () => {
+    const session = sessionOn('2026-12-31', '20:00:00', '00:30:00')
+    expect(session && toPerthIso(session.end)).toBe('2027-01-01T00:30:00+08:00')
+  })
+
+  it("has nothing when the times don't say when it's on", () => {
+    expect(sessionOn('2026-12-12', '00:00:00', '00:00:00')).toBeUndefined()
+    expect(sessionOn('2026-12-12', '', '20:30:00')).toBeUndefined()
+    expect(sessionOn('soon', '17:30:00', '20:30:00')).toBeUndefined()
+  })
 })
 
 describe('typeOf', () => {
@@ -269,6 +372,19 @@ describe('typeOf', () => {
     expect(
       typeOf('Quiz night at The Central', ['Community-led']),
     ).toBeUndefined()
+  })
+
+  it("takes live music from Subiaco's Music category when the name doesn't say", () => {
+    expect(
+      typeOf('sunset@subi - Randa and the Soul Kingdom', [
+        'Music',
+        'Community & Culture',
+        'Family',
+      ]),
+    ).toBe('live music')
+    expect(typeOf('Subi Night Market 2026-27', ['Music', 'Family'])).toBe(
+      'market',
+    )
   })
 })
 

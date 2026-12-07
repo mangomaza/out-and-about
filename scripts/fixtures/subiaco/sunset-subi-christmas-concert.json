@@ -1,0 +1,35 @@
+{
+  "contentType": "eventPage",
+  "name": "sunset@subi - Christmas Concert",
+  "route": {
+    "path": "/see-do/good-to-know/events/sunset-subi-christmas-concert-1d4627e0/"
+  },
+  "id": "1d4627e0-1f79-4af8-ba72-47a709413017",
+  "properties": {
+    "title": "sunset@subi - Christmas Concert",
+    "venue": [
+      {
+        "contentType": "eventVenue",
+        "name": "Lake Jualbup",
+        "id": "e257fcd9-39b6-4c50-ab62-96d95b9458f0",
+        "properties": {
+          "venueName": "Lake Jualbup",
+          "venueAddress": "58 Excelsior St Shenton Park",
+          "venueLatitude": -31.96,
+          "venueLongitude": 115.81
+        }
+      }
+    ],
+    "eventDate": "2026-12-20T00:00:00",
+    "startTime": "18:00:00",
+    "endTime": "20:00:00",
+    "eventCostText": "Free",
+    "categoryNames": [
+      "Music",
+      "Community & Culture",
+      "Seasonal & Holiday",
+      "Family",
+      "Film, Media & Entertainment"
+    ]
+  }
+}
