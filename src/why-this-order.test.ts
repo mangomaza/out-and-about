@@ -64,6 +64,18 @@ describe('describeOrder', () => {
     )
   })
 
+  it('counts public art, the zoo and markets as outdoors in the rain', () => {
+    const art = place('art', 0.2)
+    const zoo = place('zoo', 0.6)
+    const market = place('market', 0.7)
+    expect(lineFor([art, cafe, museum], 'wet')).toBe(
+      "Rain's likely, so outdoor spots go last",
+    )
+    expect(lineFor([art, zoo, market], 'wet')).toBe(
+      'A mix of kinds, closest first',
+    )
+  })
+
   it("doesn't mention the rain when every pick is outdoors or none are", () => {
     expect(lineFor([park, park2], 'wet')).toBe('Closest first')
     expect(lineFor([cafe, museum], 'wet')).toBe('A mix of kinds, closest first')

@@ -46,6 +46,19 @@ describe('inGroup', () => {
     expect(inGroup(everything, 'outdoors')).toEqual([park])
   })
 
+  it('puts restaurants with food and drink, art, zoos and aquariums with culture and markets with events', () => {
+    const restaurant = place('restaurant', 1.1)
+    const art = place('art', 1.2)
+    const zoo = place('zoo', 1.3)
+    const aquarium = place('aquarium', 1.4)
+    const market = place('market', 1.5)
+    const all = [restaurant, art, zoo, aquarium, market]
+    expect(inGroup(all, 'food and drink')).toEqual([restaurant])
+    expect(inGroup(all, 'culture')).toEqual([art, zoo, aquarium])
+    expect(inGroup(all, 'events')).toEqual([market])
+    expect(inGroup(all, 'outdoors')).toEqual([])
+  })
+
   it('has no rounds for Saved, which lists the saved picks instead', () => {
     expect(inGroup(everything, 'saved')).toEqual([])
   })

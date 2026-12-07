@@ -91,7 +91,7 @@ describe('describeNothing', () => {
   it('names the group when one is chosen', () => {
     expect(
       describeNothing({ ...narrowest, show: 'events' }, true, wednesday),
-    ).toBe('No free events within 2 km right now.')
+    ).toBe('No free events or markets within 2 km right now.')
     expect(
       describeNothing(
         { ...narrowest, freeOnly: false, show: 'food and drink' },
@@ -99,6 +99,9 @@ describe('describeNothing', () => {
         wednesday,
       ),
     ).toBe('No food or drink within 2 km right now.')
+    expect(
+      describeNothing({ ...narrowest, show: 'culture' }, true, wednesday),
+    ).toBe('No free museums, galleries, art or zoos within 2 km right now.')
   })
 
   it('names Tonight', () => {
@@ -115,7 +118,7 @@ describe('describeNothing', () => {
         true,
         wednesday,
       ),
-    ).toBe('No free events within 2 km tonight.')
+    ).toBe('No free events or markets within 2 km tonight.')
   })
 
   it('says next weekend on a Sunday night', () => {

@@ -40,8 +40,8 @@ export function wideningsFor(
 const LOOKED_FOR: Record<Exclude<Show, 'all'>, string> = {
   outdoors: 'outdoor places',
   'food and drink': 'food or drink',
-  culture: 'museums or galleries',
-  events: 'events',
+  culture: 'museums, galleries, art or zoos',
+  events: 'events or markets',
   saved: 'saved picks',
 }
 

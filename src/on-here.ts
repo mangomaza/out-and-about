@@ -9,9 +9,9 @@ import type { Kind, Place } from './place.ts'
 // can say "Comedy here tonight, 8 pm". A wrong match is worse than none, so the names have to agree
 // on more than a word like park or bar, and it's only ever one place per event (ADR-026).
 
-// A park or a beach is a point in the middle of something big, like Langley Park West 214 m from
-// Langley Park's, while a bar or a gallery is one building
-const OUTDOORS: readonly Kind[] = ['park', 'walk', 'lookout', 'beach']
+// A park, a beach or the zoo is a point in the middle of something big, like Langley Park West
+// 214 m from Langley Park's, while a bar or a gallery is one building
+const OUTDOORS: readonly Kind[] = ['park', 'walk', 'lookout', 'beach', 'zoo']
 const reachKm = (kind: Kind) => (OUTDOORS.includes(kind) ? 0.3 : 0.1)
 
 const FILLER = new Set(['the', 'a', 'an', 'and', 'of', 'at', 'on', 'in'])

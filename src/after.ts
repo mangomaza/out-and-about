@@ -2,17 +2,18 @@ import { distanceKm, type LatLon } from './distance.ts'
 import { isWeekendOver, tonight } from './event-filters.ts'
 import {
   clockTime,
+  isDinnerTime,
   minutesLeftOpen,
   perthWeekMinute,
   type WeeklyHours,
 } from './hours.ts'
 import { kindLabel, minutesAway } from './pick-details.ts'
-import { GROUP_OF, type Kind, type Place } from './place.ts'
+import { FREE_ANY_TIME, type Kind, type Place } from './place.ts'
 import type { Switches, When } from './switches.ts'
 
 // Somewhere to go after an outdoor pick, so one pick turns into a plan, like a sunset at the beach
-// and then gelato (ADR-020)
-const AFTER_KINDS: readonly Kind[] = ['cafe', 'dessert', 'bar']
+// and then gelato, or dinner (ADR-020, ADR-034)
+const AFTER_KINDS: readonly Kind[] = ['cafe', 'dessert', 'bar', 'restaurant']
 
 // A short walk from the pick, going by the same rough time the cards show (ADR-006), which comes to
 // about 650 m in a straight line
@@ -81,9 +82,14 @@ function openingAfter(
   return weekendOpening(hours, now)
 }
 
-// The nearest café, ice cream shop or bar a short walk from an outdoor pick that'll still be open
-// once you're done there, and isn't already one of the picks on screen. Free only says no to
-// spending money, so then there's nothing.
+// A restaurant only once it's dinner time, the same as its own card in Now. Tonight and This
+// weekend go from 7 pm, which always is.
+const isTooEarly = (kind: Kind, when: When, now: Date) =>
+  kind === 'restaurant' && when === 'now' && !isDinnerTime(perthWeekMinute(now))
+
+// The nearest café, ice cream shop, bar or restaurant a short walk from an outdoor pick or public
+// art that'll still be open once you're done there, and isn't already one of the picks on screen.
+// Free only says no to spending money, so then there's nothing.
 export function afterFor(
   pick: LatLon & { kind: Kind },
   places: Place[],
@@ -91,10 +97,13 @@ export function afterFor(
   { when, freeOnly }: Switches,
   now: Date,
 ): After | undefined {
-  if (freeOnly || GROUP_OF[pick.kind] !== 'outdoors') return undefined
+  if (freeOnly || !FREE_ANY_TIME.includes(pick.kind)) return undefined
   const nearby = places
     .filter(
-      ({ id, kind }) => AFTER_KINDS.includes(kind) && !onScreen.includes(id),
+      ({ id, kind }) =>
+        AFTER_KINDS.includes(kind) &&
+        !onScreen.includes(id) &&
+        !isTooEarly(kind, when, now),
     )
     .map((place) => ({ place, km: distanceKm(pick, place) }))
     .filter(({ km }) => minutesAway(km, 'walk') <= AFTER_WALK_MINUTES)
