@@ -525,9 +525,10 @@ describe('councilEvents', () => {
       'out-and-about (https://github.com/mangomaza/out-and-about)',
     )
     // The seniors club isn't an outing, Down To Earth's venue and the SwapMart's blank one aren't
-    // in the table, the Sandpit's amphitheatre isn't either, and the movie night is next month
+    // in the table, and the movie night is next month
     expect(pageCalls.map(({ url }) => url)).toEqual([
       'https://www.stirling.wa.gov.au/attractions-and-recreation/arts-and-events/events-calendar/scarborough-farmer-s-market',
+      'https://www.stirling.wa.gov.au/attractions-and-recreation/arts-and-events/events-calendar/the-sandpit-by-wazouk',
       'https://www.stirling.wa.gov.au/attractions-and-recreation/arts-and-events/events-calendar/perth-folk-and-roots-club-xmas-show-with-the-jukes-and-dilip-parekh',
     ])
     expect(site.mostInFlight()).toBe(1)
@@ -556,7 +557,7 @@ describe('councilEvents', () => {
       'not outings or full, left out: Osborne Seniors Club',
     )
     expect(lines.join('\n')).toContain(
-      'Scarborough Amphitheatre (The Sandpit by WAZouk)',
+      'Main Street Piazza (Down To Earth - Upcycle Market)',
     )
     expect(lines.join('\n')).toContain('none (Karrinyup SwapMart)')
   })
@@ -601,9 +602,12 @@ describe('councilEvents', () => {
     const events = await councilEvents(stirling, quiet).fetchEvents(
       site.fetcher,
     )
-    expect(events.map(({ name }) => name)).toEqual([
-      'Perth Folk and Roots Club Xmas Show with The Jukes and Dilip Parekh',
-    ])
+    expect(new Set(events.map(({ name }) => name))).toEqual(
+      new Set([
+        'The Sandpit by WAZouk',
+        'Perth Folk and Roots Club Xmas Show with The Jukes and Dilip Parekh',
+      ]),
+    )
   })
 
   it('throws when every page fails, so the run warns and ships the other sources', async () => {

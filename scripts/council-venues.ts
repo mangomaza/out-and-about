@@ -42,6 +42,13 @@ export const STIRLING_VENUES = new Map<string, Venue>([
     'North Beach Primary School Oval',
     { name: 'North Beach Primary School', lat: -31.85989, lon: 115.76083 },
   ],
+  // A stand-in: way/141331765, the Scarborough Beach point, the same as Scarborough Foreshore.
+  // OpenStreetMap doesn't have the amphitheatre, but it's on that foreshore, a couple of minutes'
+  // walk from the point.
+  [
+    'Scarborough Amphitheatre',
+    { name: 'Scarborough Amphitheatre', lat: -31.89697, lon: 115.75464 },
+  ],
   // node/12682658942
   [
     'Scarborough Community Hub',
