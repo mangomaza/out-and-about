@@ -1,10 +1,11 @@
-import type { Event } from '../src/event.ts'
+import type { Event, EventType } from '../src/event.ts'
 import {
   DAY_MS,
   perthMidnight,
   perthTime,
   toPerthIso,
 } from '../src/perth-time.ts'
+import { eventType } from './event-types.ts'
 import type { EventSource, Fetcher } from './events.ts'
 
 // The City of Perth's event permits, the layer behind data.wa.gov.au's "XB Events in the City App".
@@ -302,6 +303,27 @@ export function venueOf(address: string | null): string {
   return street?.replace(/^\d[\w/-]*\s+/, '') || 'City of Perth'
 }
 
+// A permit's styles are boxes ticked on the application for what'll happen there, often a few at
+// once, so the kinds go in this order. Food and drink is ticked for anything with a food stall,
+// Fringe World and the Latin Market included, so it only counts when the name doesn't say what it
+// is. Community, Family function, Street appeal and the rest don't say what kind of thing it is
+// (ADR-026).
+const STYLES_IN_ORDER: [string, EventType][] = [
+  ['Sporting', 'sport'],
+  ['Music festival', 'festival'],
+  ['Concert', 'live music'],
+]
+
+export function typeOf(
+  name: string,
+  style: string | null,
+): EventType | undefined {
+  const styles = (style ?? '').split(',').map((each) => each.trim())
+  const said = STYLES_IN_ORDER.find(([each]) => styles.includes(each))?.[1]
+  const food = styles.includes('Food and drink') ? 'food' : undefined
+  return eventType(name, said, food)
+}
+
 const round = (value: number) => Math.round(value * 1e5) / 1e5
 
 function midnightIso(day: Day): string {
@@ -322,10 +344,13 @@ function eventsFor({ attributes, geometry }: Permit): Event[] {
   // on its weekends, which is the safe guess. It keeps its last day so the screen can say so.
   const days = listed ?? onWeekdays(first, last, WEEKEND)
   const season = listed ? {} : { onUntil: last }
+  const name = tidyName(EVT_DESC)
+  const type = typeOf(name, attributes.EVT_STYLE)
   return runsOf(days).map((run) => ({
     id: `city-of-perth:${attributes.PERMIT_NUM}:${run[0]}`,
     kind: 'event',
-    name: tidyName(EVT_DESC),
+    name,
+    ...(type && { type }),
     start: midnightIso(run[0]),
     end: midnightIso(nextDay(run[run.length - 1])),
     allDay: true,
