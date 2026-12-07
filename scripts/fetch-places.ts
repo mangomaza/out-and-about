@@ -42,16 +42,33 @@ async function main(outputPath: string) {
     `Wrote ${places.length} places and ${suburbs.length} suburbs to ${outputPath} (${countBy(places, 'kind')})`,
   )
   console.log(
-    `and ${facilities.length} playgrounds, dog parks, toilets and barbecues for the trim to match (${countBy(facilities, 'facility')})`,
+    `and ${facilities.length} facilities for the trim to match (${countBy(facilities, 'facility')})`,
   )
   // Nothing else needs them, so a mistake in their part of the query would only empty the cards'
   // facilities lines (ADR-024)
   if (facilities.length === 0) {
     console.log(
-      '::warning::No playgrounds, dog parks, toilets or barbecues came back, so check that part of the query',
+      '::warning::No playgrounds, toilets, taps or the rest came back, so check that part of the query',
     )
   }
   logCoastChecks(elements, places)
+  logWalks(places)
+}
+
+// The same goes for the trails' ways, which only the walks' card lines and maps links need
+// (ADR-027)
+function logWalks(places: Place[]) {
+  const walks = places.flatMap(({ walk }) => (walk ? [walk] : []))
+  const loops = walks.filter(({ loop }) => loop === true).length
+  const oneWay = walks.filter(({ loop }) => loop === false).length
+  console.log(
+    `Walking trails with a length: ${walks.length}, ${loops} of them loops and ${oneWay} one way`,
+  )
+  if (walks.length === 0) {
+    console.log(
+      "::warning::No walking trail got a length, so check the routes' part of the query",
+    )
+  }
 }
 
 function countBy<Item>(items: Item[], key: keyof Item): string {
@@ -62,9 +79,9 @@ function countBy<Item>(items: Item[], key: keyof Item): string {
   return [...counts].map(([value, count]) => `${value}: ${count}`).join(', ')
 }
 
-// Both come from the query's coastline set, so a mistake there empties them quietly and the
-// pull still has plenty of places. Penguin Island's places would ship and the beaches between
-// Two Rocks and Safety Bay would go.
+// All three come from the query's coastline set, so a mistake there empties them quietly and the
+// pull still has plenty of places. Penguin Island's places would ship, the beaches between Two
+// Rocks and Safety Bay would go and the rest would lose the sea's forecast.
 function logCoastChecks(elements: OverpassElement[], places: Place[]) {
   const islandNames = new Set(
     seaIslandsIn(elements).map(
@@ -72,12 +89,18 @@ function logCoastChecks(elements: OverpassElement[], places: Place[]) {
     ),
   )
   const unnamedBeaches = places.filter((place) => place.unnamed).length
+  const seaBeaches = places.filter((place) => place.sea && !place.unnamed)
   console.log(`Sea islands: ${[...islandNames].join(', ')}`)
   console.log(`Unnamed coastal beaches: ${unnamedBeaches}`)
-  if (islandNames.size === 0 || unnamedBeaches === 0) {
+  console.log(`Named beaches on the sea: ${seaBeaches.length}`)
+  if (
+    islandNames.size === 0 ||
+    unnamedBeaches === 0 ||
+    seaBeaches.length === 0
+  ) {
     // A GitHub Actions annotation, so it shows on the run's summary
     console.log(
-      '::warning::No sea islands or no unnamed beaches came back, so check the coastline part of the query',
+      '::warning::No sea islands, unnamed beaches or beaches on the sea came back, so check the coastline part of the query',
     )
   }
 }

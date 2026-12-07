@@ -187,6 +187,7 @@ export interface SourceCount {
   timed: number
   priced: number
   free: number
+  typed: number
 }
 
 // Logged on every run, so it's easy to see what each source actually gives
@@ -199,11 +200,13 @@ export function countBySource(events: Event[]): SourceCount[] {
       timed: 0,
       priced: 0,
       free: 0,
+      typed: 0,
     }
     count.kept += 1
     if (!event.allDay) count.timed += 1
     if (event.priceFrom !== undefined) count.priced += 1
     if (event.price === 'free') count.free += 1
+    if (event.type) count.typed += 1
     counts.set(event.source, count)
   }
   return [...counts.values()]

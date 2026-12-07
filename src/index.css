@@ -419,15 +419,23 @@ button {
   list-style: none;
 }
 
-/* The card's link holds the picture, label, name, detail and a park's or beach's facilities, and
-   Apple Maps sits on the label's row, which always has room, so the detail gets the whole width and
-   mostly stays on one line. Both share the card's columns through subgrid. An outdoor pick's after
-   line and a photo's credit go in rows of their own below, outside the link. A row with nothing in it
-   takes no room. */
+/* Why the cards are in this order, like "A mix of kinds, closest first" (ADR-026), for the round
+   the top card came from. It's small and quiet, so it costs the picture as little room as it can. */
+.picks-why {
+  margin: 0 0 var(--space-2);
+  font: var(--text-foot);
+  color: var(--muted);
+}
+
+/* The card's link holds the picture, label, name, detail, an event on there and the lines about the
+   place, and Share and Apple Maps sit on the label's row, which always has room, so the detail gets
+   the whole width and mostly stays on one line. They share the card's columns through subgrid. Train
+   or bus, an outdoor pick's after line and a photo's credit go in rows of their own below, outside
+   the link. A row with nothing in it takes no room. */
 .pick {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-rows: repeat(8, auto);
+  grid-template-rows: repeat(9, auto);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--card);
@@ -477,7 +485,7 @@ button {
 
 .pick-main {
   grid-column: 1 / -1;
-  grid-row: 1 / span 5;
+  grid-row: 1 / span 6;
   display: grid;
   grid-template-columns: subgrid;
   grid-template-rows: subgrid;
@@ -634,13 +642,14 @@ a.pick-main:active .pick-photo img {
   padding-bottom: var(--space-1);
 }
 
-/* What's at a park or beach, like "Playground · toilets · BBQ" (ADR-024). It's about the place, so
-   it's inside the link, and like the after line it stays on one line so the deck's picture keeps its
-   room. */
-.pick:has(.pick-facilities) .pick-detail {
+/* An event on at the place, like "Comedy here tonight, 8 pm" (ADR-026), and what's at a park or
+   beach, like "Playground · toilets · BBQ" (ADR-024). They're about the place, so they're inside the
+   link, and like the after line each stays on one line so the deck's picture keeps its room. */
+.pick:has(.pick-on, .pick-facilities) .pick-detail {
   padding-bottom: 0;
 }
 
+.pick-on,
 .pick-facilities {
   padding-top: var(--space-1);
   padding-bottom: var(--space-1);
@@ -649,6 +658,17 @@ a.pick-main:active .pick-photo img {
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--muted);
+}
+
+/* A walk's length, what's at a park or beach and the sea at a beach get a line each */
+.pick-facilities > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pick:has(.pick-facilities) .pick-on {
+  padding-bottom: 0;
 }
 
 /* Share and Apple Maps, packed close so "Event · from $125" still fits beside them on a 375 px
@@ -692,7 +712,7 @@ a.pick-main:active .pick-photo img {
    room above and below it, and the card's bottom padding when it's the last line. */
 .pick-transit {
   grid-column: 1 / -1;
-  grid-row: 6;
+  grid-row: 7;
   justify-self: start;
   display: flex;
   align-items: center;
@@ -716,7 +736,7 @@ a.pick-main:active .pick-photo img {
    a row of pieces that keep their spaces. */
 .pick-after {
   grid-column: 1 / -1;
-  grid-row: 7;
+  grid-row: 8;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -751,7 +771,7 @@ a.pick-main:active .pick-photo img {
 /* Under the detail and outside the card's link, so its own links don't nest */
 .pick-credit {
   grid-column: 1 / -1;
-  grid-row: 8;
+  grid-row: 9;
   margin: var(--space-1) 0 0;
   padding: 0 var(--space-4) var(--space-3);
   font: var(--text-foot);
@@ -825,7 +845,7 @@ a.pick-main:active .pick-photo img {
 .deck-card .pick {
   height: 100%;
   box-sizing: border-box;
-  grid-template-rows: minmax(0, 1fr) repeat(7, auto);
+  grid-template-rows: minmax(0, 1fr) repeat(8, auto);
   overflow: hidden;
   box-shadow: var(--shadow-float);
 }

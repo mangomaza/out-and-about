@@ -10,6 +10,7 @@ import {
   runsOf,
   searchResultsIn,
   toEvents,
+  typeOf,
   visitPerth,
 } from './visit-perth.ts'
 
@@ -164,8 +165,85 @@ describe('eventPagesOf', () => {
         url: 'https://www.visitperth.com/events/sunday-sesh/',
         name: 'Sunday Sesh',
         types: ['Comedy'],
+        type: 'comedy',
       },
     ])
+  })
+})
+
+describe('typeOf', () => {
+  // Categories as the search had them on 7 Dec, audience and area included
+  const listing = (name: string, categories: string[]): SearchResult => ({
+    properties: {
+      Name: name,
+      Categories: categories.map((category) => ({ name: category })),
+    },
+  })
+
+  it('takes the most particular type a listing has', () => {
+    const cases: [string, string[], string][] = [
+      ['Twilight Food Market', ['Food & drink', 'Market and stalls'], 'market'],
+      [
+        'Golden Hour: Perth Sunset Dinner Cruise',
+        ['Cultural', 'Food & drink', 'Tours', 'Ticketed', 'Adults'],
+        'tour',
+      ],
+      [
+        'Whispering Hollow - Meet the Creative Team',
+        ['Art and exhibitions', 'Talks & seminars', 'Free', 'Adults'],
+        'talk',
+      ],
+      [
+        "Santa's Christmas Village",
+        ['Christmas', 'Festivals', 'Workshops', 'Ticketed', 'Kids'],
+        'festival',
+      ],
+      [
+        "Christmas Carols on the His Majesty's Theatre Balcony",
+        ['Christmas', 'Concerts', 'Live music', 'Free', 'Adults'],
+        'live music',
+      ],
+      ['Hospo Hoedown', ['Dance', 'Food & drink', 'Ticketed'], 'dance'],
+      ['FREE FESTIVE FLICKS FOR KIDS', ['Christmas', 'Cinema', 'Kids'], 'film'],
+    ]
+    for (const [name, categories, type] of cases) {
+      expect(typeOf(listing(name, categories)), name).toBe(type)
+    }
+  })
+
+  it('goes by the name before food and drink or an audience of kids', () => {
+    expect(
+      typeOf(listing("Santa's Tiny Home", ['Christmas', 'Free', 'Kids'])),
+    ).toBe('kids')
+    expect(
+      typeOf(
+        listing("Quiz Night at The Queen's Arms", ['Food & drink', 'Adults']),
+      ),
+    ).toBe('food')
+    expect(
+      typeOf(listing('Meet the Reindeer', ['Christmas', 'Families', 'Kids'])),
+    ).toBe('kids')
+  })
+
+  it('gives nothing when neither the types nor the name say', () => {
+    expect(
+      typeOf(
+        listing('Rio Tinto Christmas Lights Trail Activation Hubs', [
+          'Christmas',
+          'Free',
+          'Adults',
+          'Families',
+          'Kids',
+        ]),
+      ),
+    ).toBeUndefined()
+    expect(typeOf(listing('Chatty Cafe', ['Free', 'Adults']))).toBeUndefined()
+    expect(typeOf(listing("Pinkie's Wheel of Fortune", []))).toBeUndefined()
+  })
+
+  it('goes on every session from the page', () => {
+    const events = toEvents({ ...quizPage, type: 'food' }, [session()])
+    expect(events[0].type).toBe('food')
   })
 })
 

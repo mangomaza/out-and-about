@@ -44,9 +44,10 @@ async function main(outputPath: string) {
   for (const event of events) {
     console.log(`  ${event.start.slice(0, 16)}  ${event.name} (${event.venue})`)
   }
-  for (const { source, kept, timed, priced, free } of countBySource(events)) {
+  for (const count of countBySource(events)) {
+    const { source, kept, timed, priced, free, typed } = count
     console.log(
-      `${source}: ${kept} kept, ${timed} with a time, ${priced} with a price, ${free} free`,
+      `${source}: ${kept} kept, ${timed} with a time, ${priced} with a price, ${free} free, ${typed} with a type`,
     )
   }
   const dropped = collected.events.filter((event) => !events.includes(event))

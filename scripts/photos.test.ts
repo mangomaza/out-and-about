@@ -7,6 +7,8 @@ import {
   authorOf,
   checkPhoto,
   imageOf,
+  uncheckedPhotos,
+  withFoundPhotos,
   withPhotos,
 } from './photos.ts'
 
@@ -266,6 +268,92 @@ describe('withPhotos', () => {
     expect(places.map(({ photo }) => photo?.author)).toEqual([
       stored.author,
       undefined,
+    ])
+  })
+})
+
+const found: StoredPhoto = {
+  ...stored,
+  title: 'North Cottesloe from the groyne.jpg',
+  file: 'def-960.jpg',
+}
+
+describe('withFoundPhotos', () => {
+  const lookups = {
+    'way/1': { checked: '2026-12-14', photo: found },
+    'way/2': { checked: '2026-12-14' },
+  }
+  const checked = new Set(['way/1 North Cottesloe from the groyne.jpg'])
+
+  it("ships a photo the search found once it's on the allow-list for that place", () => {
+    const [beach] = withFoundPhotos(
+      [place('way/1')],
+      lookups,
+      checked,
+      new Set(),
+    )
+    expect(beach.photo).toMatchObject({
+      src: 'photos/def-960-4x3-720-q35.webp',
+      author: 'Evad37',
+    })
+  })
+
+  it("leaves a found photo off until it's been checked", () => {
+    const [beach] = withFoundPhotos(
+      [place('way/1')],
+      lookups,
+      new Set(),
+      new Set(),
+    )
+    expect(beach.photo).toBeUndefined()
+  })
+
+  it("doesn't ship a photo checked for one place on a different place", () => {
+    const [beach] = withFoundPhotos(
+      [place('way/3')],
+      { 'way/3': { checked: '2026-12-14', photo: found } },
+      checked,
+      new Set(),
+    )
+    expect(beach.photo).toBeUndefined()
+  })
+
+  it('never puts a found photo over a Wikidata one', () => {
+    const [withWikidata] = withPhotos(
+      [place('way/1', 'Q1')],
+      { Q1: stored },
+      new Set(),
+    )
+    const [beach] = withFoundPhotos([withWikidata], lookups, checked, new Set())
+    expect(beach.photo?.src).toBe('photos/abc-960-4x3-720-q35.webp')
+  })
+
+  it('leaves off a checked photo that has gone on the skip list', () => {
+    const [beach] = withFoundPhotos(
+      [place('way/1')],
+      lookups,
+      checked,
+      new Set([found.title]),
+    )
+    expect(beach.photo).toBeUndefined()
+  })
+})
+
+describe('uncheckedPhotos', () => {
+  it('lists the found photos that are neither checked nor skipped', () => {
+    const lookups = {
+      'way/1': { checked: '2026-12-14', photo: found },
+      'way/2': { checked: '2026-12-14' },
+      'way/3': { checked: '2026-12-14', photo: { ...found, title: 'A.jpg' } },
+      'way/4': { checked: '2026-12-14', photo: { ...found, title: 'B.jpg' } },
+    }
+    const unchecked = uncheckedPhotos(
+      lookups,
+      new Set(['way/1 North Cottesloe from the groyne.jpg']),
+      new Set(['B.jpg']),
+    )
+    expect(unchecked).toEqual([
+      { placeId: 'way/3', photo: expect.objectContaining({ title: 'A.jpg' }) },
     ])
   })
 })

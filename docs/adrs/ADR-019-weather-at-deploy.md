@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (6 Dec 2026)
+Accepted (6 Dec 2026). Since 7 Dec `weather.json` also has the sea breeze and the water for the beaches, which can fail on their own (ADR-028).
 
 ## Context
 

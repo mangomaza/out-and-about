@@ -268,6 +268,7 @@ function Body({
         here={here}
         choices={choices}
         now={now}
+        weather={weather}
         forecast={forecast}
         savedIds={savedIds}
         toggleSaved={toggleSaved}
@@ -293,6 +294,7 @@ function Body({
           here={here}
           choices={choices}
           now={now}
+          weather={weather}
           forecast={forecast}
           choose={choose}
           savedIds={savedIds}
@@ -328,10 +330,12 @@ function Body({
 interface CreditsProps {
   events: Event[] | undefined
   hasWeather: boolean
+  hasSea: boolean
 }
 
-// Open-Meteo's CC BY 4.0 licence wants its credit wherever its forecast shows (ADR-019)
-function Credits({ events, hasWeather }: CreditsProps) {
+// Open-Meteo's CC BY 4.0 licence wants its credit wherever its forecast shows (ADR-019), and the
+// sea temperature it passes on from Copernicus wants Copernicus named as well (ADR-028)
+function Credits({ events, hasWeather, hasSea }: CreditsProps) {
   const hasEventfinda = events?.some(({ source }) => source === EVENTFINDA)
   const hasVisitPerth = events?.some(({ source }) => source === VISIT_PERTH)
   const hasFremantle = events?.some(({ source }) => source === FREMANTLE)
@@ -363,6 +367,20 @@ function Credits({ events, hasWeather }: CreditsProps) {
               Open-Meteo
             </a>{' '}
             (CC BY 4.0).
+          </>
+        )}
+        {hasSea && (
+          <>
+            {' '}
+            Sea temperatures generated using{' '}
+            <a
+              href="https://doi.org/10.48670/moi-00016"
+              target="_blank"
+              rel="noreferrer"
+            >
+              E.U. Copernicus Marine Service Information
+            </a>
+            .
           </>
         )}
       </p>
@@ -649,7 +667,11 @@ function App() {
             />
           </div>
         </div>
-        <Credits events={events} hasWeather={Boolean(weather)} />
+        <Credits
+          events={events}
+          hasWeather={Boolean(weather)}
+          hasSea={Boolean(weather?.coast)}
+        />
         {!shared && <TabBar tab={tab} choose={setTab} />}
         <SwitchSheet
           open={isSwitching}

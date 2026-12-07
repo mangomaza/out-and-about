@@ -2,8 +2,9 @@ import { Fragment, useState } from 'react'
 import { describeAfter, type After } from './after.ts'
 import type { Event } from './event.ts'
 import { describeEvent, eventLabel } from './event-details.ts'
-import { describeFacilities } from './facilities.ts'
+import { describeFacilities, type AboutLine } from './facilities.ts'
 import Icon from './icons/Icon.tsx'
+import { describeOnHere } from './on-here.ts'
 import {
   appleDirectionsUrl,
   describePick,
@@ -19,7 +20,10 @@ import {
 import type { Photo, Place } from './place.ts'
 import type { Mode } from './ranking.ts'
 import Scene from './Scene.tsx'
+import { describeSea } from './sea.ts'
 import { describeOpening, type When } from './switches.ts'
+import { describeWalk } from './walk-details.ts'
+import type { WeatherFile } from './weather.ts'
 
 interface CardText {
   label: string
@@ -54,6 +58,23 @@ function cardText(
     ),
     ...openFor(pick, mode),
   }
+}
+
+// How long a walk is, what's at a park or beach and the sea at a beach, a line each (ADR-024,
+// ADR-027, ADR-028)
+function aboutLines(
+  pick: Place | Event,
+  when: When,
+  now: Date,
+  weather: WeatherFile | null | undefined,
+): AboutLine[] {
+  if ('venue' in pick) return []
+  const lines = [
+    pick.walk && describeWalk(pick.walk),
+    describeFacilities(pick.facilities),
+    pick.sea && weather ? describeSea(weather, pick, when, now) : undefined,
+  ]
+  return lines.filter((line) => line !== undefined)
 }
 
 function PhotoCredit({ photo }: { photo: Photo }) {
@@ -186,6 +207,10 @@ interface PickCardProps {
   sunset?: Date
   // Somewhere open a short walk away, for an outdoor pick (ADR-020)
   after?: After
+  // For the sea at a beach (ADR-028)
+  weather?: WeatherFile | null
+  // The soonest event on at a place, when its venue is the place (ADR-026)
+  onHere?: Event
   isSaved: boolean
   toggleSaved: () => void
   // On the deck the card isn't a link, since Let's go and the heart sit in the row under it
@@ -201,6 +226,8 @@ function PickCard({
   now,
   sunset,
   after,
+  weather,
+  onHere,
   isSaved,
   toggleSaved,
   inDeck = false,
@@ -215,10 +242,13 @@ function PickCard({
     sunset,
   )
   // Information about the place, so it's inside the card's link and in its name (ADR-024)
-  const facilities =
-    'venue' in pick ? undefined : describeFacilities(pick.facilities)
-  const spokenFacilities = facilities ? `, ${facilities.spoken}` : ''
-  const about = (
+  const on = onHere && describeOnHere(onHere, now)
+  const about = aboutLines(pick, when, now, weather)
+  const spoken = [on, ...about.map(({ spoken }) => spoken)]
+    .filter(Boolean)
+    .map((part) => `, ${part}`)
+    .join('')
+  const content = (
     <>
       <Picture pick={pick} photo={photo} fail={fail} />
       <span className="pick-kind">
@@ -227,7 +257,14 @@ function PickCard({
       </span>
       <h2 className="pick-name">{pick.name}</h2>
       <span className="pick-detail">{detail}</span>
-      {facilities && <span className="pick-facilities">{facilities.line}</span>}
+      {on && <span className="pick-on">{on}</span>}
+      {about.length > 0 && (
+        <span className="pick-facilities">
+          {about.map(({ line }) => (
+            <span key={line}>{line}</span>
+          ))}
+        </span>
+      )}
     </>
   )
   const Card = inDeck ? 'div' : 'li'
@@ -235,16 +272,16 @@ function PickCard({
   return (
     <Card className="pick" data-kind={pick.kind}>
       {inDeck ? (
-        <div className="pick-main">{about}</div>
+        <div className="pick-main">{content}</div>
       ) : (
         <a
           className="pick-main"
           href={href}
           target="_blank"
           rel="noreferrer"
-          aria-label={`${pick.name}, ${label}, ${detail}${spokenFacilities}, in ${opens}`}
+          aria-label={`${pick.name}, ${label}, ${detail}${spoken}, in ${opens}`}
         >
-          {about}
+          {content}
         </a>
       )}
       {!inDeck && (

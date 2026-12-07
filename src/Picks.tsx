@@ -23,6 +23,7 @@ import { weekendName } from './event-filters.ts'
 import Icon from './icons/Icon.tsx'
 import { inMood } from './mood.ts'
 import PickCard from './PickCard.tsx'
+import { eventsAtPlaces } from './on-here.ts'
 import { kindLabel, openFor } from './pick-details.ts'
 import { keyOf } from './pick-key.ts'
 import type { Place } from './place.ts'
@@ -30,7 +31,8 @@ import { roundsOf } from './ranking.ts'
 import { sunTimes } from './sun.ts'
 import { conditionsFor, eventsFor, placesFor } from './switches.ts'
 import { useSwipe } from './use-swipe.ts'
-import type { Forecast } from './weather.ts'
+import type { Forecast, WeatherFile } from './weather.ts'
+import { describeOrder } from './why-this-order.ts'
 import {
   describeEnd,
   describeNothing,
@@ -86,6 +88,8 @@ interface PicksProps {
   here: LatLon
   choices: Choices
   now: Date
+  // Null when weather.json didn't load (ADR-019)
+  weather: WeatherFile | null
   forecast?: Forecast
   choose: (choices: Choices) => void
   savedIds: ReadonlySet<string>
@@ -100,6 +104,7 @@ function Picks({
   here,
   choices,
   now,
+  weather,
   forecast,
   choose,
   savedIds,
@@ -110,33 +115,35 @@ function Picks({
   const sun = useMemo(() => sunTimes(now, here), [now, here])
   // Places and events go round in the same rounds, since an event has a kind and a position too, and
   // the deck is the rounds one after another. With a mood chosen, only its kinds go in.
-  const deckFor = useCallback(
+  const roundsFor = useCallback(
     (wanted: Choices) => {
       const conditions = conditionsFor(wanted.when, now, sun, forecast)
-      return deckOf(
-        roundsOf<Place | Event>(
-          inMood(
-            [
-              ...placesFor(places, wanted, now, sun, conditions),
-              ...eventsFor(events, wanted, now),
-            ],
-            wanted,
-          ),
-          here,
-          wanted.mode,
-          conditions,
-          wanted.mood !== 'all',
+      return roundsOf<Place | Event>(
+        inMood(
+          [
+            ...placesFor(places, wanted, now, sun, conditions),
+            ...eventsFor(events, wanted, now),
+          ],
+          wanted,
         ),
+        here,
+        wanted.mode,
+        conditions,
+        wanted.mood !== 'all',
       )
     },
     [places, events, now, sun, forecast, here],
   )
+  const conditions = conditionsFor(choices.when, now, sun, forecast)
   // A wet sunset gets no sunset time on its cards, since it gets no boost either
-  const sunset =
-    conditionsFor(choices.when, now, sun, forecast) === 'sunset'
-      ? sun.sunset
-      : undefined
-  const order = useMemo(() => deckFor(choices), [deckFor, choices])
+  const sunset = conditions === 'sunset' ? sun.sunset : undefined
+  const rounds = useMemo(() => roundsFor(choices), [roundsFor, choices])
+  const order = useMemo(() => deckOf(rounds), [rounds])
+  // What's on at the places, from the same events the switches would show (ADR-026)
+  const onAtPlaces = useMemo(
+    () => eventsAtPlaces(eventsFor(events, choices, now), places),
+    [events, choices, now, places],
+  )
   const [passed, setPassed] = useState<Passed[]>([])
   const { top, next, position, total } = viewDeck(order, passed, keyOf)
   const topIsSaved = top ? savedIds.has(keyOf(top)) : false
@@ -164,8 +171,8 @@ function Picks({
     ? []
     : wideningsFor(choices, (wider) =>
         total === 0
-          ? deckFor(wider).length > 0
-          : addsSomething(deckFor(wider), order, keyOf),
+          ? roundsFor(wider).length > 0
+          : addsSomething(deckOf(roundsFor(wider)), order, keyOf),
       )
   const isSaved = (key: string) => savedIds.has(key)
   const again = startAgain(passed, isSaved)
@@ -219,12 +226,24 @@ function Picks({
       now={now}
       sunset={sunset}
       after={afterFor(pick, places, [pick.id], choices, now)}
+      weather={weather}
+      onHere={'venue' in pick ? undefined : onAtPlaces.get(pick.id)}
       isSaved={savedIds.has(keyOf(pick))}
       toggleSaved={() => toggleSaved(pick)}
       inDeck
     />
   )
   const go = top && openFor(top, choices.mode)
+  // Why the cards are in this order, from the round the top card came from (ADR-031)
+  const topRound = top ? rounds.findIndex((round) => round.includes(top)) : -1
+  const why =
+    topRound >= 0 &&
+    describeOrder(
+      rounds[topRound].map(({ kind }) => kind),
+      conditions,
+      topRound,
+      sunset,
+    )
 
   return (
     <section
@@ -233,6 +252,7 @@ function Picks({
       aria-label="Picks, swipe or use the arrow keys"
       onKeyDown={onKeyDown}
     >
+      {why && <p className="picks-why">{why}</p>}
       <div className="deck-stack">
         {/* Behind the top card and drawn first, so its photo's in by the time it comes up. Keyed by
             the pick, so it's the same element that moves up and the step up can be animated. */}
