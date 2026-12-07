@@ -653,7 +653,8 @@ function describePages(council: Council, outcomes: PageOutcome[]): string[] {
 export const pause = (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, ms))
 
-// A GET, or a POST of JSON with the search's own headers when there's a body
+// A GET, or a POST when there's a body, of JSON with the search's own headers, or of a form's fields
+// the way a page posts its form back (ADR-044)
 export type Request = (
   url: string,
   post?: { body: unknown; headers?: Record<string, string> },
@@ -669,16 +670,19 @@ export function councilRequests(fetcher: Fetcher): {
   let requests = 0
   const request: Request = async (url, post) => {
     requests += 1
+    const form = post?.body instanceof URLSearchParams ? post.body : undefined
     const response = await fetcher(url, {
       method: post ? 'POST' : 'GET',
       headers: {
         'User-Agent': USER_AGENT,
         ...(post && {
-          'Content-Type': 'application/json',
+          'Content-Type': form
+            ? 'application/x-www-form-urlencoded'
+            : 'application/json',
           ...post.headers,
         }),
       },
-      body: post ? JSON.stringify(post.body) : undefined,
+      body: form ? form.toString() : post && JSON.stringify(post.body),
       signal: AbortSignal.any([
         deadline,
         AbortSignal.timeout(REQUEST_TIMEOUT_MS),
