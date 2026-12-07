@@ -367,7 +367,8 @@ export function toEvents(page: EventPage, nodes: LdEvent[]): Event[] {
     }
     // With no end, or one before the start, it counts as on until midnight
     const end = timeOf(node.endDate)
-    const until = end && end > start ? end : addDays(startOfPerthDay(start), 1)
+    const endGuessed = !(end && end > start)
+    const until = endGuessed ? addDays(startOfPerthDay(start), 1) : end
     const price = priceOf(node.offers, page.types)
     return runsOf(start, until).map((run) => ({
       id: `visit-perth:${path}:${toPerthIso(run.start).slice(0, 16)}`,
@@ -376,6 +377,7 @@ export function toEvents(page: EventPage, nodes: LdEvent[]): Event[] {
       ...(page.type && { type: page.type }),
       start: toPerthIso(run.start),
       end: toPerthIso(run.end),
+      ...(endGuessed && { endGuessed }),
       allDay: false,
       ...place,
       ...price,

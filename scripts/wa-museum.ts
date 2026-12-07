@@ -170,10 +170,10 @@ const atMinutes = (day: string, minutes: number) => {
 
 // A session with no end, or one before its start, counts as on until midnight, the same as a Visit
 // Perth session with no end
-const untilMidnight = (start: Date, end: Date | undefined): Run => ({
-  start,
-  end: end && end > start ? end : addDays(startOfPerthDay(start), 1),
-})
+const untilMidnight = (start: Date, end: Date | undefined): Run =>
+  end && end > start
+    ? { start, end }
+    : { start, end: addDays(startOfPerthDay(start), 1), endGuessed: true }
 
 // Each session on the event's page. A day without a time, like Late Nights' Fridays, takes the time
 // from the note under the dates, and a run of days, like an exhibition's, has no sessions.
@@ -243,6 +243,7 @@ function toEvent(
     ...(type && { type }),
     start: toPerthIso(run.start),
     end: toPerthIso(run.end),
+    ...(run.endGuessed && { endGuessed: run.endGuessed }),
     allDay: false,
     venue: venue.name,
     lat: venue.lat,

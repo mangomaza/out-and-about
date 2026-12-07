@@ -138,6 +138,17 @@ describe('toEvents', () => {
       }),
     })
     expect(toEvents([gig])[0].end).toBe('2026-12-13T00:00:00+08:00')
+    expect(toEvents([gig])[0].endGuessed).toBe(true)
+  })
+
+  it('leaves the end unguessed when the session has one', () => {
+    const gig = listed({
+      sessions: sessions({
+        datetime_start: '2026-12-12 20:00:00',
+        datetime_end: '2026-12-12 22:00:00',
+      }),
+    })
+    expect(toEvents([gig])[0].endGuessed).toBeUndefined()
   })
 
   it('builds the link from the slug when there is no url, and drops events with neither', () => {

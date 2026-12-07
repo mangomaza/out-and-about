@@ -224,6 +224,7 @@ export function toEvent(session: Session, venue: Venue): Event | undefined {
     ...(type && { type }),
     start: toPerthIso(start),
     end: toPerthIso(end),
+    ...(minutes === undefined && { endGuessed: true as const }),
     allDay: false,
     venue: venue.name,
     lat: venue.lat,

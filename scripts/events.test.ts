@@ -486,6 +486,60 @@ describe('withoutDuplicates', () => {
     ])
   })
 
+  it('takes a real end from a copy that goes when the one that stays has a guessed end', () => {
+    // The Astor's night has no end yet, so it's on till midnight, and Eventfinda's copy says 11 pm
+    const fromAstor: Event = {
+      ...event(
+        'astor-theatre:joost-klein',
+        '2026-12-09T20:00:00+08:00',
+        '2026-12-10T00:00:00+08:00',
+      ),
+      name: 'Joost Klein',
+      venue: 'Astor Theatre',
+      endGuessed: true,
+      source: 'astor-theatre',
+    }
+    const fromEventfinda: Event = {
+      ...fromAstor,
+      id: 'eventfinda:420001:2026-12-09T20:00',
+      end: '2026-12-09T23:00:00+08:00',
+      source: 'eventfinda',
+    }
+    delete fromEventfinda.endGuessed
+    const [kept] = withoutDuplicates([fromEventfinda, fromAstor])
+    expect(kept.id).toBe('astor-theatre:joost-klein')
+    expect(kept.end).toBe('2026-12-09T23:00:00+08:00')
+    expect(kept).not.toHaveProperty('endGuessed')
+  })
+
+  it("keeps a guessed end when the copy that goes has one too, or isn't the same session", () => {
+    const fromAstor: Event = {
+      ...event(
+        'astor-theatre:joost-klein',
+        '2026-12-09T20:00:00+08:00',
+        '2026-12-10T00:00:00+08:00',
+      ),
+      name: 'Joost Klein',
+      venue: 'Astor Theatre',
+      endGuessed: true,
+      source: 'astor-theatre',
+    }
+    const alsoGuessed: Event = {
+      ...fromAstor,
+      id: 'eventfinda:420001:2026-12-09T20:00',
+      source: 'eventfinda',
+    }
+    expect(withoutDuplicates([alsoGuessed, fromAstor])).toEqual([fromAstor])
+    // Starts at 9 pm, so it's another session that only overlaps
+    const lateShow: Event = {
+      ...alsoGuessed,
+      start: '2026-12-09T21:00:00+08:00',
+      end: '2026-12-09T23:00:00+08:00',
+    }
+    delete lateShow.endGuessed
+    expect(withoutDuplicates([lateShow, fromAstor])).toEqual([fromAstor])
+  })
+
   it("doesn't change a type or price the copy that stays already has", () => {
     const fromFestival = {
       ...horsesFromFestival,

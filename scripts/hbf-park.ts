@@ -83,8 +83,8 @@ function toEvent(listed: HbfListed, page: HbfEvent, start: Date): Event {
     page.finish !== undefined
       ? perthAt(perthDate(start), page.finish)
       : undefined
-  const end =
-    finish && finish > start ? finish : addDays(startOfPerthDay(start), 1)
+  const hasEnd = finish !== undefined && finish > start
+  const end = hasEnd ? finish : addDays(startOfPerthDay(start), 1)
   const type = eventType(listed.name, undefined, 'sport')
   return {
     id: `${SOURCE}:${listed.url.split('/').at(-1)}`,
@@ -93,6 +93,7 @@ function toEvent(listed: HbfListed, page: HbfEvent, start: Date): Event {
     ...(type && { type }),
     start: toPerthIso(start),
     end: toPerthIso(end),
+    ...(!hasEnd && { endGuessed: true as const }),
     allDay: false,
     venue: VENUE.name,
     lat: VENUE.lat,

@@ -321,6 +321,16 @@ function filledIn(staying: Event, going: Event): Event {
     filled.price = going.price
     if (going.priceFrom !== undefined) filled.priceFrom = going.priceFrom
   }
+  // A real end for the same session beats the staying copy's guess
+  if (
+    filled.endGuessed &&
+    !going.endGuessed &&
+    going.start === filled.start &&
+    Date.parse(going.end) > Date.parse(going.start)
+  ) {
+    filled.end = going.end
+    delete filled.endGuessed
+  }
   return filled
 }
 

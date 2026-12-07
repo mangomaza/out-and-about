@@ -80,6 +80,7 @@ export function readZooEvent(html: string): ZooEvent {
 
 function toEvent(listed: ZooListed, page: ZooEvent, day: string): Event {
   const [opens, closes] = page.hours
+  const hasEnd = closes > opens
   const type = eventType(listed.name)
   return {
     id: `${SOURCE}:${listed.url.split('/').at(-1)}:${day}`,
@@ -87,9 +88,8 @@ function toEvent(listed: ZooListed, page: ZooEvent, day: string): Event {
     name: listed.name,
     ...(type && { type }),
     start: toPerthIso(perthAt(day, opens)),
-    end: toPerthIso(
-      closes > opens ? perthAt(day, closes) : perthAt(day, 24 * 60),
-    ),
+    end: toPerthIso(perthAt(day, hasEnd ? closes : 24 * 60)),
+    ...(!hasEnd && { endGuessed: true as const }),
     allDay: false,
     venue: VENUE.name,
     lat: VENUE.lat,

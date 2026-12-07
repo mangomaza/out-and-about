@@ -89,6 +89,7 @@ describe('rosemountEvents', () => {
       type: 'live music',
       start: '2026-12-08T17:00:00+08:00',
       end: '2026-12-09T00:00:00+08:00',
+      endGuessed: true,
       allDay: false,
       venue: 'Rosemount Hotel',
       lat: -31.9309,
@@ -100,6 +101,19 @@ describe('rosemountEvents', () => {
     })
     // 17 Dec at 6 pm is the last day of the window, and the next Friday Happy Hour isn't in it
     expect(events.at(-1)?.start).toBe('2026-12-17T18:00:00+08:00')
+  })
+
+  it('keeps the end Oztix gives, and does not call it a guess', async () => {
+    const withEnd = fixture().replace(
+      '"DateEnd": null',
+      '"DateEnd": "2026-12-08T11:30:00"',
+    )
+    const events = await rosemountEvents(quiet).fetchEvents(
+      fakeSearch(withEnd).fetcher,
+    )
+    const real = events.find(({ end }) => end === '2026-12-08T19:30:00+08:00')
+    expect(real).toBeDefined()
+    expect(real).not.toHaveProperty('endGuessed')
   })
 
   it('reads the price, with a free event or a $0 ticket as free', async () => {

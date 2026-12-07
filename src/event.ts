@@ -33,6 +33,8 @@ export interface Event {
   // ISO 8601 with Perth's offset. end is when it finishes, or midnight after its last day.
   start: string
   end: string
+  // The end is the app's guess, so it's only used to tell when it's over, never shown
+  endGuessed?: true
   // The source only gives the days, so it counts as on the whole of each day
   allDay: boolean
   // The last day of a season whose days the source doesn't give, like 2027-01-31. It only counts

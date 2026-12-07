@@ -244,6 +244,13 @@ describe('toEvent', () => {
   it("counts as on until midnight when the length isn't one it can read", () => {
     const event = toEvent(session({ length: '' }), beMerry)
     expect(event?.end).toBe('2027-01-22T00:00:00+08:00')
+    expect(event?.endGuessed).toBe(true)
+  })
+
+  it('does not mark a session with a readable length as guessed', () => {
+    expect(toEvent(session({ length: '50 min' }), beMerry)).not.toHaveProperty(
+      'endGuessed',
+    )
   })
 
   it("leaves out a session whose time it can't read", () => {

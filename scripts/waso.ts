@@ -159,6 +159,7 @@ function toEvent(performance: Performance, venue: Venue): Event {
     ...(type && { type }),
     start: toPerthIso(start),
     end: toPerthIso(addDays(startOfPerthDay(start), 1)),
+    endGuessed: true,
     allDay: false,
     venue: venue.name,
     lat: venue.lat,

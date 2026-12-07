@@ -59,6 +59,7 @@ export function readOztixHits(answer: unknown): {
 interface Run {
   start: Date
   end: Date
+  endGuessed?: true
 }
 
 // When a gig starts, and when it ends if Oztix says, or midnight, the same as a Visit Perth session
@@ -67,8 +68,10 @@ function runOf(hit: OztixHit): Run | undefined {
   const start = new Date(`${hit.DateStart ?? ''}Z`)
   if (Number.isNaN(start.getTime())) return undefined
   const midnight = addDays(startOfPerthDay(start), 1)
-  const end = hit.DateEnd ? new Date(`${hit.DateEnd}Z`) : midnight
-  return { start, end: end > start ? end : midnight }
+  const end = hit.DateEnd ? new Date(`${hit.DateEnd}Z`) : undefined
+  return end && end > start
+    ? { start, end }
+    : { start, end: midnight, endGuessed: true }
 }
 
 // Oztix files a gig under its genres, plus Free Event when there's no ticket to buy, and a few that
@@ -94,7 +97,11 @@ function priceOf(hit: OztixHit): { price: Price; priceFrom?: number } {
 // The gig's page on the Rosemount's Oztix outlet, without the page's tracking tags
 const outletPage = (url: string) => url.split('?')[0]
 
-function toEvent(hit: OztixHit, { start, end }: Run, venue: Venue): Event {
+function toEvent(
+  hit: OztixHit,
+  { start, end, endGuessed }: Run,
+  venue: Venue,
+): Event {
   const name = cleanText(hit.EventName)
   const type = typeOf(name, hit.Categories ?? [])
   return {
@@ -104,6 +111,7 @@ function toEvent(hit: OztixHit, { start, end }: Run, venue: Venue): Event {
     ...(type && { type }),
     start: toPerthIso(start),
     end: toPerthIso(end),
+    ...(endGuessed && { endGuessed }),
     allDay: false,
     venue: venue.name,
     lat: venue.lat,

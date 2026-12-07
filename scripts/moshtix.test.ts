@@ -123,6 +123,19 @@ describe('moshtixEvents', () => {
     expect(events[4]).toMatchObject({ price: 'unknown' })
   })
 
+  it('marks a gig with no finish time as a guess, and one with a finish time as real', async () => {
+    const mojos = fixture('mojos').replace(
+      /<moshtix:eventfinishdatetime>[^<]*<\/moshtix:eventfinishdatetime>/,
+      '<moshtix:eventfinishdatetime></moshtix:eventfinishdatetime>',
+    )
+    const events = await moshtixEvents(quiet).fetchEvents(
+      fakeMoshtix({ [MOJOS]: mojos, [FREO_SOCIAL]: fixture('freo-social') })
+        .fetcher,
+    )
+    expect(events[0].endGuessed).toBe(true)
+    expect(events[1]).not.toHaveProperty('endGuessed')
+  })
+
   it('leaves out sold out gigs, ones that are not on sale, and anything at another venue', async () => {
     const lines: string[] = []
     const mojos = fixture('mojos')

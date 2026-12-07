@@ -65,6 +65,7 @@ describe('quizmeisters', () => {
         type: 'quiz',
         start: '2026-12-08T19:00:00+08:00',
         end: '2026-12-08T21:00:00+08:00',
+        endGuessed: true,
         allDay: false,
         venue: 'The Sandbar',
         lat: -31.8946,

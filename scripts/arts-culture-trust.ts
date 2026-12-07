@@ -339,6 +339,7 @@ function toEvent(
     ...(type && { type }),
     start: toPerthIso(start),
     end: toPerthIso(end),
+    ...(!page.minutes && { endGuessed: true as const }),
     allDay: false,
     venue: page.venue ?? venue.name,
     lat: venue.lat,

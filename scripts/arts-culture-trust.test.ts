@@ -303,6 +303,21 @@ describe('artsCultureTrust', () => {
     )
   })
 
+  it('marks a show with no running time as a guessed end, and leaves the rest alone', async () => {
+    const noTime = fixture('the-nutcracker.html').replace(
+      /<strong>Running time[\s\S]*?<\/p>/,
+      '</p>',
+    )
+    const events = await artsCultureTrust(quiet).fetchEvents(
+      fakeSite({ ...pages, [`${SHOWS}/the-nutcracker/`]: noTime }).fetcher,
+    )
+    const nutcracker = events.filter(({ name }) => name === 'The Nutcracker')
+    expect(nutcracker[0].end).toBe('2026-12-10T00:00:00+08:00')
+    expect(nutcracker.every(({ endGuessed }) => endGuessed)).toBe(true)
+    const others = events.filter(({ name }) => name !== 'The Nutcracker')
+    expect(others.some(({ endGuessed }) => endGuessed)).toBe(false)
+  })
+
   it('throws when every show page fails, so the run warns', async () => {
     await expect(
       artsCultureTrust(quiet).fetchEvents(

@@ -75,8 +75,10 @@ function clockOn(day: string, clock: string | undefined): Date | undefined {
 
 // A night with no end, or one before its start, counts as on until midnight, the same as a Visit
 // Perth session with no end
+const hasRealEnd = (start: Date, end: Date | undefined): end is Date =>
+  end !== undefined && end > start
 const endOf = (start: Date, end: Date | undefined) =>
-  end && end > start ? end : addDays(startOfPerthDay(start), 1)
+  hasRealEnd(start, end) ? end : addDays(startOfPerthDay(start), 1)
 
 // A show's tour in its name, like "Joost Klein – World Tour", isn't a tour you go on, so it doesn't
 // count when the name gives the type. What the venue says comes first, then the name, then what
@@ -117,6 +119,7 @@ function toEvent(night: Night, site: Site): Event {
     ...(type && { type }),
     start: toPerthIso(night.start),
     end: toPerthIso(endOf(night.start, night.end)),
+    ...(!hasRealEnd(night.start, night.end) && { endGuessed: true as const }),
     allDay: false,
     ...(adultsOnly && { adultsOnly }),
     venue: night.venue.name,

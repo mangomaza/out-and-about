@@ -77,6 +77,7 @@ describe('bamboozled', () => {
         type: 'quiz',
         start: '2026-12-07T19:00:00+08:00',
         end: '2026-12-07T21:00:00+08:00',
+        endGuessed: true,
         allDay: false,
         venue: "Clancy's Fish Pub",
         lat: -32.01336,

@@ -216,6 +216,8 @@ function daysOf(
 export interface Run {
   start: Date
   end: Date
+  // Set when the source gave no end and the reader made one up
+  endGuessed?: true
 }
 
 // Every day it's on, from its start time to its end time. The calendar link gives the first and

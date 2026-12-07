@@ -418,6 +418,12 @@ describe('toEvents', () => {
       '2026-12-08T00:00:00+08:00',
       '2026-12-15T00:00:00+08:00',
     ])
+    expect(events.map(({ endGuessed }) => endGuessed)).toEqual([true, true])
+  })
+
+  it('leaves the end unguessed when the page gives one', () => {
+    const [event] = toEvents(quizPage, [session()])
+    expect(event.endGuessed).toBeUndefined()
   })
 
   it("goes by the street when the place is just the event's name again", () => {

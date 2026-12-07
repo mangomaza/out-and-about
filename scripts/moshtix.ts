@@ -59,6 +59,7 @@ export interface MoshtixGig {
   soldOut: boolean
   start: Date
   end: Date
+  endGuessed?: true
   venue: string
   adultsOnly?: boolean
 }
@@ -95,6 +96,7 @@ export function readMoshtixFeed(xml: string): MoshtixGig[] {
     const url = field(item, 'link')
     if (!start || !id || !url.startsWith('https://')) return []
     const adultsOnly = /18\s*\+/.test(field(item, 'moshtix:agelimit'))
+    const endGuessed = !(end && end > start)
     return [
       {
         id,
@@ -105,7 +107,8 @@ export function readMoshtixFeed(xml: string): MoshtixGig[] {
         status: field(item, 'moshtix:eventstatus'),
         soldOut: field(item, 'moshtix:soldout') === 'true',
         start,
-        end: end && end > start ? end : addDays(startOfPerthDay(start), 1),
+        end: endGuessed ? addDays(startOfPerthDay(start), 1) : end,
+        ...(endGuessed && { endGuessed }),
         venue: field(item, 'moshtix:venuetitle'),
         ...(adultsOnly && { adultsOnly }),
       },
@@ -131,6 +134,7 @@ function toEvent(gig: MoshtixGig, feed: Feed): Event {
     ...(type && { type }),
     start: toPerthIso(gig.start),
     end: toPerthIso(gig.end),
+    ...(gig.endGuessed && { endGuessed: true }),
     allDay: false,
     ...(gig.adultsOnly && { adultsOnly: true }),
     venue: feed.venue.name,

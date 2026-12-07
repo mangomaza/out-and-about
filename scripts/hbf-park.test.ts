@@ -157,6 +157,23 @@ describe('readHbfEvents', () => {
   })
 })
 
+describe('hbfPark ends', () => {
+  it('marks an event with no finish time as a guess, and one with a finish time as real', async () => {
+    const noFinish = fixture('perth-bears-fan-day').replace(
+      /Event Finish<\/td><td[^>]*>[^<]*/,
+      'Event Finish</td><td>TBC',
+    )
+    const events = await hbfPark(quiet).fetchEvents(
+      fakeSite({ ...PAGES, [FAN_DAY]: noFinish }).fetcher,
+    )
+    expect(events[0]).not.toHaveProperty('endGuessed')
+    expect(events[1]).toMatchObject({
+      end: '2026-12-13T00:00:00+08:00',
+      endGuessed: true,
+    })
+  })
+})
+
 describe('readHbfEvent', () => {
   it('reads the cheapest ticket and when the event finishes', () => {
     expect(readHbfEvent(fixture('perth-glory-v-melbourne-city-fc'))).toEqual({

@@ -133,6 +133,7 @@ function toEvent(screening: Screening, cinema: Cinema): Event {
     type: 'film',
     start: toPerthIso(start),
     end: toPerthIso(end),
+    ...(!minutes && { endGuessed: true as const }),
     allDay: false,
     venue: venue.name,
     lat: venue.lat,
