@@ -3,6 +3,7 @@ import {
   describeEnd,
   describeNothing,
   wideningsFor,
+  widenCount,
   type Choices,
 } from './widen.ts'
 
@@ -16,12 +17,12 @@ const narrowest: Choices = {
 const wednesday = new Date('2026-12-09T18:00:00+08:00')
 const sundayNight = new Date('2026-12-13T19:00:00+08:00')
 
-const offered = (choices: Choices, hasPicks: (wider: Choices) => boolean) =>
-  wideningsFor(choices, hasPicks).map(({ widening }) => widening)
+const offered = (choices: Choices, countPicks: (wider: Choices) => number) =>
+  wideningsFor(choices, countPicks).map(({ widening }) => widening)
 
 describe('wideningsFor', () => {
   it('offers every switch that would find something', () => {
-    expect(offered(narrowest, () => true)).toEqual([
+    expect(offered(narrowest, () => 3)).toEqual([
       'drive',
       'tonight',
       'weekend',
@@ -30,14 +31,14 @@ describe('wideningsFor', () => {
   })
 
   it('leaves out a switch that would still find nothing', () => {
-    const onlyFurtherAway = (wider: Choices) => wider.mode === 'drive'
+    const onlyFurtherAway = (wider: Choices) => (wider.mode === 'drive' ? 4 : 0)
     expect(offered(narrowest, onlyFurtherAway)).toEqual(['drive'])
   })
 
   it('changes just the one switch', () => {
     const [weekend] = wideningsFor(
       { ...narrowest, mode: 'drive', when: 'tonight', freeOnly: false },
-      () => true,
+      () => 3,
     )
     expect(weekend.choices).toEqual({
       mode: 'drive',
@@ -58,13 +59,13 @@ describe('wideningsFor', () => {
           mood: 'all',
           withKids: false,
         },
-        () => true,
+        () => 3,
       ),
     ).toEqual([])
   })
 
   it('offers the same ways out from Tonight, This weekend included', () => {
-    expect(offered({ ...narrowest, when: 'tonight' }, () => true)).toEqual([
+    expect(offered({ ...narrowest, when: 'tonight' }, () => 3)).toEqual([
       'drive',
       'weekend',
       'paid too',
@@ -72,7 +73,7 @@ describe('wideningsFor', () => {
   })
 
   it('offers all kinds when a mood is chosen, in the order things sit on screen', () => {
-    expect(offered({ ...narrowest, mood: 'culture' }, () => true)).toEqual([
+    expect(offered({ ...narrowest, mood: 'culture' }, () => 3)).toEqual([
       'drive',
       'tonight',
       'weekend',
@@ -82,20 +83,38 @@ describe('wideningsFor', () => {
   })
 
   it('offers all kinds when With kids is on, even on All', () => {
-    expect(offered({ ...narrowest, withKids: true }, () => true)).toContain(
+    expect(offered({ ...narrowest, withKids: true }, () => 3)).toContain(
       'all kinds',
     )
   })
 
   it('goes back to All without With kids and leaves the switches be', () => {
     const anyKindWould = (wider: Choices) =>
-      wider.mood === 'all' && !wider.withKids
+      wider.mood === 'all' && !wider.withKids ? 12 : 0
     expect(
       wideningsFor(
         { ...narrowest, mood: 'whats on', withKids: true },
         anyKindWould,
       ),
-    ).toEqual([{ widening: 'all kinds', choices: narrowest }])
+    ).toEqual([{ widening: 'all kinds', choices: narrowest, count: 12 }])
+  })
+
+  it('says how many picks each one would find', () => {
+    const counts = wideningsFor(narrowest, (wider) =>
+      wider.mode === 'drive' ? 40 : 2,
+    ).map(({ count }) => count)
+    expect(counts).toEqual([40, 2, 2, 2])
+  })
+})
+
+describe('widenCount', () => {
+  it('says how many picks a button finds on the empty screen', () => {
+    expect(widenCount(12, 'nothing yet')).toBe('12 picks')
+    expect(widenCount(1, 'nothing yet')).toBe('1 pick')
+  })
+
+  it('says how many more at the end of the deck', () => {
+    expect(widenCount(12, 'end of deck')).toBe('12 more')
   })
 })
 

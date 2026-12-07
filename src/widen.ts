@@ -29,18 +29,30 @@ const WIDENINGS: Record<Widening, (choices: Choices) => Choices | undefined> = {
 }
 
 // The one-tap changes that would find something, so the empty screen and the end of the deck are
-// never a dead end and a button never leads to another empty screen
+// never a dead end and a button never leads to another empty screen. Each says how many it finds,
+// so it's easy to see which is worth the tap.
 export function wideningsFor(
   choices: Choices,
-  hasPicks: (choices: Choices) => boolean,
-): { widening: Widening; choices: Choices }[] {
+  countPicks: (choices: Choices) => number,
+): { widening: Widening; choices: Choices; count: number }[] {
   return Object.entries(WIDENINGS).flatMap(([widening, widen]) => {
     const wider = widen(choices)
-    return wider && hasPicks(wider)
-      ? [{ widening: widening as Widening, choices: wider }]
+    const count = wider ? countPicks(wider) : 0
+    return wider && count > 0
+      ? [{ widening: widening as Widening, choices: wider, count }]
       : []
   })
 }
+
+// "12 picks" on the empty screen, and "12 more" at the end of the deck, where they're the ones
+// the deck didn't have
+export const widenCount = (
+  count: number,
+  where: 'nothing yet' | 'end of deck',
+) =>
+  where === 'end of deck'
+    ? `${count} more`
+    : `${count} ${count === 1 ? 'pick' : 'picks'}`
 
 const LOOKED_FOR: Record<Exclude<Mood, 'all'>, string> = {
   'fresh air': 'outdoor places',
