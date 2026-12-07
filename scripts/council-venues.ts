@@ -6,7 +6,7 @@ export type { Venue }
 // give a street address. These are the venues their outings used on 7 Dec 2026, by the name the
 // listing gives them, each with its point from the OpenStreetMap element in the comment. An event
 // anywhere else gets left out, and the run's log names the venue, so it's clear which one to add
-// here (ADR-039).
+// here (ADR-040).
 export const STIRLING_VENUES = new Map<string, Venue>([
   // way/24973162
   [

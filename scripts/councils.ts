@@ -21,7 +21,7 @@ import {
 
 // Councils whose sites Alyka built on Kentico. Each one's what's on page gets its list from the
 // site's own search at /ksearch/eventresult, and each event's page has an add to calendar block
-// with its first and last day and its times (ADR-039).
+// with its first and last day and its times (ADR-040).
 export interface Council {
   // The events' source and the start of their ids
   id: string
