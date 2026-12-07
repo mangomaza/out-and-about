@@ -64,8 +64,9 @@ export const STIRLING_VENUES = new Map<string, Venue>([
     'Scarborough Primary School',
     { name: 'Scarborough Primary School', lat: -31.89697, lon: 115.76708 },
   ],
-  // way/468718995, the Herb Graham Recreation Centre on Ashbury Crescent, which the City renamed
-  // Stirling Leisure Mirrabooka. The listing has an en dash in the name.
+  // way/468718995, the Herb Graham Recreation Centre. The market's page gives Stirling Leisure
+  // Mirrabooka's address as 38 Ashbury Crescent and says the market's behind Herb Graham. The
+  // listing has an en dash in the name.
   [
     'Stirling Leisure \u2013 Mirrabooka',
     { name: 'Stirling Leisure Mirrabooka', lat: -31.86691, lon: 115.86131 },
