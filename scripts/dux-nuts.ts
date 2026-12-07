@@ -104,7 +104,8 @@ export function readVenues(html: string): Venues {
         suburb: suburbPart(textOf(ADDRESS.exec(box)?.[1] ?? '')),
         weekday,
         time,
-        price: 'unknown',
+        // Its home page says every weekly quiz night in Perth is free to play
+        price: 'free',
         url: VENUES_URL,
       })
     }

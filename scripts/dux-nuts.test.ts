@@ -96,7 +96,7 @@ describe('duxNuts', () => {
         venue: 'Stories Pourhouse',
         lat: -31.95066,
         lon: 115.85868,
-        price: 'unknown',
+        price: 'free',
         url: VENUES_URL,
         source: 'dux-nuts',
         credit: 'Quiz nights from Dux Nuts',
@@ -136,7 +136,7 @@ describe('duxNuts', () => {
       expect.objectContaining({
         name: 'Quiz night at The Stirling Arms Hotel',
         start: '2026-12-17T19:00:00+08:00',
-        price: 'unknown',
+        price: 'free',
       }),
     ])
   })
