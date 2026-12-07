@@ -270,8 +270,10 @@ const PROGRAMS = new Set([
   'youth',
 ])
 // Canning files everything at its Hillview Intercultural Community Centre under Hillview, and it's
-// all classes and groups, even the choirs and the folk dance a name would let through
-const ONLY_PROGRAMS = new Set(['hillview'])
+// all classes and groups, even the choirs and the folk dance a name would let through. Armadale's
+// Humanitix calendar is the places you book, at the library's sessions and holiday crafts or in the
+// carols' accessible viewing area, whose carols are listed on their own (ADR-043).
+const ONLY_PROGRAMS = new Set(['hillview', 'humanitix'])
 // A name that says it's a market, a film or a show counts whatever it's filed under, so the
 // farmers market tagged health and wellbeing and the carols at the library stay
 const OUTING_TYPES = new Set<EventType>([

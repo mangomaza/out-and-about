@@ -1,0 +1,203 @@
+[
+  {
+    "eventID": 194152417,
+    "title": "Baby Rhyme Time - Armadale",
+    "location": "<a href=\"http://maps.google.com/?q=Shop+64%2F10+Orchard+Ave%2C+Armadale+WA+6112%2C+Australia\" target=\"_blank\">Armadale Library</a>",
+    "startDateTime": "2026-12-07T10:30:00",
+    "endDateTime": "2026-12-07T11:00:00",
+    "allDay": false,
+    "canceled": false,
+    "customFields": [
+      {
+        "label": "Audience",
+        "value": "Children 0 to 11 years"
+      },
+      {
+        "label": "Cost",
+        "value": "Free"
+      },
+      {
+        "label": "Event Type",
+        "value": "Children 0 to 11 years"
+      }
+    ],
+    "permaLinkUrl": "https://library.armadale.wa.gov.au/?trumbaEmbed=view%3Devent%26eventid%3D194152417",
+    "categoryCalendar": "City Of Armadale Events|COA Library events"
+  },
+  {
+    "eventID": 208794872,
+    "title": "MyDale Music Presents &#39;Jam Sesh&#39;",
+    "location": "<a href=\"http://maps.google.com/?q=9+Grovelands+Dr%2C+Camillo+WA+6111%2C+Australia\" target=\"_blank\">Harold King Community Centre</a>",
+    "startDateTime": "2026-12-07T16:00:00",
+    "endDateTime": "2026-12-07T19:00:00",
+    "allDay": false,
+    "canceled": false,
+    "customFields": [
+      {
+        "label": "Audience",
+        "value": "Young people 12 to 18 years"
+      },
+      {
+        "label": "Cost",
+        "value": "Free"
+      },
+      {
+        "label": "Event Type",
+        "value": "Accessible, Creative arts and crafts, Free, Music alongside arts and culture, Young people 12 to 18 years"
+      }
+    ],
+    "permaLinkUrl": "https://library.armadale.wa.gov.au/?trumbaEmbed=view%3Devent%26eventid%3D208794872",
+    "categoryCalendar": "City Of Armadale Events"
+  },
+  {
+    "eventID": 204751573,
+    "title": "Movie Day at the Library",
+    "location": "<a href=\"http://maps.google.com/?q=2784+Albany+Hwy%2C+Kelmscott+WA+6111%2C+Australia\" target=\"_blank\">Kelmscott Library</a>",
+    "startDateTime": "2026-12-08T14:00:00",
+    "endDateTime": "2026-12-08T16:00:00",
+    "allDay": false,
+    "canceled": false,
+    "customFields": [
+      {
+        "label": "Audience",
+        "value": "Adults"
+      },
+      {
+        "label": "Cost",
+        "value": "Free"
+      },
+      {
+        "label": "Event Type",
+        "value": "Adults, Free"
+      }
+    ],
+    "permaLinkUrl": "https://library.armadale.wa.gov.au/?trumbaEmbed=view%3Devent%26eventid%3D204751573",
+    "categoryCalendar": "City Of Armadale Events|COA Library events"
+  },
+  {
+    "eventID": 208349912,
+    "title": "Freestyle Now at Gwynne Park Skatepark",
+    "location": "<a href=\"http://maps.google.com/?q=Forrest+Rd+%26+Townley+St%2C+Armadale+WA+6112%2C+Australia\" target=\"_blank\">Gwynne Park Skatepark</a>",
+    "startDateTime": "2026-12-09T15:30:00",
+    "endDateTime": "2026-12-09T17:30:00",
+    "allDay": false,
+    "canceled": false,
+    "customFields": [
+      {
+        "label": "Audience",
+        "value": "Young people 12 to 18 years"
+      },
+      {
+        "label": "Cost",
+        "value": "Free"
+      },
+      {
+        "label": "Event Type",
+        "value": "Free, Health and wellbeing, Sport and fitness, Young people 12 to 18 years"
+      }
+    ],
+    "permaLinkUrl": "https://library.armadale.wa.gov.au/?trumbaEmbed=view%3Devent%26eventid%3D208349912",
+    "categoryCalendar": "City Of Armadale Events"
+  },
+  {
+    "eventID": 194332858,
+    "title": "Carols by Candlelight and Christmas Parade 2026",
+    "location": "<a href=\"http://maps.google.com/?q=Armadale+WA+6112%2C+Australia\" target=\"_blank\">Armadale</a>",
+    "startDateTime": "2026-12-12T17:30:00",
+    "endDateTime": "2026-12-12T20:00:00",
+    "allDay": false,
+    "canceled": false,
+    "customFields": [
+      {
+        "label": "Cost",
+        "value": "Free"
+      },
+      {
+        "label": "Event Type",
+        "value": "Family, Major event"
+      }
+    ],
+    "permaLinkUrl": "https://library.armadale.wa.gov.au/?trumbaEmbed=view%3Devent%26eventid%3D194332858",
+    "categoryCalendar": "City Of Armadale Events"
+  },
+  {
+    "eventID": 214977534,
+    "title": "City of Armadale Carols by Candlelight 2026 - Accessible Viewing Area",
+    "location": "<a href=\"http://maps.google.com/?q=Jull+St%2C+Armadale+WA+6112%2C+Australia\" target=\"_blank\">Memorial Park</a>",
+    "startDateTime": "2026-12-12T18:30:00",
+    "endDateTime": "2026-12-12T20:00:00",
+    "allDay": false,
+    "canceled": false,
+    "customFields": [
+      {
+        "label": "Cost",
+        "value": "Free"
+      }
+    ],
+    "permaLinkUrl": "https://library.armadale.wa.gov.au/?trumbaEmbed=view%3Devent%26eventid%3D214977534",
+    "categoryCalendar": "City Of Armadale Events|Humanitix"
+  },
+  {
+    "eventID": 214791324,
+    "title": "Story Time with Santa",
+    "location": "<a href=\"http://maps.google.com/?q=Shop+64%2F10+Orchard+Ave%2C+Armadale+WA+6112%2C+Australia\" target=\"_blank\">Armadale Library</a>",
+    "startDateTime": "2026-12-18T10:30:00",
+    "endDateTime": "2026-12-18T11:30:00",
+    "allDay": false,
+    "canceled": false,
+    "customFields": [
+      {
+        "label": "Cost",
+        "value": "Free"
+      }
+    ],
+    "permaLinkUrl": "https://library.armadale.wa.gov.au/?trumbaEmbed=view%3Devent%26eventid%3D214791324",
+    "categoryCalendar": "City Of Armadale Events|Humanitix"
+  },
+  {
+    "eventID": 194701341,
+    "title": "Kelmscott Crafters",
+    "location": "<a href=\"http://maps.google.com/?q=2784+Albany+Hwy%2C+Kelmscott+WA+6111%2C+Australia\" target=\"_blank\">Kelmscott Library</a>",
+    "startDateTime": "2026-12-19T09:30:00",
+    "endDateTime": "2026-12-20T11:30:00",
+    "allDay": false,
+    "canceled": false,
+    "customFields": [
+      {
+        "label": "Audience",
+        "value": "Adults"
+      },
+      {
+        "label": "Cost",
+        "value": "Free"
+      },
+      {
+        "label": "Event Type",
+        "value": "Adults"
+      }
+    ],
+    "permaLinkUrl": "https://library.armadale.wa.gov.au/?trumbaEmbed=view%3Devent%26eventid%3D194701341",
+    "categoryCalendar": "City Of Armadale Events|COA Library events"
+  },
+  {
+    "eventID": 194332529,
+    "title": "Australia Day in Armadale Alcohol Free",
+    "location": "<a href=\"http://maps.google.com/?q=Armadale+WA+6112%2C+Australia\" target=\"_blank\">Armadale</a>",
+    "startDateTime": "2027-01-26T17:00:00",
+    "endDateTime": "2027-01-26T21:30:00",
+    "allDay": false,
+    "canceled": false,
+    "customFields": [
+      {
+        "label": "Cost",
+        "value": "Free"
+      },
+      {
+        "label": "Event Type",
+        "value": "Family, Major event"
+      }
+    ],
+    "permaLinkUrl": "https://library.armadale.wa.gov.au/?trumbaEmbed=view%3Devent%26eventid%3D194332529",
+    "categoryCalendar": "City Of Armadale Events"
+  }
+]
