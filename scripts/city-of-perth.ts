@@ -6,7 +6,7 @@ import {
   toPerthIso,
 } from '../src/perth-time.ts'
 import { eventType } from './event-types.ts'
-import type { EventSource, Fetcher } from './events.ts'
+import { titleCase, type EventSource, type Fetcher } from './events.ts'
 
 // The City of Perth's event permits, the layer behind data.wa.gov.au's "XB Events in the City App".
 // It's open with no key, and every permit that's on now or coming up is one point (ADR-014).
@@ -275,20 +275,6 @@ export function tidyName(name: string): string {
 
 // Names that only make sense with the street next to them
 const GENERIC_SITE = /^(?:reserve|foreshore|.*event site)$/i
-const KEEP_CAPS = new Set(['WA', 'UWA', 'PCEC'])
-const SMALL_WORDS = new Set(['of', 'and', 'the', 'on', 'at'])
-
-function titleCase(text: string): string {
-  return text
-    .toLowerCase()
-    .split(' ')
-    .map((word, index) => {
-      if (KEEP_CAPS.has(word.toUpperCase())) return word.toUpperCase()
-      if (index > 0 && SMALL_WORDS.has(word)) return word
-      return word.charAt(0).toUpperCase() + word.slice(1)
-    })
-    .join(' ')
-}
 
 // '"FORREST PLACE - WALK WAY"\r419 Wellington Street\rPERTH WA  6000' is Forrest Place - Walk Way,
 // and '"KIOSK EVENT SITE"\rMurray Street Mall' is Murray Street Mall

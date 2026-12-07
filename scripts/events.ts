@@ -19,6 +19,56 @@ export const WINDOW_DAYS = 10
 export const NOT_AN_OUTING =
   /\b(?:class(?:es)?|playgroups?|roundtables?|networking|workshops?|seminars?|conferences?|webinars?|support groups?|info(?:rmation)? sessions?)\b/i
 
+// The acronyms in the 7 Dec events' names and venues, plus two of the City of Perth's sites, which
+// stay in capitals when a name comes out of them
+const KEEP_CAPS = new Set([
+  'AJ',
+  'ECU',
+  'PCEC',
+  'RPYC',
+  'UWA',
+  'WA',
+  'WFAC',
+  'WWE',
+])
+const SMALL_WORDS = new Set([
+  'a',
+  'an',
+  'and',
+  'at',
+  'for',
+  'in',
+  'of',
+  'on',
+  'or',
+  'the',
+  'to',
+  'with',
+])
+// What a name's parts are split by, like "Festive Flicks | The Grinch" or "WFAC: Blak Christmas"
+const ENDS_A_PART = /[|:–-]$/
+
+// "UNIVERSITY OF WA" is University of WA. The acronym check ignores brackets and the like, so
+// "(ECU)" stays (ECU).
+export function titleCase(text: string): string {
+  const words = text.toLowerCase().split(' ')
+  return words
+    .map((word, index) => {
+      if (KEEP_CAPS.has(word.replace(/[^a-z]/g, '').toUpperCase())) {
+        return word.toUpperCase()
+      }
+      const startsAPart = index === 0 || ENDS_A_PART.test(words[index - 1])
+      if (!startsAPart && SMALL_WORDS.has(word)) return word
+      return word.replace(/\p{L}/u, (letter) => letter.toUpperCase())
+    })
+    .join(' ')
+}
+
+// Some sources shout a name, like Visit Perth's FREE FESTIVE FLICKS FOR KIDS | ABOMINABLE. One with
+// any lower case is left as it was written, since "Return of the GODZ" is how the show spells it.
+export const outOfCapitals = (name: string) =>
+  /\p{Ll}/u.test(name) ? name : titleCase(name)
+
 const hasPosition = ({ lat, lon }: Event) =>
   Number.isFinite(lat) && Number.isFinite(lon)
 
@@ -53,7 +103,12 @@ export async function collectEvents(
   const failures: Failure[] = []
   results.forEach((result, index) => {
     if (result.status === 'fulfilled') {
-      events.push(...result.value)
+      events.push(
+        ...result.value.map((event) => ({
+          ...event,
+          name: outOfCapitals(event.name),
+        })),
+      )
     } else {
       const reason =
         result.reason instanceof Error

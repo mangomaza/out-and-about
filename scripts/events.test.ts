@@ -3,6 +3,7 @@ import type { Event } from '../src/event.ts'
 import {
   collectEvents,
   countBySource,
+  outOfCapitals,
   similarNames,
   upcomingEvents,
   withoutDuplicates,
@@ -115,6 +116,61 @@ describe('collectEvents', () => {
     const result = await collectEvents([broken], fetch, now)
     expect(result.events).toEqual([])
     expect(result.failures).toHaveLength(1)
+  })
+
+  it('takes a name out of capitals as it comes in', async () => {
+    const shouting: EventSource = {
+      name: 'Visit Perth',
+      fetchEvents: async () => [
+        {
+          ...event(
+            'film',
+            '2026-12-06T18:30:00+08:00',
+            '2026-12-06T20:00:00+08:00',
+          ),
+          name: 'FREE FESTIVE FLICKS FOR KIDS | ABOMINABLE',
+        },
+      ],
+    }
+    const result = await collectEvents([shouting], fetch, now)
+    expect(result.events.map(({ name }) => name)).toEqual([
+      'Free Festive Flicks for Kids | Abominable',
+    ])
+  })
+})
+
+describe('outOfCapitals', () => {
+  it('turns a name in nothing but capitals into title case', () => {
+    expect(outOfCapitals('FREE FESTIVE FLICKS FOR KIDS | ABOMINABLE')).toBe(
+      'Free Festive Flicks for Kids | Abominable',
+    )
+    expect(outOfCapitals('12 FILMS HEART')).toBe('12 Films Heart')
+  })
+
+  it('keeps the acronyms that turn up in event names', () => {
+    expect(outOfCapitals('16 DAYS IN WA DRUMMING CIRCLE')).toBe(
+      '16 Days in WA Drumming Circle',
+    )
+    expect(outOfCapitals('SUNDAY MUSIC AT WFAC: BLAK CHRISTMAS')).toBe(
+      'Sunday Music at WFAC: Blak Christmas',
+    )
+    expect(outOfCapitals('RPYC CRAWLEY CHRISTMAS MARKETS (ECU)')).toBe(
+      'RPYC Crawley Christmas Markets (ECU)',
+    )
+  })
+
+  it('starts each part of the name with a capital, even a small word', () => {
+    expect(outOfCapitals('FESTIVE FLICKS | THE GRINCH')).toBe(
+      'Festive Flicks | The Grinch',
+    )
+    expect(outOfCapitals('THE GRINCH: A MUSICAL')).toBe('The Grinch: A Musical')
+  })
+
+  it('leaves a name with any lower case as the source wrote it', () => {
+    expect(outOfCapitals('Return of the GODZ')).toBe('Return of the GODZ')
+    expect(outOfCapitals('PIAZZA Walls x NO MORE BLANK WALLS')).toBe(
+      'PIAZZA Walls x NO MORE BLANK WALLS',
+    )
   })
 })
 
