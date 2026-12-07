@@ -86,6 +86,12 @@ const THANKED = [
     name: 'City of Wanneroo',
     href: 'https://www.wanneroo.wa.gov.au/things-to-do/event-calendar',
   },
+  {
+    source: 'joondalup',
+    the: true,
+    name: 'City of Joondalup',
+    href: 'https://www.joondalup.wa.gov.au/whats-on/events-calendar',
+  },
 ]
 
 type Tab = 'picks' | 'map' | 'saved'
