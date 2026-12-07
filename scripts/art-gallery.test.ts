@@ -24,9 +24,8 @@ const on7Dec = new Date('2026-12-07T08:00:00+08:00')
 const quiet = { log: () => {}, now: on7Dec }
 
 describe('readWhatsOn', () => {
-  it('reads each card and the hour the gallery closes', () => {
-    const { cards, closesAt } = readWhatsOn(page)
-    expect(closesAt).toBe(17 * 60)
+  it('reads each card', () => {
+    const cards = readWhatsOn(page)
     expect(cards).toHaveLength(10)
     expect(cards[9]).toEqual({
       name: 'Gallery Highlights | Guided Tours',
@@ -84,7 +83,7 @@ describe('artGallery', () => {
     expect(site.calls[0].headers.get('User-Agent')).toMatch(/out-and-about/)
   })
 
-  it('keeps each guided tour in the next 10 days as a free tour that runs until the gallery shuts', async () => {
+  it("keeps each guided tour in the next 10 days as a free tour, an hour long when the card doesn't say", async () => {
     const events = await artGallery(quiet).fetchEvents(fakeSite().fetcher)
     expect(events[0]).toEqual({
       id: 'art-gallery:no-night-is-long-enough-for-us-to-dream-twice-guided-tours:2026-12-07T11:00',
@@ -92,7 +91,7 @@ describe('artGallery', () => {
       name: 'No night is long enough for us to dream twice | Guided Tours',
       type: 'tour',
       start: '2026-12-07T11:00:00+08:00',
-      end: '2026-12-07T17:00:00+08:00',
+      end: '2026-12-07T12:00:00+08:00',
       allDay: false,
       venue: 'Art Gallery of Western Australia',
       lat: -31.95062,
@@ -127,12 +126,15 @@ describe('artGallery', () => {
     ])
   })
 
-  it('ends a tour at midnight when the hours line is gone', async () => {
-    const noHours = page.replace(/<li class="gallery_hours">[\s\S]*?<\/li>/, '')
-    const [first] = await artGallery(quiet).fetchEvents(
-      fakeSite(noHours).fetcher,
+  it('ends a tour after the length its card gives', async () => {
+    const withLength = page.replace(
+      '11am Saturdays in November & Mondays in December',
+      '11am Saturdays in November & Mondays in December, 45 minutes',
     )
-    expect(first.end).toBe('2026-12-08T00:00:00+08:00')
+    const [first] = await artGallery(quiet).fetchEvents(
+      fakeSite(withLength).fetcher,
+    )
+    expect(first.end).toBe('2026-12-07T11:45:00+08:00')
   })
 
   it('throws when the page has no cards, so the run warns', async () => {

@@ -11,8 +11,8 @@ import { type EventSource, type Fetcher, WINDOW_DAYS } from './events.ts'
 import { decodeEntities } from './fremantle.ts'
 
 // AGWA's what's on page opens on its Today view, which lists everything on, each card with its
-// dates or its weekly times as text, and the gallery's hours sit in the sidebar. Its Week and
-// Month views answered 403 in the survey, so it's this one page (ADR-049).
+// dates or its weekly times as text. Its Week and Month views answered 403 in the survey, so it's
+// this one page (ADR-049).
 const SITE = 'https://artgallery.wa.gov.au'
 export const WHATS_ON = `${SITE}/whats-on/`
 const SOURCE = 'art-gallery'
@@ -41,8 +41,9 @@ const CARD =
 const SPAN = /<span>([^<]*)<\/span>/g
 const NAME_TAG = /<h3>([\s\S]*?)<\/h3>/
 const DATE = /<div class="date">([\s\S]*?)<\/div>/
-const HOURS =
-  /<li class="gallery_hours">\s*\d{1,2}(?::\d{2})?\s*[ap]m\s*-\s*(\d{1,2})(?::(\d{2}))?\s*([ap]m)/i
+const LENGTH = /(?:(\d+(?:\.\d+)?)\s*hours?)?\s*(?:(\d+)\s*min(?:ute)?s?)?/gi
+// The cards don't say how long a tour runs, so an hour is a guess at a gallery highlights tour
+const GUESSED_MINUTES = 60
 
 const text = (html: string) =>
   cleanText(decodeEntities(html.replace(/<[^>]*>/g, ' ')))
@@ -50,11 +51,8 @@ const text = (html: string) =>
 const minutesOf = (hour: number, minute: number, half: string) =>
   ((hour % 12) + (half.toLowerCase() === 'pm' ? 12 : 0)) * 60 + minute
 
-export function readWhatsOn(html: string): {
-  cards: GalleryCard[]
-  closesAt?: number
-} {
-  const cards = [...html.matchAll(CARD)].flatMap(([, card, url]) => {
+export function readWhatsOn(html: string): GalleryCard[] {
+  return [...html.matchAll(CARD)].flatMap(([, card, url]) => {
     const name = NAME_TAG.exec(card)?.[1]
     if (!name) return []
     const meta = [...card.matchAll(SPAN)].map(([, value]) => text(value))
@@ -68,13 +66,15 @@ export function readWhatsOn(html: string): {
       },
     ]
   })
-  const hours = HOURS.exec(html)
-  return {
-    cards,
-    ...(hours && {
-      closesAt: minutesOf(Number(hours[1]), Number(hours[2] ?? 0), hours[3]),
-    }),
+}
+
+// A length in the card's line, like "45 minutes" or "1.5 hours", when it gives one
+function lengthIn(when: string): number | undefined {
+  for (const [, hours, minutes] of when.matchAll(LENGTH)) {
+    const total = Math.round(Number(hours ?? 0) * 60) + Number(minutes ?? 0)
+    if (total > 0) return total
   }
+  return undefined
 }
 
 const WEEKDAY_NAMES = [
@@ -151,14 +151,10 @@ export function sessionsIn(when: string, from: Date, days: number): Date[] {
 const slugOf = (url: string) =>
   new URL(url).pathname.split('/').filter(Boolean).at(-1)
 
-// AGWA doesn't say how long a tour runs, so it's on until the gallery shuts, or midnight when the
-// hours can't be read
-function toEvent(card: GalleryCard, start: Date, closesAt?: number): Event {
-  const day = startOfPerthDay(start)
-  const end =
-    closesAt === undefined
-      ? addDays(day, 1)
-      : new Date(day.getTime() + closesAt * 60_000)
+function toEvent(card: GalleryCard, start: Date): Event {
+  const end = new Date(
+    start.getTime() + (lengthIn(card.when) ?? GUESSED_MINUTES) * 60_000,
+  )
   return {
     id: `${SOURCE}:${slugOf(card.url)}:${toPerthIso(start).slice(0, 16)}`,
     kind: 'event',
@@ -191,9 +187,7 @@ export function artGallery({
     async fetchEvents(fetcher: Fetcher): Promise<Event[]> {
       const at = now ?? new Date()
       const { request, count } = councilRequests(fetcher)
-      const { cards, closesAt } = readWhatsOn(
-        await (await request(WHATS_ON)).text(),
-      )
+      const cards = readWhatsOn(await (await request(WHATS_ON)).text())
       if (cards.length === 0) {
         throw new Error("sent a what's on page with no events on it")
       }
@@ -213,7 +207,7 @@ export function artGallery({
             ? []
             : sessionsIn(card.when, at, WINDOW_DAYS + 1)
         if (starts.length === 0) untimed.push(card.name)
-        return starts.map((start) => toEvent(card, start, closesAt))
+        return starts.map((start) => toEvent(card, start))
       })
       const upcoming = events.filter(({ end }) => new Date(end) > at)
       log(`${NAME}, no set times, left out: ${distinct(untimed)}`)
