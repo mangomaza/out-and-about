@@ -89,7 +89,7 @@ function decode(entity: string, body: string): string {
 }
 
 // Commons' Artist is a bit of HTML, usually a link to the uploader's user page
-function htmlToText(html: string): string {
+export function htmlToText(html: string): string {
   return html
     .replace(HIDDEN, '')
     .replace(LINE_BREAK, ' ')
@@ -112,7 +112,13 @@ export function authorOf(artist: string | undefined): string | undefined {
 const NEEDS_CREDIT = /^cc-by(-sa)?-\d/
 const FREE_FOR_ALL = /^(cc0|pd)$/
 
-type Checked = { photo: StoredPhoto; url: string } | { dropped: string }
+// A file that passes, with the thumbnail link to download it from
+export interface UsablePhoto {
+  photo: StoredPhoto
+  url: string
+}
+
+type Checked = UsablePhoto | { dropped: string }
 
 export function checkPhoto(info: FileInfo): Checked {
   const meta = info.extmetadata
@@ -161,27 +167,94 @@ export function withPhotos(
     if (!stored || skipped.has(stored.title) || skipped.has(place.id)) {
       return place
     }
-    const photo: Photo = {
-      src: `photos/${shippedFile(stored.file)}`,
-      width: stored.width,
-      height: stripHeight(stored.width),
-      author: stored.author,
-      licence: stored.licence,
-      licenceUrl: stored.licenceUrl,
-      source: stored.source,
-    }
-    return { ...place, photo }
+    return { ...place, photo: toPhoto(stored) }
   })
 }
 
-// One photo per line, so each week's commit on the data branch shows what changed
-export function toPhotoLines(
-  photos: Record<string, StoredPhoto>,
+const toPhoto = (stored: StoredPhoto): Photo => ({
+  src: `photos/${shippedFile(stored.file)}`,
+  width: stored.width,
+  height: stripHeight(stored.width),
+  author: stored.author,
+  licence: stored.licence,
+  licenceUrl: stored.licenceUrl,
+  source: stored.source,
+})
+
+// What the pull job's photo search found for one shipped place, or didn't, and the day it looked
+// (ADR-029)
+export interface Lookup {
+  checked: string
+  photo?: StoredPhoto
+}
+
+export interface LookupsFile {
+  generated: string
+  lookups: Record<string, Lookup>
+}
+
+// How a photo goes on the allow-list in checked-photos.ts: the place it was checked for, then its
+// Commons file name
+export const checkedEntry = (placeId: string, title: string) =>
+  `${placeId} ${title}`
+
+// A photo the search found only ships once someone's looked at it on that place and put it on the
+// allow-list, and never over a Wikidata photo. The skip list still wins, so a photo that turns out
+// wrong can come off without finding its line in both lists.
+export function withFoundPhotos(
+  places: Place[],
+  lookups: Record<string, Lookup>,
+  checked: Set<string>,
+  skipped: Set<string>,
+): Place[] {
+  return places.map((place) => {
+    const stored = lookups[place.id]?.photo
+    if (
+      place.photo ||
+      !stored ||
+      skipped.has(stored.title) ||
+      !checked.has(checkedEntry(place.id, stored.title))
+    ) {
+      return place
+    }
+    return { ...place, photo: toPhoto(stored) }
+  })
+}
+
+// The found photos still waiting for a look, for the contact sheet
+export function uncheckedPhotos(
+  lookups: Record<string, Lookup>,
+  checked: Set<string>,
+  skipped: Set<string>,
+): { placeId: string; photo: StoredPhoto }[] {
+  return Object.entries(lookups).flatMap(([placeId, { photo }]) =>
+    photo &&
+    !skipped.has(photo.title) &&
+    !checked.has(checkedEntry(placeId, photo.title))
+      ? [{ placeId, photo }]
+      : [],
+  )
+}
+
+// One entry per line, sorted by key, so each week's commit on the data branch shows what changed
+function oneALine(
+  name: string,
+  entries: Record<string, object>,
   generated: string,
 ): string {
-  const lines = Object.keys(photos)
+  const lines = Object.keys(entries)
     .sort()
-    .map((id) => `${JSON.stringify(id)}:${JSON.stringify(photos[id])}`)
+    .map((key) => `${JSON.stringify(key)}:${JSON.stringify(entries[key])}`)
     .join(',\n')
-  return `{"generated":"${generated}","photos":{\n${lines}\n}}\n`
+  return `{"generated":"${generated}","${name}":{\n${lines}\n}}\n`
 }
+
+export const toPhotoLines = (
+  photos: Record<string, StoredPhoto>,
+  generated: string,
+) => oneALine('photos', photos, generated)
+
+export const toLookupLines = (
+  lookups: Record<string, Lookup>,
+  generated: string,
+) => oneALine('lookups', lookups, generated)
