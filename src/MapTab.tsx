@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { announce } from './announce.ts'
+import { canDrawMaps } from './map/can-draw.ts'
 import type { MapViewProps } from './map/MapView.tsx'
 
 // MapLibre is several times the size of the rest of the app, so it's only fetched the first time
@@ -15,15 +16,20 @@ import type { MapViewProps } from './map/MapView.tsx'
 const loadMapView = () => lazy(() => import('./map/MapView.tsx'))
 
 const NO_SIGNAL = 'The map needs signal. Your picks are still on the Picks tab.'
+const CANT_DRAW =
+  "This browser can't draw the map. Your picks are still on the Picks tab."
 
-function NoSignal({ retry }: { retry: () => void }) {
-  useEffect(() => announce(NO_SIGNAL), [])
+// Try again only when it might help, since a browser without WebGL 2 won't get it by trying
+function MapProblem({ text, retry }: { text: string; retry?: () => void }) {
+  useEffect(() => announce(text), [text])
   return (
     <div className="problem">
-      <p>{NO_SIGNAL}</p>
-      <button type="button" className="retry" onClick={retry}>
-        Try again
-      </button>
+      <p>{text}</p>
+      {retry && (
+        <button type="button" className="retry" onClick={retry}>
+          Try again
+        </button>
+      )}
     </div>
   )
 }
@@ -51,6 +57,9 @@ class CatchFailedDownload extends Component<CatchProps, { failed: boolean }> {
 }
 
 function MapTab(props: Omit<MapViewProps, 'failed'>) {
+  const [drawable] = useState(() =>
+    canDrawMaps(document.createElement('canvas')),
+  )
   const [MapView, setMapView] = useState(loadMapView)
   const [attempt, setAttempt] = useState(0)
   const [failed, setFailed] = useState(false)
@@ -61,7 +70,8 @@ function MapTab(props: Omit<MapViewProps, 'failed'>) {
     setFailed(false)
   }
 
-  if (failed) return <NoSignal retry={retry} />
+  if (!drawable) return <MapProblem text={CANT_DRAW} />
+  if (failed) return <MapProblem text={NO_SIGNAL} retry={retry} />
   return (
     <CatchFailedDownload key={attempt} failed={fail}>
       <Suspense fallback={<p className="status loading">Loading the map...</p>}>

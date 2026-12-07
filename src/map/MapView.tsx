@@ -157,7 +157,8 @@ function MapView({
         renderWorldCopies: false,
       })
     } catch {
-      // No WebGL, which an iPhone always has, so this is mostly old laptops
+      // The Map tab checked for WebGL 2 first, so this is something like the phone being short of
+      // graphics memory, and Try again might work
       fail()
       return
     }
