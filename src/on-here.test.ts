@@ -451,5 +451,9 @@ describe('describeOnHere', () => {
     expect(describeOnHere(gig, mondayMorning)).toBe(
       'Live music here tonight, 6 pm',
     )
+    const quiz = { ...hospoHoedown, type: 'quiz' as const }
+    expect(describeOnHere(quiz, mondayMorning)).toBe(
+      'A quiz night here tonight, 6 pm',
+    )
   })
 })

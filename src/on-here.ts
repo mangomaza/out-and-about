@@ -183,6 +183,7 @@ const WHATS_ON: Record<EventType, string> = {
   sport: 'Sport',
   talk: 'A talk',
   tour: 'A tour',
+  quiz: 'A quiz night',
 }
 
 // "Comedy here tonight, 8 pm", "A market here today", "Live music here now" or "A tour here Sat,
