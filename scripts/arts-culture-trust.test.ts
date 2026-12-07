@@ -106,6 +106,7 @@ describe('readShow', () => {
       genres: ['Ballet', 'Dance'],
       boxOffice: `${BOX_OFFICE}/the-nutcracker-2026-act-hmt`,
       // The box office's own fees, like $3.95 a cart, aren't a ticket price
+      paid: true,
       priceFrom: 30,
       minutes: 120,
       times: { '2026-12-12': 14 * 60 },
@@ -121,6 +122,24 @@ describe('readShow', () => {
     })
     expect(carols.venue).toBe("His Majesty's Theatre, The Balconies")
     expect(carols.genres).toContain('Free events')
+    expect(carols.paid).toBe(false)
+  })
+
+  it("takes the from price from single tickets, not a subscription's or a pack's", () => {
+    // Mistletoe Murders' subscription is $155.50 a show, under its $161.50 ticket
+    expect(readShow(fixture('mistletoe-murders.html')).priceFrom).toBe(161.5)
+    // Morning Melodies' 3 and 4 show packs come before its $24 junior ticket
+    expect(readShow(fixture('morning-melodies.html')).priceFrom).toBe(24)
+  })
+
+  it('is paid with no from price when a subscription is the only price it gives', () => {
+    const subscriptionOnly = fixture('mistletoe-murders.html').replace(
+      '<li><span>$161.50 Admit</span></li>',
+      '',
+    )
+    const page = readShow(subscriptionOnly)
+    expect(page.paid).toBe(true)
+    expect(page.priceFrom).toBeUndefined()
   })
 })
 
@@ -226,7 +245,7 @@ describe('artsCultureTrust', () => {
       venue: "His Majesty's Theatre, The Balconies",
       price: 'free',
     })
-    expect(events[4]).toMatchObject({ type: 'theatre', priceFrom: 155.5 })
+    expect(events[4]).toMatchObject({ type: 'theatre', priceFrom: 161.5 })
   })
 
   it("logs what it leaves out: other organisations' listings, places outside Perth, sold out sessions and shows with no dates", async () => {
@@ -247,6 +266,21 @@ describe('artsCultureTrust', () => {
     expect(lines.at(-1)).toMatch(
       /^Arts and Culture Trust took 8 requests in [\d.]+ s$/,
     )
+  })
+
+  it('says a show is paid with no from price when a subscription is all it prices', async () => {
+    const site = {
+      ...pages,
+      [`${SHOWS}/mistletoe-murders/`]: fixture(
+        'mistletoe-murders.html',
+      ).replace('<li><span>$161.50 Admit</span></li>', ''),
+    }
+    const events = await artsCultureTrust(quiet).fetchEvents(
+      fakeSite(site).fetcher,
+    )
+    const murders = events.find(({ name }) => name === 'Mistletoe Murders')
+    expect(murders?.price).toBe('paid')
+    expect(murders?.priceFrom).toBeUndefined()
   })
 
   it('falls back to the show page when the box office fails, and counts a day it gives no time for', async () => {

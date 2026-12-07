@@ -80,6 +80,8 @@ export interface ShowPage {
   venue?: string
   genres: string[]
   boxOffice?: string
+  // Whether it lists any price, and the cheapest single ticket's
+  paid: boolean
   priceFrom?: number
   // How long it runs, when the page says
   minutes?: number
@@ -189,7 +191,10 @@ const GENRE_LINE = /<div class="slide__type">([\s\S]*?)<\/div>/
 const SPAN = /<span>([^<]*)<\/span>/g
 const BUY = /<a href="([^"]+)" class="buy-tickets"/
 const FEES = 'Pricing and Transaction Fee Information'
-const LISTED_PRICE = /<li>\s*(?:<span>\s*)?\$\s?(\d+(?:\.\d{1,2})?)/g
+const LIST_OR_RULE = /<hr\b[^>]*>|<ul\b[^>]*>[\s\S]*?<\/ul>/gi
+const LISTED_PRICE =
+  /<li>\s*(?:<span>\s*)?\$\s?(\d+(?:\.\d{1,2})?)([\s\S]*?)<\/li>/g
+const NOT_ONE_TICKET = /subscri|package|\bpacks?\b|season|multi-show/i
 const RUNNING_TIME =
   /Running time[^<]*<\/strong>\s*(?:(\d+(?:\.\d+)?)\s*hours?)?\s*(?:(?:and\s*)?(\d+)\s*min)?/i
 const CLOCK = '(\\d{1,2})(?::(\\d{2}))?\\s*([ap]m)'
@@ -223,6 +228,28 @@ function timesInText(pageText: string, days: string[]): Record<string, number> {
   return times
 }
 
+// Every price in the pricing tab's lists, and the ones for a single ticket. A list under a heading
+// or line about a subscription, a pack or a season, since the last list or rule, is those, like
+// Mistletoe Murders' $155.50 a show for the subscription under its $161.50 ticket, and so is a
+// price whose own line says so.
+function pricesIn(pricing: string): { all: number[]; tickets: number[] } {
+  const all: number[] = []
+  const tickets: number[] = []
+  let lastEnd = 0
+  for (const match of pricing.matchAll(LIST_OR_RULE)) {
+    const heading = text(pricing.slice(lastEnd, match.index))
+    lastEnd = match.index + match[0].length
+    for (const [, amount, line] of match[0].matchAll(LISTED_PRICE)) {
+      if (Number(amount) <= 0) continue
+      all.push(Number(amount))
+      if (!NOT_ONE_TICKET.test(heading) && !NOT_ONE_TICKET.test(text(line))) {
+        tickets.push(Number(amount))
+      }
+    }
+  }
+  return { all, tickets }
+}
+
 export function readShow(html: string): ShowPage {
   const datelist = DATELIST.exec(html)?.[1]
   const days = datelist
@@ -237,9 +264,7 @@ export function readShow(html: string): ShowPage {
   const boxOffice = BUY.exec(html)?.[1]
   // The box office's own fees come after the ticket prices, so they're cut off
   const pricing = html.includes(FEES) ? html.slice(0, html.indexOf(FEES)) : html
-  const prices = [...pricing.matchAll(LISTED_PRICE)]
-    .map(([, amount]) => Number(amount))
-    .filter((amount) => amount > 0)
+  const prices = pricesIn(pricing)
   const running = RUNNING_TIME.exec(html)
   const minutes = running
     ? Math.round(Number(running[1] ?? 0) * 60) + Number(running[2] ?? 0)
@@ -249,7 +274,10 @@ export function readShow(html: string): ShowPage {
     ...(venue && text(venue) && { venue: text(venue) }),
     genres,
     ...(boxOffice?.startsWith(BOX_OFFICE) && { boxOffice }),
-    ...(prices.length > 0 && { priceFrom: Math.min(...prices) }),
+    paid: prices.all.length > 0,
+    ...(prices.tickets.length > 0 && {
+      priceFrom: Math.min(...prices.tickets),
+    }),
     ...(minutes > 0 && { minutes }),
     times: timesInText(text(html), days),
   }
@@ -319,7 +347,7 @@ function toEvent(
       ? { price: 'free' as const }
       : page.priceFrom
         ? { price: 'paid' as const, priceFrom: page.priceFrom }
-        : { price: 'unknown' as const }),
+        : { price: page.paid ? ('paid' as const) : ('unknown' as const) }),
     url: show.url,
     source: SOURCE,
     credit: CREDIT,
