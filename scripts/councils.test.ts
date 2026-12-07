@@ -20,8 +20,8 @@ import {
 
 const [stirling, wanneroo] = COUNCILS
 
-// Event pages saved from the sites on 7 Dec 2026, trimmed to the title, the cost and the add to
-// calendar block, and the first few events of each site's search
+// Event pages saved from the sites on 7 Dec 2026, trimmed to the title, the cost, any list of
+// dates and the add to calendar block, and the first few events of each site's search
 const page = (slug: string) =>
   readFileSync(
     new URL(`./fixtures/councils/${slug}.html`, import.meta.url),
@@ -179,6 +179,39 @@ describe('readEventPage', () => {
     })
   })
 
+  it('reads the days a page lists under its dates heading', () => {
+    expect(
+      readEventPage(page('food-trucks-kingsbridge-park-butler')).dates,
+    ).toBe(
+      'Fortnightly on a Friday, 4.30pm to 8.30pm: 16 and 30 October 2026 13 and 27 November 2026 11 December 2026 22 January 2027 5 and 19 February 2027 5 and 19 March 2027 2, 16 and 30 April 2027',
+    )
+    expect(readEventPage(page('down-to-earth-upcycle-market')).dates).toContain(
+      'Sunday 13 December 2026 - 9:00am - 1:00pm',
+    )
+    expect(readEventPage(page('wanneroo-wonderland')).dates).toBeUndefined()
+  })
+
+  it('reads the dates under a label written the other ways the pages write it', () => {
+    const trucks = page('food-trucks-kingsbridge-park-butler')
+    const label = '<h3>Kingsbridge Park, Butler dates</h3>'
+    const marangaroo = trucks.replace(
+      label,
+      '<p><strong>Cabrini Park, Marangaroo dates</strong></p>',
+    )
+    const landsdale = trucks.replace(
+      label,
+      '<h3>Warradale Park, Landsdale<strong>&nbsp;dates</strong></h3>',
+    )
+    for (const html of [marangaroo, landsdale]) {
+      expect(readEventPage(html).dates).toMatch(
+        /^Fortnightly on a Friday, .* 11 December 2026 /,
+      )
+    }
+    // The section heading above the venues isn't a label for the days
+    const details = trucks.replace(label, '<h2>Venues and dates details</h2>')
+    expect(readEventPage(details).dates).toBeUndefined()
+  })
+
   it('has no cost when the page leaves it out', () => {
     expect(readEventPage(page('wanneroo-wonderland')).cost).toBe('')
   })
@@ -293,6 +326,44 @@ describe('toEvents', () => {
     )
     expect(events.map(({ start, end }) => [start, end])).toEqual([
       ['2026-12-12T16:00:00+08:00', '2026-12-12T20:00:00+08:00'],
+    ])
+  })
+
+  it("goes by the days a page lists when the listing only says it's on various dates", () => {
+    const trucks = toEvents(
+      wanneroo,
+      {
+        url: 'https://www.wanneroo.wa.gov.au/things-to-do/event-calendar/food-trucks-kingsbridge-park-butler',
+        name: 'Food trucks | Butler',
+        frequency: 'Various dates, see event listing',
+        categories: ['Community-led'],
+        venue: 'Kingsbridge Park, Butler',
+        fullyBooked: false,
+      },
+      { name: 'Kingsbridge Park, Butler', lat: -31.64661, lon: 115.7045 },
+      readEventPage(page('food-trucks-kingsbridge-park-butler')),
+    )
+    expect(
+      trucks.events.slice(0, 3).map(({ start, end }) => [start, end]),
+    ).toEqual([
+      ['2026-12-11T16:30:00+08:00', '2026-12-11T20:30:00+08:00'],
+      ['2027-01-22T16:30:00+08:00', '2027-01-22T20:30:00+08:00'],
+      ['2027-02-05T16:30:00+08:00', '2027-02-05T20:30:00+08:00'],
+    ])
+
+    const market = toEvents(
+      stirling,
+      listedFor(stirling, 'Down To Earth - Upcycle Market'),
+      { name: 'Main Street Piazza', lat: -31.9, lon: 115.82 },
+      readEventPage(page('down-to-earth-upcycle-market')),
+    )
+    expect(market.events.map(({ start }) => start.slice(0, 10))).toEqual([
+      '2026-12-13',
+      '2027-01-31',
+      '2027-02-28',
+      '2027-03-28',
+      '2027-04-25',
+      '2027-05-30',
     ])
   })
 
