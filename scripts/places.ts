@@ -63,6 +63,94 @@ const SWEET_SHOPS = new Map([
 
 const SERVES_FOOD = ['cafe', 'restaurant', 'fast_food']
 
+// Where a restaurant's food is from, which is its label on its own, like "Thai". The fork and knife
+// icon already says it's food, and with "food" or "restaurant" on the end 16 of these went onto two
+// lines beside Share and Apple Maps at 375 px.
+const FOOD_FROM = [
+  'Afghan',
+  'African',
+  'American',
+  'Argentinian',
+  'Asian',
+  'Australian',
+  'Bhutanese',
+  'Brazilian',
+  'British',
+  'Burmese',
+  'Cambodian',
+  'Cantonese',
+  'Caribbean',
+  'Chinese',
+  'Ethiopian',
+  'Filipino',
+  'French',
+  'German',
+  'Greek',
+  'Indian',
+  'Indonesian',
+  'Irish',
+  'Italian',
+  'Japanese',
+  'Korean',
+  'Lebanese',
+  'Malaysian',
+  'Mediterranean',
+  'Mexican',
+  'Middle Eastern',
+  'Mongolian',
+  'Moroccan',
+  'Nepalese',
+  'Pakistani',
+  'Persian',
+  'Peruvian',
+  'Portuguese',
+  'Russian',
+  'Sichuan',
+  'Spanish',
+  'Sri Lankan',
+  'Taiwanese',
+  'Thai',
+  'Turkish',
+  'Vietnamese',
+]
+
+// What a restaurant's label says it serves, by OpenStreetMap's cuisine, written the way it reads in
+// the middle of a sentence: where the food's from, or a dish. Cuisines like international, regional
+// or fine dining aren't here, since they don't say what's on the plate, so the label stays Restaurant.
+const RESTAURANT_CUISINES = new Map<string, string>([
+  ...FOOD_FROM.map((from): [string, string] => [
+    from.toLowerCase().replace(' ', '_'),
+    from,
+  ]),
+  ['pizza', 'pizza'],
+  ['burger', 'burgers'],
+  ['sushi', 'sushi'],
+  ['ramen', 'ramen'],
+  ['noodle', 'noodles'],
+  ['dumpling', 'dumplings'],
+  ['dim_sum', 'yum cha'],
+  ['chicken', 'chicken'],
+  ['fried_chicken', 'fried chicken'],
+  ['seafood', 'seafood'],
+  ['fish_and_chips', 'fish and chips'],
+  ['barbecue', 'barbecue'],
+  ['bbq', 'barbecue'],
+  ['steak_house', 'steakhouse'],
+  ['pasta', 'pasta'],
+  ['kebab', 'kebabs'],
+  ['tapas', 'tapas'],
+  ['curry', 'curry'],
+  ['hot_pot', 'hot pot'],
+  ['vegetarian', 'vegetarian'],
+  ['vegan', 'vegan'],
+])
+
+// Like a sweet treat, a restaurant goes by its first cuisine, so "japanese;sushi" is Japanese
+function cuisineOf(tags: Record<string, string>): string | undefined {
+  const firstCuisine = (tags.cuisine ?? '').split(';')[0].trim()
+  return RESTAURANT_CUISINES.get(firstCuisine)
+}
+
 // What a sweet treat place sells, or nothing when it isn't one. A café, restaurant or takeaway only
 // goes by its first cuisine, so "coffee_shop;cake" stays a café and "moroccan;cake" a restaurant.
 // Otherwise a café's a café, and the rest goes the way it always has, so an ice cream shop that
@@ -307,6 +395,8 @@ function toPlace(element: OverpassElement, around: Around): Place | undefined {
   // Ice cream's what the label says already
   const treat = kind === 'dessert' ? sweetTreatOf(tags) : undefined
   if (treat && treat !== 'ice cream') place.treat = treat
+  const cuisine = kind === 'restaurant' ? cuisineOf(tags) : undefined
+  if (cuisine) place.cuisine = cuisine
   if (tags.leisure === 'park' || tags.leisure === 'nature_reserve' || unnamed) {
     place.outline = outlineOf(element)
   }

@@ -148,7 +148,8 @@ function shortName(name: string): string {
 // The card shows "After: Gelare, ice cream · 200 m · till 10 pm", with the name opening the same maps
 // search a card does
 export function describeAfter({ place, km, opening }: After): AfterText {
-  const kind = placeLabel(place).toLowerCase()
+  // Thai keeps its capital
+  const kind = place.cuisine ?? placeLabel(place).toLowerCase()
   const metres = roughMetres(km)
   return {
     name: shortName(place.name),

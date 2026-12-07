@@ -643,6 +643,45 @@ describe('toPlaces', () => {
     expect(iceCream.filter((place) => 'treat' in place)).toEqual([])
   })
 
+  it('says what a restaurant serves, by where the food is from or by the dish', () => {
+    const served = [
+      'thai',
+      'sri_lankan',
+      'pizza',
+      'fish_and_chips',
+      'dim_sum',
+    ].map((cuisine) => withTags({ amenity: 'restaurant', cuisine }).cuisine)
+    expect(served).toEqual([
+      'Thai',
+      'Sri Lankan',
+      'pizza',
+      'fish and chips',
+      'yum cha',
+    ])
+  })
+
+  it('goes by the first cuisine, and says nothing for one it does not know or that says nothing', () => {
+    const served = (
+      [
+        { amenity: 'restaurant', cuisine: 'japanese;sushi' },
+        { amenity: 'restaurant', cuisine: 'international' },
+        { amenity: 'restaurant', cuisine: 'regional' },
+        { amenity: 'restaurant', cuisine: 'Mod Oz' },
+        { amenity: 'restaurant' },
+        { amenity: 'cafe', cuisine: 'italian' },
+      ] as Record<string, string>[]
+    ).map((tags) => withTags(tags))
+    expect(served.map((place) => place.cuisine)).toEqual([
+      'Japanese',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ])
+    expect(served.filter((place) => 'cuisine' in place)).toHaveLength(1)
+  })
+
   it('sorts restaurants, markets, zoos and aquariums out by their tags', () => {
     const hours = { opening_hours: 'Sa 08:00-12:00' }
     const kinds = (
