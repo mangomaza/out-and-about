@@ -162,6 +162,17 @@ describe('describeNothing', () => {
     )
   })
 
+  it("doesn't promise dinner at 5 pm when With kids or Free only would still leave it empty", () => {
+    const noon = new Date('2026-12-09T12:00:00+08:00')
+    const dinner: Choices = { ...narrowest, freeOnly: false, mood: 'dinner' }
+    expect(describeNothing({ ...dinner, withKids: true }, true, noon)).toBe(
+      'No restaurants for kids within 2 km right now.',
+    )
+    expect(describeNothing({ ...dinner, freeOnly: true }, true, noon)).toBe(
+      'No free restaurants within 2 km right now.',
+    )
+  })
+
   it('names Tonight', () => {
     expect(
       describeNothing(

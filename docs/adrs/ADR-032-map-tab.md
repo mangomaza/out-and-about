@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (7 Dec 2026).
+Accepted (7 Dec 2026). The chosen pin and the view now last across tabs, in ADR-036.
 
 ## Context
 

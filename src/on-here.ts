@@ -29,11 +29,19 @@ const KIND_WORDS = new Map<string, Kind>([
   ['cafe', 'cafe'],
   ['coffee', 'cafe'],
   ['bar', 'bar'],
+  ['cocktail', 'bar'],
   ['hotel', 'bar'],
   ['pub', 'bar'],
   ['tavern', 'bar'],
   ['brewery', 'bar'],
   ['club', 'bar'],
+  ['restaurant', 'restaurant'],
+  ['bistro', 'restaurant'],
+  ['brasserie', 'restaurant'],
+  ['eatery', 'restaurant'],
+  ['trattoria', 'restaurant'],
+  ['osteria', 'restaurant'],
+  ['pizzeria', 'restaurant'],
   ['museum', 'museum'],
   ['gallery', 'gallery'],
 ])
@@ -100,8 +108,10 @@ export function nameMatch(venue: string, place: Place): NameMatch | undefined {
     return venueWords.some(isDistinct) && !isTheSuburb ? 'close' : undefined
   }
   if (allIn(placeWords, inVenue)) {
-    const added = venueWords.filter((word) => !inPlace.has(word)).at(-1) ?? ''
-    const addsOnlyTheSort = KIND_WORDS.has(added) || WHERE_WORDS.includes(added)
+    // Every word it adds, so "Botanical Cafe, Kings Park" is somewhere in the park, not the park
+    const addsOnlyTheSort = venueWords
+      .filter((word) => !inPlace.has(word))
+      .every((word) => KIND_WORDS.has(word) || WHERE_WORDS.includes(word))
     return placeWords.some(isDistinct) && addsOnlyTheSort ? 'close' : undefined
   }
   return undefined
