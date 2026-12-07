@@ -140,6 +140,12 @@ const THANKED = [
     href: 'https://www.bayswater.wa.gov.au/arts-and-leisure/what-s-on-calendar',
   },
   {
+    source: 'gosnells',
+    the: true,
+    name: 'City of Gosnells',
+    href: 'https://www.gosnells.wa.gov.au/Leisure-and-Community/Whats-On/Event-calendar',
+  },
+  {
     source: 'vincent',
     the: true,
     name: 'City of Vincent',

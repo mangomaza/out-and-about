@@ -372,11 +372,14 @@ const PROGRAMS = new Set([
 // carols' accessible viewing area, whose carols are listed on their own (ADR-043). Kwinana's
 // community groups' weekly sessions and everything under health, fitness and wellbeing are classes
 // and groups too, even the singing groups, the dance fitness and the sensory circus for babies.
+// Gosnells' youth and families team runs drop-ins, skate jams and playgroups, and its music
+// production hangout is a session too.
 const ONLY_PROGRAMS = new Set([
   'community group',
   'health fitness and wellbeing',
   'hillview',
   'humanitix',
+  'youth & families',
 ])
 // A name that says it's a market, a film or a show counts whatever it's filed under, so the
 // farmers market tagged health and wellbeing and the carols at the library stay

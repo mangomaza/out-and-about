@@ -580,3 +580,29 @@ export const VICTORIA_PARK_SUBURBS = new Set([
   'Victoria Park',
   'Welshpool',
 ])
+
+// Gosnells' event pages have a map with the venue's point, all but the ones at more than one place,
+// like Jingle All the Way at the Civic Centre and Centennial Pioneer Park. These go by the part of
+// each place before its first comma, and Harmony Fields is one of the app's parks.
+export const GOSNELLS_VENUES = new Map<string, Venue>([
+  // way/552484889, which OpenStreetMap calls Pioneer Park
+  [
+    'Centennial Pioneer Park',
+    { name: 'Centennial Pioneer Park', lat: -32.06915, lon: 116.00184 },
+  ],
+])
+
+// The suburbs its event calendar has a filter for
+export const GOSNELLS_SUBURBS = new Set([
+  'Beckenham',
+  'Canning Vale',
+  'Gosnells',
+  'Huntingdale',
+  'Kenwick',
+  'Langford',
+  'Maddington',
+  'Martin',
+  'Orange Grove',
+  'Southern River',
+  'Thornlie',
+])
