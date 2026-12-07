@@ -8,9 +8,9 @@ const perth = (dateAndTime: string) => new Date(`${dateAndTime}:00+08:00`)
 const fridayEvening = perth('2026-12-11T18:30')
 const mondayMorning = perth('2026-12-07T10:00')
 
-const now = { when: 'now', freeOnly: false } as const
-const tonight = { when: 'tonight', freeOnly: false } as const
-const weekend = { when: 'weekend', freeOnly: false } as const
+const now = { when: 'now', freeOnly: false, withKids: false } as const
+const tonight = { when: 'tonight', freeOnly: false, withKids: false } as const
+const weekend = { when: 'weekend', freeOnly: false, withKids: false } as const
 
 const everyDay = (open: number, close: number): WeeklyHours =>
   Array.from({ length: 7 }, () => [[open, close]])
@@ -133,13 +133,7 @@ describe('afterFor, now', () => {
 
   it('gives nothing with Free only on', () => {
     expect(
-      afterFor(
-        beach,
-        [gelare],
-        [],
-        { when: 'now', freeOnly: true },
-        fridayEvening,
-      ),
+      afterFor(beach, [gelare], [], { ...now, freeOnly: true }, fridayEvening),
     ).toBeUndefined()
   })
 })
@@ -168,6 +162,80 @@ describe('afterFor, restaurants', () => {
     expect(
       afterFor(beach, [restaurant], [], weekend, fridayAfternoon)?.place,
     ).toBe(restaurant)
+  })
+})
+
+describe('afterFor, with kids', () => {
+  // Russell Square and what's round it in Northbridge, from the 7 Dec data
+  const russellSquare: Place = {
+    id: 'way/469596137',
+    kind: 'park',
+    name: 'Russell Square',
+    lat: -31.94611,
+    lon: 115.8555,
+    suburb: 'Northbridge',
+    facilities: ['playground', 'shade', 'drinking_water'],
+  }
+  const curate: Place = {
+    id: 'node/6923875324',
+    kind: 'bar',
+    name: 'Curate',
+    lat: -31.94847,
+    lon: 115.85834,
+    suburb: 'Northbridge',
+    hours: [
+      [[390, 1380]],
+      [[390, 1380]],
+      [[390, 1380]],
+      [[390, 1380]],
+      [[390, 1440]],
+      [[420, 1500]],
+      [],
+    ],
+  }
+  const floraAndFauna: Place = {
+    id: 'node/4810730422',
+    kind: 'cafe',
+    name: 'Flora and Fauna',
+    lat: -31.94654,
+    lon: 115.8597,
+    suburb: 'Northbridge',
+    hours: [[], ...everyDay(480, 840).slice(1)],
+  }
+  const cucciniGelato: Place = {
+    id: 'node/13113183792',
+    kind: 'dessert',
+    name: 'Cuccini Gelato',
+    lat: -31.9475,
+    lon: 115.86046,
+    suburb: 'Northbridge',
+    hours: everyDay(720, 1320),
+  }
+  const nearby = [curate, floraAndFauna, cucciniGelato]
+  const saturdayMorning = perth('2026-12-12T10:30')
+  const withKids = { ...now, withKids: true }
+
+  it('never suggests a bar or a café, which With kids leaves out', () => {
+    expect(
+      afterFor(russellSquare, nearby, [], now, saturdayMorning)?.place,
+    ).toBe(curate)
+    expect(
+      afterFor(russellSquare, nearby, [], withKids, saturdayMorning),
+    ).toBeUndefined()
+  })
+
+  it('never suggests a restaurant either', () => {
+    const restaurant = metresAway(150, 'restaurant', 'Il Lido', lateNights)
+    expect(
+      afterFor(beach, [restaurant], [], withKids, fridayEvening),
+    ).toBeUndefined()
+  })
+
+  it('still suggests ice cream', () => {
+    expect(
+      afterFor(russellSquare, nearby, [], withKids, perth('2026-12-12T14:00'))
+        ?.place,
+    ).toBe(cucciniGelato)
   })
 })
 
@@ -287,7 +355,7 @@ describe('afterFor, tonight', () => {
         beach,
         [gelare],
         [],
-        { when: 'tonight', freeOnly: true },
+        { ...tonight, freeOnly: true },
         fridayAfternoon,
       ),
     ).toBeUndefined()

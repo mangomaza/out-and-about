@@ -7,6 +7,7 @@ import {
   perthWeekMinute,
   type WeeklyHours,
 } from './hours.ts'
+import { isForKids, type MoodChoice } from './mood.ts'
 import { kindLabel, minutesAway } from './pick-details.ts'
 import { FREE_ANY_TIME, type Kind, type Place } from './place.ts'
 import type { Switches, When } from './switches.ts'
@@ -89,21 +90,23 @@ const isTooEarly = (kind: Kind, when: When, now: Date) =>
 
 // The nearest café, ice cream shop, bar or restaurant a short walk from an outdoor pick or public
 // art that'll still be open once you're done there, and isn't already one of the picks on screen.
-// Free only says no to spending money, so then there's nothing.
+// Free only says no to spending money, so then there's nothing, and With kids leaves the same ones
+// out as it does from the deck, so only ice cream's left (ADR-034).
 export function afterFor(
   pick: LatLon & { kind: Kind },
   places: Place[],
   onScreen: string[],
-  { when, freeOnly }: Switches,
+  { when, freeOnly, withKids }: Switches & Pick<MoodChoice, 'withKids'>,
   now: Date,
 ): After | undefined {
   if (freeOnly || !FREE_ANY_TIME.includes(pick.kind)) return undefined
   const nearby = places
     .filter(
-      ({ id, kind }) =>
-        AFTER_KINDS.includes(kind) &&
-        !onScreen.includes(id) &&
-        !isTooEarly(kind, when, now),
+      (place) =>
+        AFTER_KINDS.includes(place.kind) &&
+        (!withKids || isForKids(place)) &&
+        !onScreen.includes(place.id) &&
+        !isTooEarly(place.kind, when, now),
     )
     .map((place) => ({ place, km: distanceKm(pick, place) }))
     .filter(({ km }) => minutesAway(km, 'walk') <= AFTER_WALK_MINUTES)
