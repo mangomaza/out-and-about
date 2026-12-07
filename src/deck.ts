@@ -4,6 +4,16 @@
 // each, so a new location or a changed switch starts the deck over.
 
 export type Outcome = 'saved' | 'skipped'
+export type DeckPress = Outcome | 'save'
+
+export function pressAction(
+  press: DeckPress,
+  flying: boolean,
+  topIsSaved: boolean,
+): 'fling' | 'queue' | 'unsave' {
+  if (flying) return 'queue'
+  return press === 'save' && topIsSaved ? 'unsave' : 'fling'
+}
 
 export interface Passed {
   key: string

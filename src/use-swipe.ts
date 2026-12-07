@@ -1,10 +1,19 @@
 import {
+  useEffectEvent,
+  useLayoutEffect,
   useRef,
   type MouseEvent,
   type PointerEvent,
   type RefObject,
 } from 'react'
-import { stampsFor, swipeOutcome, tiltFor, type Outcome } from './deck.ts'
+import {
+  pressAction,
+  stampsFor,
+  swipeOutcome,
+  tiltFor,
+  type DeckPress,
+  type Outcome,
+} from './deck.ts'
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 const reducedMotion = () => window.matchMedia(REDUCED_MOTION).matches
@@ -28,6 +37,7 @@ interface Drag {
 // otherwise it springs back. Without motion it doesn't tip or fly, and the next card just appears.
 export function useSwipe(
   card: RefObject<HTMLElement | null>,
+  topKey: string | undefined,
   // Straight away, as the card's let go or a button's pressed, so the heart fills while it flies
   letGo: (outcome: Outcome) => void,
   // Once it's off the screen
@@ -35,7 +45,8 @@ export function useSwipe(
 ) {
   const drag = useRef<Drag>(undefined)
   const dragged = useRef(false)
-  const flying = useRef(false)
+  const finishFlight = useRef<() => void>(undefined)
+  const queued = useRef<Outcome>(undefined)
 
   const place = (element: HTMLElement, dx: number) => {
     const width = element.offsetWidth
@@ -53,19 +64,18 @@ export function useSwipe(
   }
 
   const fling = (outcome: Outcome) => {
-    if (flying.current) return
+    if (finishFlight.current) return
     letGo(outcome)
     const element = card.current
     if (!element || reducedMotion()) {
       gone(outcome)
       return
     }
-    flying.current = true
     let done = false
     const finish = () => {
       if (done) return
       done = true
-      flying.current = false
+      clearTimeout(backstop)
       element.removeEventListener('transitionend', onEnd)
       gone(outcome)
     }
@@ -76,14 +86,35 @@ export function useSwipe(
       }
     }
     element.addEventListener('transitionend', onEnd)
-    setTimeout(finish, FLY_BACKSTOP)
+    const backstop = setTimeout(finish, FLY_BACKSTOP)
+    finishFlight.current = finish
     element.setAttribute('data-motion', 'flying')
     place(element, (outcome === 'saved' ? 1.5 : -1.5) * element.offsetWidth)
   }
 
+  const press = (input: DeckPress, topIsSaved: boolean, unsave: () => void) => {
+    const finish = finishFlight.current
+    const action = pressAction(input, Boolean(finish), topIsSaved)
+    const outcome = input === 'save' ? 'saved' : input
+    if (action === 'unsave') unsave()
+    else if (action === 'queue') {
+      queued.current = outcome
+      finish?.()
+    } else fling(outcome)
+  }
+
+  const flingQueued = useEffectEvent(fling)
+  useLayoutEffect(() => {
+    // A transition can end before React commits the next card. Until then, presses still queue.
+    finishFlight.current = undefined
+    const outcome = queued.current
+    queued.current = undefined
+    if (topKey && outcome) flingQueued(outcome)
+  }, [topKey])
+
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     dragged.current = false
-    if (flying.current || !event.isPrimary || event.button !== 0) return
+    if (finishFlight.current || !event.isPrimary || event.button !== 0) return
     drag.current = {
       pointer: event.pointerId,
       x: event.clientX,
@@ -140,7 +171,7 @@ export function useSwipe(
   }
 
   return {
-    fling,
+    press,
     handlers: {
       onPointerDown,
       onPointerMove,
