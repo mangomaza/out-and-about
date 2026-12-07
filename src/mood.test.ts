@@ -144,6 +144,35 @@ describe('With kids', () => {
   })
 })
 
+describe('the kinds from 7 Dec', () => {
+  const restaurant = place('restaurant', 1.1)
+  const market = place('market', 1.2)
+  const art = place('art', 1.3)
+  const zoo = place('zoo', 1.4)
+  const aquarium = place('aquarium', 1.5)
+  const newKinds = [restaurant, market, art, zoo, aquarium]
+  const inThe = (mood: Mood, withKids = false) =>
+    inMood(newKinds, { mood, withKids })
+
+  it('keeps restaurants for Dinner, and nothing else', () => {
+    expect(inThe('dinner')).toEqual([restaurant])
+    expect(only('dinner')).toEqual([])
+  })
+
+  it('keeps public art, the zoo and the aquarium for Culture', () => {
+    expect(inThe('culture')).toEqual([art, zoo, aquarium])
+  })
+
+  it("keeps markets for What's on", () => {
+    expect(inThe('whats on')).toEqual([market])
+  })
+
+  it('keeps markets, public art, the zoo and the aquarium for With kids, but not restaurants', () => {
+    expect(inThe('all', true)).toEqual([market, art, zoo, aquarium])
+    expect(inThe('dinner', true)).toEqual([])
+  })
+})
+
 describe('the deck with a mood chosen', () => {
   const rounds = roundsOf(only('fresh air'), here, 'walk', 'usual', true)
 

@@ -43,6 +43,7 @@ const LOOKED_FOR: Record<Exclude<Mood, 'all'>, string> = {
   coffee: 'cafés',
   'sweet treat': 'ice cream shops',
   drink: 'bars',
+  dinner: 'restaurants',
   culture: 'museums, galleries, art or zoos',
   'whats on': 'events or markets',
 }
