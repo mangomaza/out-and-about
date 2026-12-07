@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { Event } from './event.ts'
 import Icon, { type IconName } from './icons/Icon.tsx'
+import MapTab from './MapTab.tsx'
 import { MOODS } from './mood.ts'
 import Picks from './Picks.tsx'
 import SavedPicks from './SavedPicks.tsx'
@@ -44,12 +45,12 @@ const EVENTFINDA = 'eventfinda'
 const VISIT_PERTH = 'visit-perth'
 const FREMANTLE = 'fremantle'
 
-type Tab = 'picks' | 'saved'
+type Tab = 'picks' | 'map' | 'saved'
 
-// A Map tab can go on the end later without anything else changing
 const TABS: { value: Tab; label: string; icon: IconName; chosen: IconName }[] =
   [
     { value: 'picks', label: 'Picks', icon: 'deck', chosen: 'deck-fill' },
+    { value: 'map', label: 'Map', icon: 'map', chosen: 'map-fill' },
     { value: 'saved', label: 'Saved', icon: 'saved', chosen: 'saved-fill' },
   ]
 
@@ -300,6 +301,28 @@ function Body({
           savedIds={savedIds}
           toggleSaved={toggleSaved}
         />
+      </div>
+      {/* Only drawn while it's open, so MapLibre isn't downloaded until the tab's first opened, and the
+          map fits the walk or drive range again each time (ADR-032) */}
+      <div
+        id="panel-map"
+        className="panel"
+        role="tabpanel"
+        aria-labelledby="tab-map"
+        hidden={tab !== 'map'}
+      >
+        {tab === 'map' && (
+          <MapTab
+            places={places.places}
+            events={events}
+            here={here}
+            choices={choices}
+            now={now}
+            forecast={forecast}
+            savedIds={savedIds}
+            toggleSaved={toggleSaved}
+          />
+        )}
       </div>
       <div
         id="panel-saved"
@@ -645,7 +668,8 @@ function App() {
                 <path d="M4.5 6.5 8 10l3.5-3.5" />
               </svg>
             </button>
-            {(shared || tab === 'picks') && (
+            {/* The map filters with them too, so they stay on the Map tab */}
+            {(shared || tab !== 'saved') && (
               <MoodChips choices={shown} change={change} />
             )}
           </header>

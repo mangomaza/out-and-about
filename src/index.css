@@ -1150,7 +1150,7 @@ a.pick-main:active .pick-photo img {
   padding: 0 var(--space-3) var(--space-2);
 }
 
-/* Picks and Saved, fixed to the bottom, with room for a third tab */
+/* Picks, Map and Saved, fixed to the bottom */
 .tabs {
   position: fixed;
   right: 0;

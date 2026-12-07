@@ -285,6 +285,8 @@ function MapView({
         />
       ) : (
         <p className="map-note">
+          {picks.length === 0 &&
+            'Nothing to pin with these choices, but the Picks tab can widen them. '}
           Map tiles come from OpenFreeMap, which sees the area you're looking
           at.
         </p>
