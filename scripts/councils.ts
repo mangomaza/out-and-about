@@ -3,6 +3,7 @@ import { addDays, toPerthIso } from '../src/perth-time.ts'
 import type { Place } from '../src/place.ts'
 import {
   JOONDALUP_SUBURBS,
+  KWINANA_SUBURBS,
   STIRLING_SUBURBS,
   STIRLING_VENUES,
   WANNEROO_SUBURBS,
@@ -25,19 +26,21 @@ import {
 } from './fremantle.ts'
 
 // Councils whose sites Alyka built on Kentico. Stirling's and Wanneroo's what's on pages get their
-// list from the site's own search at /ksearch/eventresult, and Joondalup's gets cards of HTML from
-// /search/htmlresult. Each event's page has an add to calendar block with its first and last day
+// list from the site's own search at /ksearch/eventresult, Joondalup's gets cards of HTML from
+// /search/htmlresult, and Kwinana's gets cards and a calendar of every day each one's on from
+// /aapi/advancesearchV2. Each event's page has an add to calendar block with its first and last day
 // and its times (ADR-040).
 export interface Council {
   // The events' source and the start of their ids
   id: string
   name: string
   site: string
-  // Where its what's on page gets its list: the search, from the index the page asks for, or cards
-  listFrom: { searchIndex: string } | 'cards'
-  // Joondalup's event pages have a map with the venue on it, so every outing's page is worth
-  // fetching. The others only give a street address, so an event whose venue isn't in the table or
-  // the app's parks is left out before its page is fetched.
+  // Where its what's on page gets its list: the search, from the index the page asks for, cards, or
+  // cards with a calendar
+  listFrom: { searchIndex: string } | 'cards' | 'calendar'
+  // Joondalup's and Kwinana's event pages have a map with the venue on it, so every outing's page
+  // is worth fetching. The others only give a street address, so an event whose venue isn't in the
+  // table or the app's parks is left out before its page is fetched.
   mapOnPages: boolean
   // Its events' venues, by the name the listing gives them
   venues: Map<string, Venue>
@@ -73,14 +76,23 @@ export const COUNCILS: Council[] = [
     venues: new Map(),
     suburbs: JOONDALUP_SUBURBS,
   },
+  {
+    id: 'kwinana',
+    name: 'City of Kwinana',
+    site: 'https://www.kwinana.wa.gov.au',
+    listFrom: 'calendar',
+    mapOnPages: true,
+    venues: new Map(),
+    suburbs: KWINANA_SUBURBS,
+  },
 ]
 
 export const creditFor = (council: Council) => `Events from the ${council.name}`
 
 const USER_AGENT = 'out-and-about (https://github.com/mangomaza/out-and-about)'
 
-// Stirling listed 66 events on 7 Dec, Wanneroo 113 and Joondalup 138, so one page of 200 is the
-// lot, and these caps only stop a run that's gone wrong
+// Stirling listed 66 events on 7 Dec, Wanneroo 113, Joondalup 138 and Kwinana 75, so one page of
+// 200 is the lot, and these caps only stop a run that's gone wrong
 export const PAGE_SIZE = 200
 export const MOST_LISTING_PAGES = 3
 // They're councils' websites, so one page at a time with a second's pause before each. On 7 Dec
@@ -219,6 +231,74 @@ export function cardsIn(html: string, site: string): Listed[] {
   })
 }
 
+// Kwinana's cards, each with its name, its venue under the pin, and a flag saying whether the City
+// or a community group listed it. The calendar that comes with them has a day for each day an
+// event's on, linking to its page with different capitals, like /City-Life/Things-to-do/... for the
+// card's /city-life/things-to-do/...
+const HOTBOX = /<a class="hotbox events" href="([^"]*)">([\s\S]*?)<\/a>/g
+const HOTBOX_NAME = /<h3>(?:<span><\/span>)?([^<]*)<\/h3>/
+const HOTBOX_VENUE = /<address>(?:<i[^>]*><\/i>)?([^<]*)<\/address>/
+const COMMUNITY_FLAG = /<span class="community">/
+
+// One day in Kwinana's calendar, every part of which might be missing
+export interface CalendarDay {
+  // Like 2026-12-11
+  EventDate?: string | null
+  EventUrl?: string | null
+}
+
+// 2026-12-11 is "11 Dec 2026", the way sessionsOf reads a list of days
+function writtenDay(day: string): string {
+  const [year, month, date] = day.split('-')
+  const name = MONTHS[Number(month) - 1]
+  return `${Number(date)} ${name.charAt(0).toUpperCase()}${name.slice(1, 3)} ${year}`
+}
+
+function daysByPage(calendar: CalendarDay[], site: string) {
+  const days = new Map<string, string[]>()
+  for (const { EventDate, EventUrl } of calendar) {
+    const day = EventDate?.slice(0, 10) ?? ''
+    if (!DAY.test(day) || !EventUrl || !URL.canParse(EventUrl, site)) continue
+    const page = new URL(EventUrl, site).href.toLowerCase()
+    days.set(page, [...(days.get(page) ?? []), day])
+  }
+  return days
+}
+
+// A community group's listing that's on more than one day is its own regular session, like a
+// walking group, a craft circle or the foodbank, so it counts as filed under community groups. A
+// one-off, like the carols, is whatever its name says.
+export function hotboxesIn(
+  html: string,
+  calendar: CalendarDay[],
+  site: string,
+  today: string,
+): Listed[] {
+  const daysOf = daysByPage(calendar, site)
+  return [...html.matchAll(HOTBOX)].flatMap(([, path, card]) => {
+    const name = cleanText(HOTBOX_NAME.exec(card)?.[1])
+    if (!name || !URL.canParse(decodeEntities(path), site)) return []
+    const url = new URL(decodeEntities(path), site)
+    if (url.origin !== new URL(site).origin) return []
+    const venue = cleanText(HOTBOX_VENUE.exec(card)?.[1])
+    const days = [...new Set(daysOf.get(url.href.toLowerCase()))].sort()
+    return [
+      {
+        url: url.href,
+        name: tidyName(name, venue),
+        nextDay: days.find((day) => day >= today),
+        frequency: days.map(writtenDay).join(', '),
+        categories:
+          COMMUNITY_FLAG.test(card) && days.length > 1
+            ? ['Community group']
+            : [],
+        venue: venue || undefined,
+        fullyBooked: false,
+      },
+    ]
+  })
+}
+
 // Leaves out the events whose next day is after the window. One with no next day gets kept, to
 // be safe.
 export function dueBy(listed: Listed[], lastDay: string): Listed[] {
@@ -236,6 +316,7 @@ const CELEBRATION = /\b(?:celebrations?|santa)\b/i
 // A council's own festivals and music always count, so a music session at the library is an outing
 const FESTIVALS = new Set([
   'city events',
+  'major events',
   'music and concerts',
   'music and festivals',
   'signature events',
@@ -248,6 +329,7 @@ const PROGRAMS = new Set([
   'business',
   'business & professional',
   'business education and networking',
+  'business and professional',
   'children and youth',
   'council',
   'creec',
@@ -257,6 +339,7 @@ const PROGRAMS = new Set([
   'health and wellbeing',
   'hobbies & special interest',
   'libraries',
+  'libraries and community centres',
   'library',
   'school activities',
   'school holidays',
@@ -272,8 +355,15 @@ const PROGRAMS = new Set([
 // Canning files everything at its Hillview Intercultural Community Centre under Hillview, and it's
 // all classes and groups, even the choirs and the folk dance a name would let through. Armadale's
 // Humanitix calendar is the places you book, at the library's sessions and holiday crafts or in the
-// carols' accessible viewing area, whose carols are listed on their own (ADR-043).
-const ONLY_PROGRAMS = new Set(['hillview', 'humanitix'])
+// carols' accessible viewing area, whose carols are listed on their own (ADR-043). Kwinana's
+// community groups' weekly sessions and everything under health, fitness and wellbeing are classes
+// and groups too, even the singing groups, the dance fitness and the sensory circus for babies.
+const ONLY_PROGRAMS = new Set([
+  'community group',
+  'health fitness and wellbeing',
+  'hillview',
+  'humanitix',
+])
 // A name that says it's a market, a film or a show counts whatever it's filed under, so the
 // farmers market tagged health and wellbeing and the carols at the library stay
 const OUTING_TYPES = new Set<EventType>([
@@ -346,9 +436,10 @@ const CALENDAR_DIALOG = /<[^>]*\bdata-startdate="[^"]*"[^>]*>/
 // <p><strong>Cabrini Park, Marangaroo dates</strong></p> or <h3>Market dates</h3>.
 const DATES =
   /(?:<h[2-4][^>]*>|<p>\s*<strong>)(?:[^<]|<\/?strong>)*?\bdates\s*(?:<\/strong>\s*)?<\/(?:h[2-4]|p)>((?:(?!<h[1-6][\s>])[\s\S])*?<\/ul>)/i
-// Under a Cost heading, or on Joondalup's after "Cost:" in its list of details
+// Under a Cost heading, on Joondalup's after "Cost:" in its list of details, or on Kwinana's next
+// to the price icon in its event information
 const COST =
-  /<(?:div class="title"|h6)>\s*Cost\s*<\/(?:div|h6)>\s*<p>([\s\S]*?)<\/p>|<span>Cost:<\/span>\s*<\/span>([\s\S]*?)<\/li>/
+  /<(?:div class="title"|h6)>\s*Cost\s*<\/(?:div|h6)>\s*<p>([\s\S]*?)<\/p>|<span>Cost:<\/span>\s*<\/span>([\s\S]*?)<\/li>|<span class="icon icon-price"><\/span>\s*Cost\s*<\/strong>\s*<span>([\s\S]*?)<\/span>/
 const MAP = /<div class="googlemapcontainer[^>]*>/
 const SUITABLE_FOR =
   /<span>Suitable for:<\/span>\s*<\/span>\s*<span class="tags">([\s\S]*?)<\/span>\s*<\/li>/
@@ -398,7 +489,7 @@ function pointOf(html: string): EventPage['point'] {
 // Throws on a page with no calendar on it, like a block page, so it counts as failed
 export function readEventPage(html: string): EventPage {
   const costMatch = COST.exec(html)
-  const cost = textOf(costMatch?.[1] ?? costMatch?.[2] ?? '')
+  const cost = textOf(costMatch?.[1] ?? costMatch?.[2] ?? costMatch?.[3] ?? '')
   const datesHtml = DATES.exec(html)?.[1]
   const point = pointOf(html)
   const suitableFor = [
@@ -714,10 +805,133 @@ async function listCards(
   return [...listed.values()]
 }
 
-const listUpcoming = (council: Council, request: Request, pauseMs: number) =>
-  council.listFrom === 'cards'
-    ? listCards(council, request, pauseMs)
-    : listFromSearch(council, council.listFrom.searchIndex, request, pauseMs)
+export const calendarUrl = (council: Council) =>
+  `${council.site}/aapi/advancesearchV2`
+
+// Kwinana's topics, by the value its filter sends and the name it shows
+const KWINANA_TOPICS = new Map([
+  ['EnvironmentAndSustainability', 'Environment and Sustainability'],
+  ['HealthFitnessAndWellbeing', 'Health Fitness and Wellbeing'],
+  ['LibrariesAndCommunityCentres', 'Libraries and Community Centres'],
+  ['BusinessAndProfessional', 'Business and Professional'],
+  ['MarketsAndOutdoor', 'Markets and Outdoor'],
+  ['ArtMusicAndCulture', 'Art, Music and Culture'],
+  ['MajorEvents', 'Major Events'],
+])
+
+// The same request Kwinana's what's on page makes: every event that hasn't finished by today,
+// looking a century ahead like the page does, or only the ones in a topic
+function calendarFor(today: string, page: number, topic?: string) {
+  const from = today.replaceAll('-', '')
+  const until = `${Number(from.slice(0, 4)) + 100}${from.slice(4)}`
+  return {
+    headers: {},
+    body: {
+      SI: '',
+      OB: 'PossibleDateStart ASC',
+      Q: '',
+      PS: PAGE_SIZE,
+      PG: page,
+      PR: [
+        parameter('transformationname', 'Alyka.Event.SmartSearchResults'),
+        parameter('classname', 'Alyka.Event'),
+        parameter(
+          'headertransformationname',
+          'Alyka.Event.HeaderTransformation',
+        ),
+        parameter(
+          'footertransformationname',
+          'Alyka.Event.FooterTransformation',
+        ),
+        parameter('eventcalendar', 'eventcalendar'),
+        parameter('PossibleDateEnd', `DATERANGE=[${from} TO ${until}]`),
+        parameter('searchindexes', 'Events'),
+        ...(topic
+          ? [
+              {
+                OR: true,
+                key: 'EventCategories',
+                operater: 'like',
+                values: [{ value: topic }],
+              },
+            ]
+          : []),
+      ],
+      IncludeFirst: false,
+    },
+  }
+}
+
+// Every page of one of Kwinana's searches, up to three
+async function calendarPages(
+  council: Council,
+  request: Request,
+  pauseMs: number,
+  today: string,
+  topic?: string,
+): Promise<{ html: string; calendar: CalendarDay[] }> {
+  let html = ''
+  const calendar: CalendarDay[] = []
+  for (let page = 1; page <= MOST_LISTING_PAGES; page++) {
+    if (page > 1) await pause(pauseMs)
+    const response = await request(
+      calendarUrl(council),
+      calendarFor(today, page, topic),
+    )
+    const result = (await response.json()) as {
+      htmlResult?: unknown
+      Calendar?: unknown
+    } | null
+    if (typeof result?.htmlResult !== 'string') {
+      throw new Error('sent no events list')
+    }
+    html += result.htmlResult
+    if (Array.isArray(result.Calendar)) calendar.push(...result.Calendar)
+    if (!ANOTHER_PAGE.test(result.htmlResult)) break
+  }
+  return { html, calendar }
+}
+
+// Kwinana's cards don't say which topics each event's in, so those come from searching each topic
+// the way the page's filter does, the same as Canning's categories (ADR-042)
+async function listCalendar(
+  council: Council,
+  request: Request,
+  pauseMs: number,
+  today: string,
+): Promise<Listed[]> {
+  const { html, calendar } = await calendarPages(
+    council,
+    request,
+    pauseMs,
+    today,
+  )
+  const topics = new Map<string, string[]>()
+  for (const [value, topic] of KWINANA_TOPICS) {
+    await pause(pauseMs)
+    const filed = await calendarPages(council, request, pauseMs, today, value)
+    for (const { url } of hotboxesIn(filed.html, [], council.site, today)) {
+      topics.set(url, [...(topics.get(url) ?? []), topic])
+    }
+  }
+  return hotboxesIn(html, calendar, council.site, today).map((item) => ({
+    ...item,
+    categories: [...(topics.get(item.url) ?? []), ...item.categories],
+  }))
+}
+
+function listUpcoming(
+  council: Council,
+  request: Request,
+  pauseMs: number,
+  today: string,
+): Promise<Listed[]> {
+  if (council.listFrom === 'cards') return listCards(council, request, pauseMs)
+  if (council.listFrom === 'calendar') {
+    return listCalendar(council, request, pauseMs, today)
+  }
+  return listFromSearch(council, council.listFrom.searchIndex, request, pauseMs)
+}
 
 // Joondalup files its seniors' clubs under Community event, and only the page says they're for
 // seniors, so a page that only suits seniors counts the same as Stirling's Senior category
@@ -805,7 +1019,8 @@ export function councilEvents(
       const began = Date.now()
       const { request, count } = councilRequests(fetcher)
 
-      const listed = await listUpcoming(council, request, pauseMs)
+      const today = perthDate(new Date())
+      const listed = await listUpcoming(council, request, pauseMs, today)
       const lastDay = perthDate(addDays(new Date(), WINDOW_DAYS))
       const due = dueBy(listed, lastDay)
       log(
@@ -828,8 +1043,9 @@ export function councilEvents(
         if (venue) fromPlaces.add(name)
         return venue
       }
+      // A card with no venue can't be placed, even on a page with a map, like Kwinana's lights trail
       const toFetch = council.mapOnPages
-        ? outings
+        ? outings.filter((item) => item.venue)
         : outings.filter((item) => venueOf(item))
       const unplaced = outings.filter((item) => !toFetch.includes(item))
       log(

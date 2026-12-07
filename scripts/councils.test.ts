@@ -5,6 +5,7 @@ import {
   COUNCILS,
   type Council,
   type Listing,
+  calendarUrl,
   cardsIn,
   cardsUrl,
   councilEvents,
@@ -12,6 +13,7 @@ import {
   dueBy,
   filedUnder,
   frequencyOf,
+  hotboxesIn,
   isAnOuting,
   listedIn,
   priceOf,
@@ -25,11 +27,12 @@ import {
 } from './councils.ts'
 import type { Place } from '../src/place.ts'
 
-const [stirling, wanneroo, joondalup] = COUNCILS
+const [stirling, wanneroo, joondalup, kwinana] = COUNCILS
 
 // Event pages saved from the sites on 7 Dec 2026, trimmed to the title, the cost, any list of
 // dates and the add to calendar block, and the first few events of each site's search. Joondalup's
-// pages keep their map's point, and its cards are nine of the 138 it listed.
+// pages keep their map's point, and its cards are nine of the 138 it listed. Kwinana's listing is
+// nine of its 75 cards with their days from its calendar, and each topic's search has only those.
 const page = (slug: string) =>
   readFileSync(
     new URL(`./fixtures/councils/${slug}.html`, import.meta.url),
@@ -200,6 +203,68 @@ describe('dueBy', () => {
   })
 })
 
+const kwinanaListing = (): { htmlResult: string; Calendar: object[] } =>
+  JSON.parse(
+    readFileSync(
+      new URL('./fixtures/councils/kwinana-listing.json', import.meta.url),
+      'utf8',
+    ),
+  )
+const hotboxFor = (name: string, today = '2026-12-07') => {
+  const { htmlResult, Calendar } = kwinanaListing()
+  const listed = hotboxesIn(htmlResult, Calendar, kwinana.site, today).find(
+    (item) => item.name === name,
+  )
+  if (!listed) throw new Error(`no ${name} in the kwinana fixture`)
+  return listed
+}
+
+describe('hotboxesIn', () => {
+  it("reads each card's page, name and venue, with every day Kwinana's calendar has it on", () => {
+    const { htmlResult, Calendar } = kwinanaListing()
+    const cards = hotboxesIn(htmlResult, Calendar, kwinana.site, '2026-12-07')
+    expect(cards).toHaveLength(9)
+    expect(hotboxFor('Carols by Twilight (Christmas Carols)')).toEqual({
+      url: 'https://www.kwinana.wa.gov.au/city-life/things-to-do/what-s-on/2026/december/carols-by-twilight-(christmas-carols)',
+      name: 'Carols by Twilight (Christmas Carols)',
+      nextDay: '2026-12-11',
+      frequency: '11 Dec 2026',
+      categories: [],
+      venue: 'Calista Oval',
+      fullyBooked: false,
+    })
+    expect(hotboxFor('Lolly Run 2026').frequency).toBe(
+      '17 Dec 2026, 18 Dec 2026, 19 Dec 2026, 20 Dec 2026, 21 Dec 2026, 22 Dec 2026, 23 Dec 2026',
+    )
+  })
+
+  it('takes the next day from today on, and has none once every day has gone', () => {
+    const cafe = hotboxFor('Forget Me Not Memory Cafe')
+    expect(cafe.nextDay).toBe('2026-12-08')
+    expect(cafe.frequency).toBe(
+      '8 Sep 2026, 13 Oct 2026, 10 Nov 2026, 8 Dec 2026, 12 Jan 2027',
+    )
+    expect(
+      hotboxFor('Forget Me Not Memory Cafe', '2027-02-01').nextDay,
+    ).toBeUndefined()
+  })
+
+  it("files a community group's listing that's on more than one day under community groups, and tidies the name", () => {
+    expect(hotboxFor('Foodbank').categories).toEqual(['Community group'])
+    expect(hotboxFor('Device Advice').categories).toEqual([])
+    expect(hotboxFor('Mums Who Move: Healthy Lifestyles').venue).toBe(
+      'Thomas Kelly Pavilion',
+    )
+    expect(hotboxFor('Christmas Lights Trail 2026').venue).toBeUndefined()
+  })
+
+  it("skips a card linking off the council's site, and a page with no cards", () => {
+    const card = `<a class="hotbox events" href="https://example.com/a"><h3><span></span>Elsewhere</h3></a>`
+    expect(hotboxesIn(card, [], kwinana.site, '2026-12-07')).toEqual([])
+    expect(hotboxesIn('', [], kwinana.site, '2026-12-07')).toEqual([])
+  })
+})
+
 describe('isAnOuting', () => {
   it("keeps the councils' festivals and shows, and markets and films whatever they're filed under", () => {
     expect(isAnOuting('Wanneroo Wonderland', ['Signature Events'])).toBe(true)
@@ -309,6 +374,51 @@ describe('isAnOuting', () => {
         'School Activities',
       ]),
     ).toBe(false)
+  })
+
+  it("draws the same line through Kwinana's topics, and leaves out community groups' sessions and fitness classes even when the name sounds like a show", () => {
+    expect(
+      isAnOuting('Christmas in Kwinana', [
+        'Markets and Outdoor',
+        'Art, Music and Culture',
+        'Major Events',
+      ]),
+    ).toBe(true)
+    expect(
+      isAnOuting('Christmas Lights Trail 2026', ['Markets and Outdoor']),
+    ).toBe(true)
+    expect(
+      isAnOuting('Mums Who Move: Healthy Lifestyles', [
+        'Health Fitness and Wellbeing',
+      ]),
+    ).toBe(false)
+    expect(
+      isAnOuting('Device Advice', ['Libraries and Community Centres']),
+    ).toBe(false)
+    expect(isAnOuting('Foodbank', ['Community group'])).toBe(false)
+    expect(
+      isAnOuting('Monday Night - Wellard Card & Boardgames', [
+        'Community group',
+      ]),
+    ).toBe(false)
+    expect(
+      isAnOuting('Thursday - The Singing Ukes', [
+        'Art, Music and Culture',
+        'Community group',
+      ]),
+    ).toBe(false)
+    expect(
+      isAnOuting('Dance-Based Fitness (Friday AM): Healthy Lifestyles', [
+        'Health Fitness and Wellbeing',
+      ]),
+    ).toBe(false)
+    expect(
+      isAnOuting('Sensory Circus – Parents & Bubs (0–2 years)', [
+        'Art, Music and Culture',
+        'Health Fitness and Wellbeing',
+      ]),
+    ).toBe(false)
+    expect(isAnOuting('Carols by Twilight (Christmas Carols)', [])).toBe(true)
   })
 
   it("leaves out everything at Canning's Hillview centre, even the choirs and the folk dance", () => {
@@ -473,6 +583,18 @@ describe('readEventPage', () => {
     expect(readEventPage(details).dates).toBeUndefined()
   })
 
+  it("reads Kwinana's from its add to calendar dialog, with its cost and the point on its map", () => {
+    expect(readEventPage(page('carols-by-twilight'))).toEqual({
+      from: { day: '2026-12-11', minutes: 19 * 60 },
+      to: { day: '2026-12-11', minutes: 20 * 60 },
+      cost: 'Free',
+      point: { lat: -32.2433688, lon: 115.8091528 },
+    })
+    const lollyRun = readEventPage(page('lolly-run-2026'))
+    expect(lollyRun.cost).toBe('FREE')
+    expect(lollyRun.point).toBeUndefined()
+  })
+
   it('has no cost when the page leaves it out', () => {
     expect(readEventPage(page('wanneroo-wonderland')).cost).toBe('')
   })
@@ -628,6 +750,40 @@ describe('toEvents', () => {
     ])
   })
 
+  it('gives a Kwinana event a session on each day its calendar has, and nothing but the facts', () => {
+    const { events } = toEvents(
+      kwinana,
+      {
+        ...hotboxFor('Lolly Run 2026'),
+        frequency: '17 Dec 2026, 19 Dec 2026, 23 Dec 2026',
+      },
+      { name: 'Calista Oval', lat: -32.24, lon: 115.81 },
+      readEventPage(page('lolly-run-2026')),
+    )
+    expect(events.map(({ start, end }) => [start, end])).toEqual([
+      ['2026-12-17T17:00:00+08:00', '2026-12-17T20:00:00+08:00'],
+      ['2026-12-19T17:00:00+08:00', '2026-12-19T20:00:00+08:00'],
+      ['2026-12-23T17:00:00+08:00', '2026-12-23T20:00:00+08:00'],
+    ])
+    // Its name, when and where, its price and a link back, with no description or picture
+    expect(Object.keys(events[0]).sort()).toEqual([
+      'allDay',
+      'credit',
+      'end',
+      'id',
+      'kind',
+      'lat',
+      'lon',
+      'name',
+      'price',
+      'source',
+      'start',
+      'type',
+      'url',
+      'venue',
+    ])
+  })
+
   it("leaves out a run of weeks that doesn't say which days, with why", () => {
     expect(
       toEvents(
@@ -717,15 +873,18 @@ describe('councilEvents', () => {
     }
   }
 
+  type Parameter = { key: string; values: { value: string }[] }
+
   function fakeSite(
     listings: (Listing | { htmlResult: string } | number)[],
     eventPages: Record<string, string | number>,
+    topics: Record<string, { htmlResult: string }> = {},
   ) {
     const calls: {
       url: string
       method: string
       headers: Headers
-      body?: { page?: number; skip?: number; PG?: number }
+      body?: { page?: number; skip?: number; PG?: number; PR?: Parameter[] }
     }[] = []
     let inFlight = 0
     let mostInFlight = 0
@@ -742,7 +901,17 @@ describe('councilEvents', () => {
       mostInFlight = Math.max(mostInFlight, inFlight)
       await new Promise((resolve) => setTimeout(resolve, 1))
       inFlight -= 1
-      if (url === searchUrl(stirling) || url === cardsUrl(joondalup)) {
+      const topic = body?.PR?.find(
+        ({ key }: Parameter) => key === 'EventCategories',
+      )?.values[0].value
+      if (url === calendarUrl(kwinana) && topic) {
+        return Response.json(topics[topic] ?? { htmlResult: '' })
+      }
+      if (
+        url === searchUrl(stirling) ||
+        url === cardsUrl(joondalup) ||
+        url === calendarUrl(kwinana)
+      ) {
         const listed = listings[(body?.page ?? body?.PG ?? 1) - 1] ?? 503
         return typeof listed === 'number'
           ? new Response('', { status: listed })
@@ -1023,6 +1192,107 @@ describe('councilEvents', () => {
     )
     expect(lines.join('\n')).toContain(
       'no map on the page and an unknown venue, left out: Neil Hawkins Park (Lake Joondalup Parkrun)',
+    )
+  })
+
+  const kwinanaTopics: Record<string, { htmlResult: string }> = JSON.parse(
+    readFileSync(
+      new URL('./fixtures/councils/kwinana-topics.json', import.meta.url),
+      'utf8',
+    ),
+  )
+  const carols = 'carols-by-twilight-(christmas-carols)'
+  const kwinanaPages = {
+    [carols]: page('carols-by-twilight'),
+    'christmas-in-kwinana': page('christmas-in-kwinana'),
+    'lolly-run-2026': page('lolly-run-2026'),
+  }
+
+  it("asks for Kwinana's cards and calendar the way its own page does, then each topic, then fetches the outings' pages and places them on the page's map", async () => {
+    const lines: string[] = []
+    const site = fakeSite([kwinanaListing()], kwinanaPages, kwinanaTopics)
+    const events = await councilEvents(kwinana, {
+      pauseMs: 0,
+      log: (line) => lines.push(line),
+    }).fetchEvents(site.fetcher)
+
+    const [cards, ...rest] = site.calls
+    expect(cards.url).toBe('https://www.kwinana.wa.gov.au/aapi/advancesearchV2')
+    expect(cards.method).toBe('POST')
+    expect(cards.headers.get('Content-Type')).toBe('application/json')
+    const compact = today.replaceAll('-', '')
+    const inACentury = `${Number(compact.slice(0, 4)) + 100}${compact.slice(4)}`
+    expect(cards.body).toEqual(
+      expect.objectContaining({ OB: 'PossibleDateStart ASC', PS: 200, PG: 1 }),
+    )
+    expect(cards.body?.PR).toEqual(
+      expect.arrayContaining([
+        {
+          key: 'PossibleDateEnd',
+          values: [{ value: `DATERANGE=[${compact} TO ${inACentury}]` }],
+        },
+        { key: 'searchindexes', values: [{ value: 'Events' }] },
+      ]),
+    )
+    const topicCalls = rest.slice(0, 7)
+    expect(
+      topicCalls.map(({ body }) => body?.PR?.at(-1)?.values[0].value),
+    ).toEqual([
+      'EnvironmentAndSustainability',
+      'HealthFitnessAndWellbeing',
+      'LibrariesAndCommunityCentres',
+      'BusinessAndProfessional',
+      'MarketsAndOutdoor',
+      'ArtMusicAndCulture',
+      'MajorEvents',
+    ])
+    // The library's and the fitness sessions and the foodbank aren't outings, the lights trail has
+    // no venue, and New Year's Eve is after the window
+    expect(
+      rest.slice(7).map(({ url }) => new URL(url).pathname.split('/').pop()),
+    ).toEqual(['christmas-in-kwinana', carols, 'lolly-run-2026'])
+    expect(site.mostInFlight()).toBe(1)
+    expect(
+      events.map(({ name, start, end, venue, lat, lon, price, type }) => ({
+        name,
+        start,
+        end,
+        venue,
+        lat,
+        lon,
+        price,
+        type,
+      })),
+    ).toEqual([
+      {
+        name: 'Carols by Twilight (Christmas Carols)',
+        start: '2026-12-11T19:00:00+08:00',
+        end: '2026-12-11T20:00:00+08:00',
+        venue: 'Calista Oval',
+        lat: -32.2433688,
+        lon: 115.8091528,
+        price: 'free',
+        type: 'live music',
+      },
+    ])
+    expect(events[0]).toEqual(
+      expect.objectContaining({
+        id: `kwinana:${carols}:2026-12-11T19:00`,
+        url: `https://www.kwinana.wa.gov.au/city-life/things-to-do/what-s-on/2026/december/${carols}`,
+        source: 'kwinana',
+        credit: 'Events from the City of Kwinana',
+      }),
+    )
+    const log = lines.join('\n')
+    expect(log).toContain(
+      'not outings or full, left out: Forget Me Not Memory Cafe, Device Advice, Foodbank, Mums Who Move: Healthy Lifestyles',
+    )
+    expect(log).toContain(
+      'unknown venues, left out: none (Christmas Lights Trail 2026)',
+    )
+    expect(log).toContain('no days to go by, left out: Christmas in Kwinana')
+    expect(log).toContain(
+      'no map on the page and an unknown venue, left out: City of Kwinana (Lolly Run 2026)',
     )
   })
 })

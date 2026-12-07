@@ -110,6 +110,12 @@ const THANKED = [
     name: 'City of Armadale',
     href: 'https://my.armadale.wa.gov.au/events/',
   },
+  {
+    source: 'kwinana',
+    the: true,
+    name: 'City of Kwinana',
+    href: 'https://www.kwinana.wa.gov.au/city-life/things-to-do/what-s-on',
+  },
 ]
 
 type Tab = 'picks' | 'map' | 'saved'
