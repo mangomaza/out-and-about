@@ -81,6 +81,7 @@ function finishLabel(end: Date): string {
 // Once it's started, when it finishes is what's worth knowing, like a place's closing time
 function runningLabel(event: Event, now: Date): string {
   if (event.allDay) return 'today'
+  if (event.endGuessed) return `started ${clockLabel(new Date(event.start))}`
   const end = new Date(event.end)
   return end.getTime() - now.getTime() < DAY_MS
     ? `on till ${finishLabel(end)}`
@@ -97,7 +98,8 @@ function whenLabel(event: Event, now: Date): string {
   return `${dayLabel(start, daysAhead)} ${clockLabel(start)}`
 }
 
-// "7:30 pm · Victoria Gardens · 1.4 km", "Sat 10 am", "On till 9 pm" or "On till 31 Jan", all in Perth
+// "7:30 pm · Victoria Gardens · 1.4 km", "Sat 10 am", "On till 9 pm", "Started 7 pm" (when the end is
+// only a guess) or "On till 31 Jan", all in Perth
 // time, and "here" for the distance once you're at it. The price goes in the label instead.
 export function describeEvent(event: Event, km: number, now: Date): string {
   const distance = isHere(km) ? 'here' : describeDistance(km)

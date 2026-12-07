@@ -63,6 +63,29 @@ describe('describeEvent', () => {
     expect(when(describeEvent(going, KM, wednesday6pm))).toBe('On till 8:30 pm')
   })
 
+  it('says when it started, not when it finishes, when the end is a guess', () => {
+    const going = event({
+      start: '2026-12-09T17:00:00+08:00',
+      end: '2026-12-09T19:00:00+08:00',
+      endGuessed: true,
+    })
+    expect(when(describeEvent(going, KM, wednesday6pm))).toBe('Started 5 pm')
+  })
+
+  it('says started for a guessed end that is midnight too', () => {
+    const going = event({
+      start: '2026-12-09T17:30:00+08:00',
+      end: '2026-12-10T00:00:00+08:00',
+      endGuessed: true,
+    })
+    expect(when(describeEvent(going, KM, wednesday6pm))).toBe('Started 5:30 pm')
+  })
+
+  it('still gives the start time before it has started when the end is a guess', () => {
+    const later = event({ endGuessed: true })
+    expect(when(describeEvent(later, KM, wednesday6pm))).toBe('7:30 pm')
+  })
+
   it('says midnight for one that runs to the end of the day', () => {
     for (const end of [
       '2026-12-09T23:59:00+08:00',
