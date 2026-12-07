@@ -8,6 +8,7 @@ import {
   type Suburb,
 } from '../src/place.ts'
 import { isGoodPark, parkHectares } from './park-filter.ts'
+import { SIDE_TRIP_ROLES, walkOf } from './walks.ts'
 
 // The metro area, Two Rocks in the north to Singleton in the south, and out to the hills. The
 // west edge sits between the coast at Two Rocks (115.561) and the east end of Rottnest (115.559),
@@ -26,7 +27,8 @@ interface OverpassMember {
 }
 
 export interface OverpassElement {
-  type: 'node' | 'way' | 'relation'
+  // sea_beach is one the query makes up to mark a named beach on the coast (ADR-028)
+  type: 'node' | 'way' | 'relation' | 'sea_beach'
   id: number
   lat?: number
   lon?: number
@@ -42,11 +44,15 @@ export function buildQuery(bbox: typeof PERTH_BBOX): string {
   // Parks and nature reserves come out with their full outline for the size filter, and zoos and
   // islands in the sea for the rule that drops what's on them. Unnamed beaches only count on the
   // coast, so river sand at Applecross and Como stays out, and they come with their outline for
-  // the beach size filter. The suburbs and towns name the unnamed beaches and go on every place for
-  // its maps links, along with Perth itself, which OpenStreetMap maps as a city. Cafés, bars and
-  // the rest only count with opening hours (ADR-012). Playgrounds, dog parks, toilets and
-  // barbecues are for the trim to give to the park they're in or the beach they're by (ADR-024).
-  // Everything else just needs a point.
+  // the beach size filter. Named beaches that touch the coast come out again as a made-up
+  // sea_beach with just the id, so the trim knows the sea's forecast is about them and not the
+  // river or a lake (ADR-028). Walking trails come with their ways for the length, shape and start,
+  // and the car parks near them for the start (ADR-027). The suburbs and towns name the unnamed
+  // beaches and go on every place for its maps links, along with Perth itself, which OpenStreetMap
+  // maps as a city. Cafés, bars and
+  // the rest only count with opening hours (ADR-012). Playgrounds, dog parks, toilets, barbecues,
+  // shelters, taps and showers are for the trim to give to the park they're in or the beach
+  // they're by (ADR-024, ADR-029). Everything else just needs a point.
   return `[out:json][timeout:180][bbox:${box}];
 (way[leisure=park][name];relation[leisure=park][name];
 way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];
@@ -58,16 +64,23 @@ relation[place~"^(island|islet)$"](around.coast:10);
 way[natural=beach][!name](around.coast:50);
 relation[natural=beach][!name](around.coast:50););
 out geom;
+nwr[natural=beach][name](around.coast:100);
+convert sea_beach ::id = id(), osm_type = type();
+out;
+relation[route~"^(hiking|foot|walking)$"][name]->.routes;
+.routes out geom;
+way(r.routes)->.routeWays;
+nwr[amenity=parking](around.routeWays:150);
+out center;
 node[place~"^(city|suburb|town)$"][name];
 out;
 (node[tourism=viewpoint][name];
 node[natural=beach][name];way[natural=beach][name];relation[natural=beach][name];
-relation[route~"^(hiking|foot|walking)$"][name];
 nwr[amenity~"^(cafe|ice_cream|bar|pub)$"][name][opening_hours];
 nwr[shop=ice_cream][name][opening_hours];
 nwr[tourism~"^(museum|gallery)$"][name][opening_hours];
 nwr[leisure~"^(playground|dog_park)$"];
-nwr[amenity~"^(toilets|bbq)$"];);
+nwr[amenity~"^(toilets|bbq|shelter|drinking_water|shower)$"];);
 out center;`
 }
 
@@ -176,17 +189,47 @@ function nearestSuburb(position: LatLon, suburbs: Suburb[]) {
 const beachNameNear = (suburb: string) =>
   /\bBeach$/.test(suburb) ? suburb : `${suburb} Beach`
 
-function toPlace(
-  element: OverpassElement,
-  suburbs: Suburb[],
-): Place | undefined {
+// What the rest of the pull says about a place
+interface Around {
+  suburbs: Suburb[]
+  // Named beaches on the coast, by id (ADR-028)
+  seaBeaches: Set<string>
+  // Near the walking trails (ADR-027)
+  carParks: Point[]
+}
+
+const seaBeachesIn = (elements: OverpassElement[]) =>
+  new Set(
+    elements
+      .filter(({ type }) => type === 'sea_beach')
+      .map(({ id, tags = {} }) => `${tags.osm_type}/${id}`),
+  )
+
+// Only the ones anyone can park in, the same as a place
+const carParksIn = (elements: OverpassElement[]): Point[] =>
+  elements.flatMap((element) => {
+    const tags = element.tags ?? {}
+    const position = positionOf(element)
+    return tags.amenity === 'parking' && position && !isClosed(tags)
+      ? [toPoint(position)]
+      : []
+  })
+
+const routeWaysOf = (element: OverpassElement): Point[][] =>
+  (element.members ?? [])
+    .filter(
+      ({ type, role }) => type === 'way' && !SIDE_TRIP_ROLES.includes(role),
+    )
+    .map(({ geometry = [] }) => geometry.map(toPoint))
+
+function toPlace(element: OverpassElement, around: Around): Place | undefined {
   const tags = element.tags ?? {}
   const kind = kindOf(tags)
   const position = positionOf(element)
   if (!kind || !position || isClosed(tags)) return undefined
   const needsHours = NEEDS_HOURS.includes(kind)
   if (needsHours && !tags.opening_hours) return undefined
-  const suburb = nearestSuburb(position, suburbs)
+  const suburb = nearestSuburb(position, around.suburbs)
   // The query only asks for unnamed beaches on the coast (ADR-003)
   const unnamed = kind === 'beach' && !tags.name
   const name = unnamed && suburb ? beachNameNear(suburb) : tags.name
@@ -208,6 +251,14 @@ function toPlace(
     place.outline = outlineOf(element)
   }
   if (unnamed) place.unnamed = true
+  // The query only finds unnamed beaches on the coast, so they're all on the sea
+  if (kind === 'beach' && (unnamed || around.seaBeaches.has(place.id))) {
+    place.sea = true
+  }
+  if (tags.route) {
+    const walk = walkOf(routeWaysOf(element), tags, around.carParks)
+    if (walk) place.walk = walk
+  }
   return place
 }
 
@@ -272,17 +323,21 @@ export function toPlaces(elements: OverpassElement[]): Place[] {
     )
   }
 
-  const suburbs = suburbsIn(elements)
+  const around: Around = {
+    suburbs: suburbsIn(elements),
+    seaBeaches: seaBeachesIn(elements),
+    carParks: carParksIn(elements),
+  }
 
   return elements
-    .map((element) => toPlace(element, suburbs))
+    .map((element) => toPlace(element, around))
     .filter((place) => place !== undefined)
     .filter((place) => !isOffLimits(place))
     .sort((a, b) => a.id.localeCompare(b.id))
 }
 
-// A playground, dog park, toilet or barbecue from the pull, which the trim gives to the park it's in
-// or the beach it's by (ADR-024)
+// A playground, dog park, toilet, barbecue, shelter, tap or shower from the pull, which the trim
+// gives to the park it's in or the beach it's by (ADR-024, ADR-029)
 export interface FacilityPoint {
   id: string
   facility: Facility
@@ -290,11 +345,23 @@ export interface FacilityPoint {
   lon: number
 }
 
+// A bus stop or a carport is a shelter too, but not shade you'd go to a park for
+const NOT_SHADE = ['public_transport', 'parking']
+
 function facilityOf(tags: Record<string, string>): Facility | undefined {
   if (tags.leisure === 'playground') return 'playground'
   if (tags.leisure === 'dog_park') return 'dog_park'
-  if (tags.amenity === 'toilets') return 'toilets'
+  if (tags.amenity === 'toilets') {
+    return /^(yes|designated)$/.test(tags.wheelchair ?? '')
+      ? 'accessible_toilets'
+      : 'toilets'
+  }
   if (tags.amenity === 'bbq') return 'bbq'
+  if (tags.amenity === 'shelter') {
+    return NOT_SHADE.includes(tags.shelter_type ?? '') ? undefined : 'shade'
+  }
+  if (tags.amenity === 'drinking_water') return 'drinking_water'
+  if (tags.amenity === 'shower') return 'showers'
   return undefined
 }
 
@@ -514,6 +581,11 @@ function beachFor(point: FacilityPoint, beaches: Place[]): Place | undefined {
   return smallest(near, (beach) => distanceKm(point, beach))
 }
 
+// Accessible toilets are toilets as well, and a copy of the app from before ADR-029 only knows
+// toilets, so the place gets both and the card shows one
+const alsoCounts = (facility: Facility): Facility[] =>
+  facility === 'accessible_toilets' ? [facility, 'toilets'] : [facility]
+
 // A facility goes to one park at most, so a playground on the line between two parks doesn't show
 // on both, and to one beach at most. A park and a beach can share one, since the toilets in Bell
 // Park, about 60 m from Rockingham Beach's pin, are the beach's toilets too.
@@ -524,7 +596,9 @@ function withFacilities(places: Place[], points: FacilityPoint[]): Place[] {
   for (const point of points) {
     for (const owner of [parkFor(point, parks), beachFor(point, beaches)]) {
       if (owner) {
-        found.set(owner, (found.get(owner) ?? new Set()).add(point.facility))
+        const has = found.get(owner) ?? new Set()
+        for (const facility of alsoCounts(point.facility)) has.add(facility)
+        found.set(owner, has)
       }
     }
   }
@@ -536,8 +610,8 @@ function withFacilities(places: Place[], points: FacilityPoint[]): Place[] {
   })
 }
 
-// What the app gets from the raw pull. Overpass puts a route at the centre of the whole thing,
-// so a long trail that only starts in Perth (the Bibbulmun lands near Albany) is no use as a walk.
+// What the app gets from the raw pull. A route's pin is the middle of the whole thing, so a long
+// trail that only starts in Perth (the Bibbulmun lands near Albany) is no use as a walk.
 // The size filter and the pins need the outlines, so they run before they're dropped. Names get
 // tidied before doubles get merged, and the merge comes after the size filter so a small double
 // can't knock out a big one. The facilities get matched after the merge, so they only go to parks
