@@ -79,7 +79,7 @@ describe('quizmeisters', () => {
     ])
   })
 
-  it('leaves out venues with no trivia, outside Perth or not in the table, and says so', async () => {
+  it('leaves out venues with no trivia or outside Perth, and says so', async () => {
     const lines: string[] = []
     await quizmeisters({
       ...quiet,
@@ -90,8 +90,8 @@ describe('quizmeisters', () => {
       expect.arrayContaining([
         'Quiz Meisters listed 8 quiz nights',
         'Quiz Meisters, outside Perth, left out: Spinifex Brewery Cable Beach (Cable Beach)',
-        "Quiz Meisters, unknown venues, left out: Baillie Hill (East Victoria Park), Henry M's (Manning)",
-        'Quiz Meisters: 10 sessions',
+        'Quiz Meisters, unknown venues, left out: none',
+        'Quiz Meisters: 14 sessions',
       ]),
     )
   })
