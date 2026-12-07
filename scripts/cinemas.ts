@@ -393,7 +393,8 @@ function nightsIn(html: string): Night[] {
 }
 
 // A film's page has a button for each of its sessions with the time on it, like TUE 08/12 7:45PM,
-// then its duration, like 1h and 42m, and its price range, like $19.00 - $35.00
+// then its duration, like 1h and 42m, and its price range with a list of its tickets, like
+// Beanbag $24.00 and Group 5+ $19.00
 const PERFORMANCE =
   /<button[^>]*?\sdata-performance="(\d+:\d+)"[^>]*>[\s\S]*?<span\s+class="event_time[^"]*">\s*([^<]*?)\s*<\/span>/g
 const SESSION_TIME =
@@ -401,8 +402,13 @@ const SESSION_TIME =
 const DURATION =
   /Duration\s*<\/span>\s*<\/div>\s*<span[^>]*>\s*([^<]*?)\s*<\/span>/
 const LENGTH = /^(?:(\d+)h)?(?:\s*and\s*)?(?:(\d+)m)?$/
-const PRICE_RANGE =
-  /Price Range\s*<\/span>\s*<\/div>\s*<div[^>]*>\s*<span[^>]*>\s*([^<]*?)\s*<\/span>/
+const TICKET_LIST =
+  /Price Range\s*<\/span>\s*<\/div>\s*<div[^>]*>\s*<span[^>]*>[^<]*<\/span>\s*<ul[^>]*>([\s\S]*?)<\/ul>/
+const TICKET = /<li>\s*([^<$]*?)\s*\$(\d+(?:\.\d{2})?)\s*<\/li>/g
+// A ticket one person can't buy on their own: Group 5+, Double Beanbed (sold in twos), a family
+// pack or bundle, and the companion card, which is free for a carer. A concession still counts.
+const NOT_FOR_ONE =
+  /\bgroup\b|\d\s*\+|\bdouble\b|\bfamily\b|\bpack(?:age)?\b|\bbundle\b|\bcompanion\b/i
 
 interface FilmPage {
   times: Map<string, string>
@@ -419,9 +425,9 @@ function filmPageIn(html: string): FilmPage {
     length && (length[1] || length[2])
       ? Number(length[1] ?? 0) * 60 + Number(length[2] ?? 0)
       : undefined
-  const prices = [
-    ...(PRICE_RANGE.exec(html)?.[1] ?? '').matchAll(/\$(\d+(?:\.\d{2})?)/g),
-  ].map(([, amount]) => Number(amount))
+  const prices = [...(TICKET_LIST.exec(html)?.[1] ?? '').matchAll(TICKET)]
+    .filter(([, ticket]) => !NOT_FOR_ONE.test(ticket))
+    .map(([, , amount]) => Number(amount))
   return {
     times,
     ...(minutes && { minutes }),

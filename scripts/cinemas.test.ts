@@ -281,7 +281,7 @@ describe('rooftopMovies', () => {
     }
   })
 
-  it("takes the start from the film's page, the end from its duration and the cheapest price in its range", async () => {
+  it("takes the start from the film's page, the end from its duration and the price from its cheapest ticket for one person", async () => {
     const events = await rooftopMovies(quiet).fetchEvents(
       fakeSite(rooftopPages()).fetcher,
     )
@@ -297,7 +297,7 @@ describe('rooftopMovies', () => {
       lat: -31.94907,
       lon: 115.85699,
       price: 'paid',
-      priceFrom: 19,
+      priceFrom: 24,
       url: 'https://rooftopmovies.com.au/movie/edward-scissorhands-2#8556:4123',
       source: 'rooftop-movies',
       credit: 'Sessions from Rooftop Movies',
@@ -358,18 +358,51 @@ describe('rooftopMovies', () => {
     )
   })
 
-  it('counts a film with no duration as on till midnight and with no price range as just paid', async () => {
-    const edward = fixture('rooftop-movies/edward-scissorhands-2.html')
-      .replace('1h and 42m', '')
-      .replace('$19.00 - $35.00', '')
+  it('counts a film with no duration as on till midnight', async () => {
+    const edward = fixture('rooftop-movies/edward-scissorhands-2.html').replace(
+      '1h and 42m',
+      '',
+    )
     const events = await rooftopMovies(quiet).fetchEvents(
       fakeSite(rooftopPages({ 'edward-scissorhands-2': edward })).fetcher,
     )
     expect(events[0]).toMatchObject({
       name: 'Edward Scissorhands',
       end: '2026-12-09T00:00:00+08:00',
-      price: 'paid',
     })
-    expect(events[0].priceFrom).toBeUndefined()
   })
+
+  async function edwardWithTickets(tickets: string) {
+    const edward = fixture('rooftop-movies/edward-scissorhands-2.html').replace(
+      /<ul[\s\S]*?<\/ul>/,
+      tickets,
+    )
+    const events = await rooftopMovies(quiet).fetchEvents(
+      fakeSite(rooftopPages({ 'edward-scissorhands-2': edward })).fetcher,
+    )
+    return events[0]
+  }
+
+  it('counts a concession but not a group, double or package deal as the cheapest ticket', async () => {
+    const edward = await edwardWithTickets(
+      '<ul><li>Group 5+   $10.00</li><li>Double Beanbed   $11.00</li><li>Family Pack   $12.00</li>' +
+        '<li>Companion Card   $0.00</li><li>Concession   $18.00</li><li>Beanbag   $24.00</li></ul>',
+    )
+    expect(edward.priceFrom).toBe(18)
+  })
+
+  it.each([
+    ['only gives a range', ''],
+    [
+      'only lists deals',
+      '<ul><li>Group 5+   $19.00</li><li>Double Beanbed   $35.00</li></ul>',
+    ],
+  ])(
+    'leaves the price off and keeps it plain paid when the price range %s',
+    async (_, tickets) => {
+      const edward = await edwardWithTickets(tickets)
+      expect(edward.price).toBe('paid')
+      expect(edward.priceFrom).toBeUndefined()
+    },
+  )
 })
