@@ -83,10 +83,34 @@ export const WANNEROO_VENUES = new Map<string, Venue>([
     'Addison Park, Merriwa',
     { name: 'Addison Park, Merriwa', lat: -31.67051, lon: 115.71337 },
   ],
+  // way/1587960491
+  [
+    'Alkimos Aquatic Recreation Centre',
+    {
+      name: 'Alkimos Aquatic Recreation Centre',
+      lat: -31.6164,
+      lon: 115.69424,
+    },
+  ],
   // way/184811895
   [
     'Belhaven Park, Quinns Rocks',
     { name: 'Belhaven Park, Quinns Rocks', lat: -31.65652, lon: 115.69447 },
+  ],
+  // node/276380169
+  [
+    'Clarkson Library',
+    { name: 'Clarkson Library', lat: -31.68938, lon: 115.71733 },
+  ],
+  // way/1531554267, Dordaak Kepup - Library and Youth Innovation Hub, in Landsdale
+  [
+    'Dordaak Kepup Library',
+    { name: 'Dordaak Kepup Library', lat: -31.80701, lon: 115.86334 },
+  ],
+  // way/686011892
+  [
+    'Girrawheen Library',
+    { name: 'Girrawheen Library', lat: -31.83969, lon: 115.83872 },
   ],
   // way/25635435
   [
