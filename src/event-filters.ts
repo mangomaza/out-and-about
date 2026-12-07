@@ -37,11 +37,19 @@ function tooLateToJoin(event: Event, now: Date): boolean {
   )
 }
 
+// Before 5 am it's still last night. A listing that only gives its days counts as on from
+// midnight, but a market or a programme on a permit hasn't started at 2 am, so it waits till then.
+// It still counts late in the evening, since some, like SkyVista, run into the night.
+const DAY_STARTS_HOUR = 5
+
+const isSmallHours = (now: Date) => perthTime(now).hour < DAY_STARTS_HOUR
+
 // Now means it's on right now or starts later today, Perth time
 export function isOnNowOrLaterToday(event: Event, now: Date): boolean {
   return (
     overlaps(event, now, addDays(startOfPerthDay(now), 1)) &&
-    !tooLateToJoin(event, now)
+    !tooLateToJoin(event, now) &&
+    !(event.allDay && isSmallHours(now))
   )
 }
 
