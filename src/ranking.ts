@@ -2,6 +2,7 @@ import { distanceKm, type LatLon } from './distance.ts'
 import {
   GROUPS,
   GROUP_OF,
+  NO_ROOF,
   SUNSET_KINDS,
   type Group,
   type Kind,
@@ -48,18 +49,20 @@ const isSunsetSpot = ({ place }: Nearby<Rankable>) =>
 const sunsetSpotsFirst: Order = (a, b) =>
   Number(isSunsetSpot(b)) - Number(isSunsetSpot(a)) || closestFirst(a, b)
 
-const isOutdoors = ({ place }: Nearby<Rankable>) =>
-  GROUP_OF[place.kind] === 'outdoors'
+const isOutdoors = ({ place }: Nearby<Rankable>) => NO_ROOF.includes(place.kind)
 
-// When rain's likely the outdoor places go under everything with a roof. Events stay where they'd
-// be, since there's no knowing if they're inside (ADR-019).
+// When rain's likely the outdoor places, public art, the zoo and markets go under everything with a
+// roof. Events stay where they'd be, since there's no knowing if they're inside (ADR-019, ADR-034).
 const outdoorsLast: Order = (a, b) =>
   Number(isOutdoors(a)) - Number(isOutdoors(b)) || closestFirst(a, b)
 
-// On a 35° day the beach goes first, then the air conditioned museums and galleries (ADR-019)
+const AIR_CONDITIONED: readonly Kind[] = ['museum', 'gallery', 'aquarium']
+
+// On a 35° day the beach goes first, then the air conditioned museums, galleries and aquarium
+// (ADR-019)
 export function heatRank(kind: Kind): number {
   if (kind === 'beach') return 0
-  return GROUP_OF[kind] === 'culture' ? 1 : 2
+  return AIR_CONDITIONED.includes(kind) ? 1 : 2
 }
 const coolestFirst: Order = (a, b) =>
   heatRank(a.place.kind) - heatRank(b.place.kind) || closestFirst(a, b)

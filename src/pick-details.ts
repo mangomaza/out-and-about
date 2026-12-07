@@ -13,6 +13,11 @@ const KIND_LABELS: Record<Kind, string> = {
   bar: 'Bar',
   museum: 'Museum',
   gallery: 'Gallery',
+  restaurant: 'Restaurant',
+  market: 'Market',
+  art: 'Public art',
+  zoo: 'Zoo',
+  aquarium: 'Aquarium',
   event: 'Event',
 }
 

@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { FACILITIES, type Place, type Suburb } from '../src/place.ts'
 import { encodePhotos } from './encode-photos.ts'
 import {
-  isAlwaysOpen,
+  isOpenRoundTheClock,
   isNeverOpen,
   placesWithHours,
   weeklyHours,
@@ -184,9 +184,11 @@ function logHours(places: Place[], today: Date) {
   const weeks = tags.map((tag) => weeklyHours(tag, today))
   const unreadable = weeks.filter((week) => week === undefined).length
   const shut = weeks.filter((week) => week && isNeverOpen(week)).length
-  const allHours = weeks.filter((week) => week && isAlwaysOpen(week)).length
+  const allHours = weeks.filter(
+    (week) => week && isOpenRoundTheClock(week),
+  ).length
   console.log(
-    `Opening hours: dropped ${unreadable} of ${tags.length} it couldn't read, ${shut} shut all week and ${allHours} open around the clock`,
+    `Opening hours: dropped ${unreadable} of ${tags.length} it couldn't read, ${shut} shut all week and ${allHours} open round the clock or all day with no times`,
   )
 }
 

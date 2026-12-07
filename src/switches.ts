@@ -3,6 +3,7 @@ import {
   describeShut,
   describeTonight,
   describeWeekend,
+  isDinnerTime,
   isOpenThisWeekend,
   isOpenTonight,
   minutesLeftOpen,
@@ -19,7 +20,7 @@ import {
   tonight,
   weekendName,
 } from './event-filters.ts'
-import { GROUP_OF, type Place } from './place.ts'
+import { FREE_ANY_TIME, type Place } from './place.ts'
 import type { Conditions } from './ranking.ts'
 import type { SunTimes } from './sun.ts'
 import { isHot, isWet, type Forecast } from './weather.ts'
@@ -97,10 +98,10 @@ function isAfterDark(now: Date, { sunrise, sunset }: SunTimes): boolean {
   )
 }
 
-// Outdoor places are free. A museum or gallery is when it's tagged fee=no, and the trim never
-// marks a café, ice cream shop or bar as free.
+// Outdoor places and public art are free. A museum or gallery is when it's tagged fee=no, and the
+// trim never marks a café, bar, restaurant, market or zoo as free.
 export const isFree = (place: Place) =>
-  GROUP_OF[place.kind] === 'outdoors' || place.free === true
+  FREE_ANY_TIME.includes(place.kind) || place.free === true
 
 // Where in the week a switch looks from. From Sunday evening the weekend switch means next weekend,
 // so every one of its openings counts, the same as looking from Monday morning. Tonight looks from
@@ -110,11 +111,16 @@ const lookingFrom = (when: When, now: Date) =>
     ? 0
     : perthWeekMinute(lookingAt(when, now))
 
-// A place with no hours is an outdoor one, which is always there
+// A place with no hours is an outdoor one or public art, which is always there. A restaurant is for
+// dinner, so Now leaves it out before 5 pm even when it's open for lunch, and Tonight starts after
+// that anyway (ADR-034).
 function isOn(place: Place, when: When, at: number): boolean {
   if (!place.hours) return true
   if (when === 'now')
-    return minutesLeftOpen(place.hours, at) >= OPEN_FOR_AT_LEAST
+    return (
+      (place.kind !== 'restaurant' || isDinnerTime(at)) &&
+      minutesLeftOpen(place.hours, at) >= OPEN_FOR_AT_LEAST
+    )
   if (when === 'tonight')
     return isOpenTonight(place.hours, at, OPEN_TONIGHT_FOR)
   return isOpenThisWeekend(place.hours, at, OPEN_FOR_AT_LEAST)

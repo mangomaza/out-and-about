@@ -91,23 +91,40 @@ export const isNeverOpen = (hours: WeeklyHours) =>
   hours.every((openings) => openings.length === 0)
 
 // Nothing the app lists is really open around the clock in Perth, so 24/7 on a café or a gallery is
-// a tagging slip, and it was putting a Waterford gallery on screen at 9 pm from Fremantle
-export const isAlwaysOpen = (hours: WeeklyHours) =>
-  hours.every((openings) =>
+// a tagging slip, and it was putting a Waterford gallery on screen at 9 pm from Fremantle. So is a
+// day with no times, like a market tagged "Sa,Su", which would be on at 3 am (ADR-034).
+export const isOpenRoundTheClock = (hours: WeeklyHours) =>
+  hours.some((openings) =>
     openings.some(([open, close]) => open === 0 && close >= DAY),
   )
 
-// Free only counts a museum or gallery tagged fee=no, and never a café, ice cream shop or bar
+// Restaurants only show for dinner, so one that always shuts by 6 pm, a breakfast and lunch place,
+// would hardly ever show (ADR-034)
+const EVENING = 18 * 60
+const isLunchOnly = (place: Place, hours: WeeklyHours) =>
+  place.kind === 'restaurant' &&
+  hours.every((openings) => openings.every(([, close]) => close <= EVENING))
+
+// A market that's on every day of the week is a food hall or a row of shops, like the Food Hall
+// mapped as one in Canning Vale on 7 Dec (ADR-034)
+const isEveryDay = (place: Place, hours: WeeklyHours) =>
+  place.kind === 'market' && hours.every((openings) => openings.length > 0)
+
+// Free only counts a museum or gallery tagged fee=no, and never a café, ice cream shop, bar,
+// restaurant, market or zoo
 const CAN_BE_FREE: Kind[] = ['museum', 'gallery']
 
 // Turns the opening_hours tag into the week the app checks against, from today, and drops a place
-// whose hours can't be read, that's shut all week or that says it never shuts (ADR-012)
+// whose hours can't be read, that's shut all week or that says it never shuts (ADR-012), and a
+// restaurant that's never open for dinner or a market that's on every day (ADR-034)
 function withHours(place: Place, today: Date): Place | undefined {
   if (!NEEDS_HOURS.includes(place.kind)) return place
   const hours = place.openingHours
     ? weeklyHours(place.openingHours, today)
     : undefined
-  if (!hours || isNeverOpen(hours) || isAlwaysOpen(hours)) return undefined
+  if (!hours || isNeverOpen(hours) || isOpenRoundTheClock(hours))
+    return undefined
+  if (isLunchOnly(place, hours) || isEveryDay(place, hours)) return undefined
   const free = CAN_BE_FREE.includes(place.kind) && place.fee === 'no'
   return free ? { ...place, hours, free } : { ...place, hours }
 }

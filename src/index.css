@@ -478,6 +478,26 @@ button {
   --kind: var(--kind-culture);
   --scene-y: 50%;
 }
+.pick[data-kind='restaurant'] {
+  --kind: var(--kind-food);
+  --scene-y: 70%;
+}
+.pick[data-kind='market'] {
+  --kind: var(--kind-event);
+  --scene-y: 65%;
+}
+.pick[data-kind='art'] {
+  --kind: var(--kind-culture);
+  --scene-y: 55%;
+}
+.pick[data-kind='zoo'] {
+  --kind: var(--kind-culture);
+  --scene-y: 50%;
+}
+.pick[data-kind='aquarium'] {
+  --kind: var(--kind-culture);
+  --scene-y: 45%;
+}
 .pick[data-kind='event'] {
   --kind: var(--kind-event);
   --scene-y: 75%;

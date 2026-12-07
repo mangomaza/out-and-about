@@ -42,6 +42,7 @@ import {
 
 const WIDEN_LABELS: Record<Widening, (now: Date) => string> = {
   drive: () => 'Try Drive',
+  tonight: () => 'Try tonight',
   weekend: (now) => `Try ${weekendName(now).toLowerCase()}`,
   'paid too': () => 'Show paid ones too',
   'all kinds': () => 'Show all kinds',

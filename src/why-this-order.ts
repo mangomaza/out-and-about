@@ -1,5 +1,5 @@
 import { clockLabel } from './perth-time.ts'
-import { GROUP_OF, SUNSET_KINDS, type Kind } from './place.ts'
+import { NO_ROOF, SUNSET_KINDS, type Kind } from './place.ts'
 import { heatRank, type Conditions } from './ranking.ts'
 
 // One plain line above the picks on why they're in this order, from what the ranking did to this
@@ -33,7 +33,7 @@ export function describeOrder(
   sunset?: Date,
 ): string {
   const usual = usualOrder(kinds, round)
-  const isOutdoors = (kind: Kind) => GROUP_OF[kind] === 'outdoors'
+  const isOutdoors = (kind: Kind) => NO_ROOF.includes(kind)
   if (
     conditions === 'sunset' &&
     sunset &&

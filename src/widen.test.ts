@@ -23,6 +23,7 @@ describe('wideningsFor', () => {
   it('offers every switch that would find something', () => {
     expect(offered(narrowest, () => true)).toEqual([
       'drive',
+      'tonight',
       'weekend',
       'paid too',
     ])
@@ -35,7 +36,7 @@ describe('wideningsFor', () => {
 
   it('changes just the one switch', () => {
     const [weekend] = wideningsFor(
-      { ...narrowest, mode: 'drive', freeOnly: false },
+      { ...narrowest, mode: 'drive', when: 'tonight', freeOnly: false },
       () => true,
     )
     expect(weekend.choices).toEqual({
@@ -73,6 +74,7 @@ describe('wideningsFor', () => {
   it('offers all kinds when a mood is chosen, in the order things sit on screen', () => {
     expect(offered({ ...narrowest, mood: 'culture' }, () => true)).toEqual([
       'drive',
+      'tonight',
       'weekend',
       'paid too',
       'all kinds',
@@ -120,7 +122,7 @@ describe('describeNothing', () => {
   it('names the mood when one is chosen', () => {
     expect(
       describeNothing({ ...narrowest, mood: 'whats on' }, true, wednesday),
-    ).toBe('No free events within 2 km right now.')
+    ).toBe('No free events or markets within 2 km right now.')
     expect(
       describeNothing(
         { ...narrowest, freeOnly: false, mood: 'coffee' },
@@ -128,6 +130,9 @@ describe('describeNothing', () => {
         wednesday,
       ),
     ).toBe('No cafés within 2 km right now.')
+    expect(
+      describeNothing({ ...narrowest, mood: 'culture' }, true, wednesday),
+    ).toBe('No free museums, galleries, art or zoos within 2 km right now.')
   })
 
   it('says for kids with With kids on', () => {
@@ -141,6 +146,20 @@ describe('describeNothing', () => {
         wednesday,
       ),
     ).toBe('No free outdoor places for kids within 2 km right now.')
+  })
+
+  it('says when dinner starts rather than that nothing is open, before 5 pm on Now', () => {
+    const noon = new Date('2026-12-09T12:00:00+08:00')
+    const dinner: Choices = { ...narrowest, freeOnly: false, mood: 'dinner' }
+    expect(describeNothing(dinner, true, noon)).toBe(
+      'Dinner picks start at 5 pm.',
+    )
+    expect(describeNothing(dinner, true, wednesday)).toBe(
+      'No restaurants within 2 km right now.',
+    )
+    expect(describeNothing({ ...dinner, when: 'tonight' }, true, noon)).toBe(
+      'No restaurants within 2 km tonight.',
+    )
   })
 
   it('names Tonight', () => {
@@ -163,7 +182,7 @@ describe('describeNothing', () => {
         true,
         wednesday,
       ),
-    ).toBe('No free events within 2 km tonight.')
+    ).toBe('No free events or markets within 2 km tonight.')
   })
 
   it('says next weekend on a Sunday night', () => {

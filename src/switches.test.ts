@@ -182,6 +182,51 @@ describe('free only', () => {
     expect(isFree(place('beach'))).toBe(true)
     expect(isFree(cafe)).toBe(false)
   })
+
+  it('counts public art as free, and never a zoo, an aquarium, a market or a restaurant', () => {
+    expect(isFree(place('art'))).toBe(true)
+    for (const kind of ['zoo', 'aquarium', 'market', 'restaurant'] as const) {
+      expect(isFree(place(kind, { hours: weekdays(540, 1020) }))).toBe(false)
+    }
+  })
+})
+
+describe('placesFor, restaurants', () => {
+  const now = { when: 'now', freeOnly: false } as const
+  const tonight = { when: 'tonight', freeOnly: false } as const
+  // 11 am to 10 pm on weekdays
+  const restaurant = place('restaurant', { hours: weekdays(660, 1320) })
+
+  it('leaves them out of Now before 5 pm, even when they are open', () => {
+    expect(
+      placesFor([restaurant], now, perth('2026-12-07T12:00'), sun),
+    ).toEqual([])
+    expect(
+      placesFor([restaurant], now, perth('2026-12-07T16:59'), sun),
+    ).toEqual([])
+  })
+
+  it('keeps them in Now from 5 pm while they are open', () => {
+    expect(
+      placesFor([restaurant], now, perth('2026-12-07T17:00'), sun),
+    ).toEqual([restaurant])
+    expect(
+      placesFor([restaurant], now, perth('2026-12-07T21:45'), sun),
+    ).toEqual([])
+  })
+
+  it('keeps them for Tonight, even when planning from the morning', () => {
+    expect(placesFor([restaurant], tonight, mondayMorning, sun)).toEqual([
+      restaurant,
+    ])
+  })
+
+  it("leaves the rest of Now's places alone in the morning", () => {
+    expect(placesFor([park, cafe], now, mondayMorning, sun)).toEqual([
+      park,
+      cafe,
+    ])
+  })
 })
 
 describe('describeOpening', () => {

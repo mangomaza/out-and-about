@@ -23,6 +23,11 @@ const KIND_COLOURS: Record<Kind, string> = {
   bar: 'food',
   museum: 'culture',
   gallery: 'culture',
+  art: 'culture',
+  zoo: 'culture',
+  aquarium: 'culture',
+  restaurant: 'food',
+  market: 'event',
   event: 'event',
 }
 
