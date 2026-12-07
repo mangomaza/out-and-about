@@ -57,6 +57,17 @@ export const STIRLING_VENUES = new Map<string, Venue>([
     'Scarborough Primary School',
     { name: 'Scarborough Primary School', lat: -31.89697, lon: 115.76708 },
   ],
+  // way/468718995, the Herb Graham Recreation Centre on Ashbury Crescent, which the City renamed
+  // Stirling Leisure Mirrabooka. The listing has an en dash in the name.
+  [
+    'Stirling Leisure \u2013 Mirrabooka',
+    { name: 'Stirling Leisure Mirrabooka', lat: -31.86691, lon: 115.86131 },
+  ],
+  // way/145972277, Inglewood Library
+  [
+    'Stirling Libraries - Inglewood',
+    { name: 'Inglewood Library', lat: -31.92093, lon: 115.88551 },
+  ],
 ])
 
 export const WANNEROO_VENUES = new Map<string, Venue>([
@@ -88,6 +99,15 @@ export const WANNEROO_VENUES = new Map<string, Venue>([
   [
     'The Central',
     { name: 'The Central, Butler', lat: -31.6365, lon: 115.6994 },
+  ],
+  // way/243606447, which the library's events give by its own name
+  [
+    'Wanneroo Library and Cultural Centre',
+    {
+      name: 'Wanneroo Library and Cultural Centre',
+      lat: -31.75066,
+      lon: 115.80558,
+    },
   ],
   // way/243606447, the Wanneroo Library and Cultural Centre, which has the gallery and museum in it
   [
