@@ -6,7 +6,7 @@ import {
   type PhotosFile,
   WEBP_QUALITY,
   shippedFile,
-  stripHeight,
+  shippedSize,
 } from './photos.ts'
 
 // Only the shipped places' photos go in the site, re-encoded from the data branch's JPEGs to WebP
@@ -38,7 +38,7 @@ export async function encodePhotos(
       const image = sharp(source)
       const { width = 0 } = await image.metadata()
       const { size } = await image
-        .resize({ width, height: stripHeight(width), position: 'centre' })
+        .resize({ ...shippedSize(width), position: 'centre' })
         .webp({ quality: WEBP_QUALITY })
         .toFile(join(to, 'photos', shippedFile(file)))
       before += (await stat(source)).size

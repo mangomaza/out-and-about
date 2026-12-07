@@ -8,19 +8,28 @@ const MIN_WIDTH = 800
 // A panorama like Hyde Park's comes out 960 by 215, a thin strip on a card whatever it does with
 // it. The widest that's left on the 6 Dec pull is 2:1.
 const MAX_ASPECT = 2.5
-// The deploy re-encodes each shipped photo to WebP at this quality, about 40% of Commons' JPEG
-// (ADR-011). 20 was smaller, but it smeared dark leaves, and nearly every photo is a park.
-export const WEBP_QUALITY = 30
+// The deploy re-encodes each shipped photo to WebP at this quality (ADR-011). 20 was smaller, but
+// it smeared dark leaves, and nearly every photo is a park. At 720 px, 35 kept the Norfolk pines and
+// the canopy at Russell Square a little crisper than 30 for about 10% more.
+export const WEBP_QUALITY = 35
 
-// A card only shows a 9:2 strip from the middle of its photo (.pick-picture img in index.css), so
-// the deploy crops to that and ships under half the bytes. Change both together.
-const STRIP_ASPECT = 9 / 2
-export const stripHeight = (width: number) => Math.round(width / STRIP_ASPECT)
+// The deck card's photo is about 60% of a card that's about 350 CSS px wide, so it's close to 4:3
+// on most phones, and object-fit: cover trims the rest (ADR-031). 720 px is a bit over 2x, which
+// still looks sharp under the soft grade, and it's the width I wanted in the first place.
+const SHIPPED_WIDTH = 720
+const CARD_ASPECT = 4 / 3
+
+// The size the deploy crops and shrinks a photo to, from the middle. A photo narrower than 720
+// isn't blown up.
+export function shippedSize(width: number): { width: number; height: number } {
+  const shipped = Math.min(width, SHIPPED_WIDTH)
+  return { width: shipped, height: Math.round(shipped / CARD_ASPECT) }
+}
 
 // The settings are in the name, so changing them renames every photo and a phone that cached the
 // old one (ADR-010) never keeps showing it
 export const shippedFile = (file: string) =>
-  file.replace(/\.jpg$/, `-9x2-q${WEBP_QUALITY}.webp`)
+  file.replace(/\.jpg$/, `-4x3-${SHIPPED_WIDTH}-q${WEBP_QUALITY}.webp`)
 
 // One photo on the data branch, keyed by the Wikidata id it came from in photos.json
 export interface StoredPhoto extends Omit<Photo, 'src'> {
@@ -163,8 +172,7 @@ export function withPhotos(
     }
     const photo: Photo = {
       src: `photos/${shippedFile(stored.file)}`,
-      width: stored.width,
-      height: stripHeight(stored.width),
+      ...shippedSize(stored.width),
       author: stored.author,
       licence: stored.licence,
       licenceUrl: stored.licenceUrl,
