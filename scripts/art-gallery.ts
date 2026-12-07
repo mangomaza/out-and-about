@@ -152,9 +152,8 @@ const slugOf = (url: string) =>
   new URL(url).pathname.split('/').filter(Boolean).at(-1)
 
 function toEvent(card: GalleryCard, start: Date): Event {
-  const end = new Date(
-    start.getTime() + (lengthIn(card.when) ?? GUESSED_MINUTES) * 60_000,
-  )
+  const length = lengthIn(card.when)
+  const end = new Date(start.getTime() + (length ?? GUESSED_MINUTES) * 60_000)
   return {
     id: `${SOURCE}:${slugOf(card.url)}:${toPerthIso(start).slice(0, 16)}`,
     kind: 'event',
@@ -162,6 +161,7 @@ function toEvent(card: GalleryCard, start: Date): Event {
     type: 'tour',
     start: toPerthIso(start),
     end: toPerthIso(end),
+    ...(length === undefined && { endGuessed: true as const }),
     allDay: false,
     venue: GALLERY.name,
     lat: GALLERY.lat,

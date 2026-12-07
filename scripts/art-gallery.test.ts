@@ -92,6 +92,7 @@ describe('artGallery', () => {
       type: 'tour',
       start: '2026-12-07T11:00:00+08:00',
       end: '2026-12-07T12:00:00+08:00',
+      endGuessed: true,
       allDay: false,
       venue: 'Art Gallery of Western Australia',
       lat: -31.95062,
@@ -135,6 +136,7 @@ describe('artGallery', () => {
       fakeSite(withLength).fetcher,
     )
     expect(first.end).toBe('2026-12-07T11:45:00+08:00')
+    expect(first).not.toHaveProperty('endGuessed')
   })
 
   it('throws when the page has no cards, so the run warns', async () => {

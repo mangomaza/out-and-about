@@ -197,6 +197,7 @@ export function quizEvents(
     type: 'quiz',
     start: toPerthIso(start),
     end: toPerthIso(end),
+    endGuessed: true,
     allDay: false,
     venue: venue.name,
     lat: venue.lat,

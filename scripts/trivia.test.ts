@@ -178,6 +178,7 @@ describe('quizEvents', () => {
       type: 'quiz',
       start: '2026-12-08T18:30:00+08:00',
       end: '2026-12-08T20:30:00+08:00',
+      endGuessed: true,
       allDay: false,
       venue: 'Stories',
       lat: -31.9505,
