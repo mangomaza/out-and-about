@@ -64,6 +64,18 @@ describe('describeOrder', () => {
     )
   })
 
+  it('says the outdoor spots went last in the dark', () => {
+    expect(lineFor([park, cafe, museum], 'dark')).toBe(
+      "It's dark, so outdoor spots go last",
+    )
+  })
+
+  it("doesn't mention the dark when everything's outdoors", () => {
+    expect(lineFor([park, place('beach', 0.5)], 'dark')).toBe(
+      'A mix of kinds, closest first',
+    )
+  })
+
   it('counts public art, the zoo and markets as outdoors in the rain', () => {
     const art = place('art', 0.2)
     const zoo = place('zoo', 0.6)

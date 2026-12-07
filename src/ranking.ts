@@ -11,8 +11,8 @@ import {
 export type Mode = 'walk' | 'drive'
 
 // What the time of day and the weather do to the order, for Now only. One at a time, and
-// conditionsFor in switches.ts picks which (ADR-017, ADR-019).
-export type Conditions = 'usual' | 'sunset' | 'wet' | 'hot'
+// conditionsFor in switches.ts picks which (ADR-017, ADR-019, ADR-041).
+export type Conditions = 'usual' | 'sunset' | 'wet' | 'dark' | 'hot'
 
 export const RANGE_KM: Record<Mode, number> = { walk: 2, drive: 15 }
 export const ROUND_SIZE = 4
@@ -51,8 +51,9 @@ const sunsetSpotsFirst: Order = (a, b) =>
 
 const isOutdoors = ({ place }: Nearby<Rankable>) => NO_ROOF.includes(place.kind)
 
-// When rain's likely the outdoor places, public art, the zoo and markets go under everything with a
-// roof. Events stay where they'd be, since there's no knowing if they're inside (ADR-019, ADR-034).
+// When rain's likely or it's dark, the outdoor places, public art, the zoo and markets go under
+// everything with a roof. Events stay where they'd be, since there's no knowing if they're inside
+// (ADR-019, ADR-034, ADR-041).
 const outdoorsLast: Order = (a, b) =>
   Number(isOutdoors(a)) - Number(isOutdoors(b)) || closestFirst(a, b)
 
@@ -71,12 +72,13 @@ const ORDERS: Record<Conditions, Order> = {
   usual: closestFirst,
   sunset: sunsetSpotsFirst,
   wet: outdoorsLast,
+  dark: outdoorsLast,
   hot: coolestFirst,
 }
 
-// In the rain the outdoors line goes after food and drink and culture, so a spare slot goes to a
-// café before a second park. Events stay last.
-const WET_GROUPS: readonly Group[] = [
+// In the rain or the dark the outdoors line goes after food and drink and culture, so a spare slot
+// goes to a café before a second park. Events stay last.
+const ROOF_FIRST_GROUPS: readonly Group[] = [
   'food and drink',
   'culture',
   'outdoors',
@@ -159,7 +161,8 @@ export function roundsOf<T extends Rankable>(
   oneGroup = false,
 ): T[][] {
   const order = ORDERS[conditions]
-  const groups = conditions === 'wet' ? WET_GROUPS : GROUPS
+  const groups =
+    ORDERS[conditions] === outdoorsLast ? ROOF_FIRST_GROUPS : GROUPS
   const lines = linesByGroup(nearbyPlaces(places, here, mode), order, groups)
   const rounds: T[][] = []
   while (lines.some((line) => line.length > 0)) {

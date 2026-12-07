@@ -444,8 +444,46 @@ describe('conditionsFor', () => {
   })
 
   it("changes nothing when the forecast doesn't cover the hour", () => {
-    expect(conditionsFor('now', perth('2026-12-08T14:00'), sun, wet)).toBe(
+    const tuesday: SunTimes = {
+      sunrise: perth('2026-12-08T05:03'),
+      sunset: perth('2026-12-08T19:13'),
+    }
+    expect(conditionsFor('now', perth('2026-12-08T14:00'), tuesday, wet)).toBe(
       'usual',
+    )
+  })
+
+  it('is dark from half an hour after sunset until sunrise', () => {
+    expect(conditionsFor('now', perth('2026-12-07T21:00'), sun, mild)).toBe(
+      'dark',
+    )
+    expect(conditionsFor('now', perth('2026-12-07T21:00'), sun)).toBe('dark')
+    expect(conditionsFor('now', perth('2026-12-07T04:30'), sun, mild)).toBe(
+      'dark',
+    )
+  })
+
+  it("isn't dark yet in the half hour after the sun goes down", () => {
+    expect(conditionsFor('now', perth('2026-12-07T19:30'), sun, mild)).toBe(
+      'usual',
+    )
+  })
+
+  it('goes with the rain over the dark, since both put the outdoors last', () => {
+    expect(conditionsFor('now', perth('2026-12-07T21:00'), sun, wet)).toBe(
+      'wet',
+    )
+  })
+
+  it('goes with the dark over the heat on a hot night', () => {
+    expect(conditionsFor('now', perth('2026-12-07T21:00'), sun, hot)).toBe(
+      'dark',
+    )
+  })
+
+  it('is dark for Tonight once the evening it looks from is', () => {
+    expect(conditionsFor('tonight', perth('2026-12-07T21:00'), sun, mild)).toBe(
+      'dark',
     )
   })
 
@@ -465,7 +503,7 @@ describe('conditionsFor', () => {
 
   it('never makes Tonight hot, since the heat rule stops at 6 pm', () => {
     const after: SunTimes = { ...sun, sunset: perth('2026-12-07T17:00') }
-    expect(conditionsFor('tonight', afternoon, after, hot)).toBe('usual')
+    expect(conditionsFor('tonight', afternoon, after, hot)).not.toBe('hot')
   })
 
   it('never changes This weekend, whatever the weather', () => {
