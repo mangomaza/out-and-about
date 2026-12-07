@@ -34,8 +34,10 @@ function serviceWorker(): Plugin {
       const worker = bundle['sw.js']
       if (worker?.type !== 'chunk') throw new Error('sw.js missing from build')
       // The map and MapLibre only load when the Map tab opens, so they get cached
-      // then rather than at install (ADR-032)
+      // then rather than at install, and a new build copies them from the old
+      // build's cache when their names haven't changed (ADR-032)
       const lazy = lazyOnly(bundle)
+      const later = [...lazy].sort()
       const built = Object.keys(bundle).filter(
         (name) => name !== 'sw.js' && !lazy.has(name),
       )
@@ -48,10 +50,10 @@ function serviceWorker(): Plugin {
         .sort()
       // The hashed file names change with the code, so a new build gets a new cache
       const version = createHash('sha256')
-        .update(files.join('\n'))
+        .update([...files, ...later].join('\n'))
         .digest('hex')
         .slice(0, 8)
-      worker.code = `const __BUILD__ = ${JSON.stringify({ version, files })};\n${worker.code}`
+      worker.code = `const __BUILD__ = ${JSON.stringify({ version, files, later })};\n${worker.code}`
     },
   }
 }
@@ -63,8 +65,8 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         // MapLibre gets a chunk of its own, which imports nothing from the app, so its name only
-        // changes when MapLibre does. Inside the map's chunk it would get a new name with every
-        // deploy (ADR-032).
+        // changes when MapLibre does and the service worker can keep it across deploys. Inside
+        // the map's chunk it would get a new name with every deploy (ADR-032).
         codeSplitting: {
           groups: [{ name: 'maplibre', test: /node_modules[\\/]maplibre-gl/ }],
         },

@@ -39,6 +39,26 @@ export function oldCaches(names: string[], current: string): string[] {
   )
 }
 
+// The real Cache fits this too
+export interface OldStore extends Store {
+  keys(): Promise<readonly { url: string }[]>
+}
+
+// The map's files only get cached once the Map tab's been opened, so each new build's cache starts
+// without them. Copying across the ones it still uses means a deploy doesn't cost another 450 KB
+// download, since MapLibre's files keep their names until MapLibre changes (ADR-032).
+export async function carryOver(
+  old: OldStore,
+  into: Store,
+  keep: ReadonlySet<string>,
+): Promise<void> {
+  for (const { url } of await old.keys()) {
+    if (!keep.has(url)) continue
+    const response = await old.match(url)
+    if (response) await into.put(url, response)
+  }
+}
+
 interface Answer {
   response: Response
   copy: Response | undefined

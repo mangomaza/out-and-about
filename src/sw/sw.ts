@@ -2,6 +2,7 @@ import {
   CACHE_PREFIX,
   cacheFirst,
   cacheKeyFor,
+  carryOver,
   isHandled,
   isHashed,
   networkFirst,
@@ -10,7 +11,7 @@ import {
 
 declare const self: ServiceWorkerGlobalScope
 // The build puts this at the top of sw.js (vite.config.ts)
-declare const __BUILD__: { version: string; files: string[] }
+declare const __BUILD__: { version: string; files: string[]; later: string[] }
 
 const CACHE = `${CACHE_PREFIX}${__BUILD__.version}`
 // Long enough for a slow phone on 4G, short enough that patchy signal doesn't hang the app
@@ -22,6 +23,12 @@ async function precache() {
   await cache.addAll(
     __BUILD__.files.map((file) => new Request(file, { cache: 'reload' })),
   )
+  const later = new Set(
+    __BUILD__.later.map((file) => new URL(file, self.registration.scope).href),
+  )
+  for (const name of oldCaches(await caches.keys(), CACHE)) {
+    await carryOver(await caches.open(name), cache, later)
+  }
   await self.skipWaiting()
 }
 
