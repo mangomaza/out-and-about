@@ -58,6 +58,6 @@ More events come from [Visit Perth](https://www.visitperth.com/), the City of Pe
 
 Events in Fremantle come from the [City of Fremantle](https://www.fremantle.wa.gov.au/arts-and-culture/whats-on/)'s what's-on listing and its event pages. Its disclaimer doesn't say anything about reuse and its robots.txt allows the pages, so the app keeps only each event's name, days, times, venue and whether it's free, every one links back to its page on the council's site, and the footer names the City of Fremantle whenever any are in (ADR-025).
 
-The scenes and the icon started as ChatGPT images, then got traced to the app's palette and cleaned up by hand. Place names are set in [Young Serif](https://github.com/noirblancrouge/YoungSerif) under the SIL Open Font Licence (see [src/fonts/OFL.txt](src/fonts/OFL.txt)).
+The scenes started as ChatGPT images, then got traced to the app's palette and cleaned up by hand, and later recoloured for the Sky pool and Pink Lake look. Everything is set in [Gabarito](https://github.com/naipefoundry/gabarito) under the SIL Open Font Licence (see [src/fonts/OFL.txt](src/fonts/OFL.txt)).
 
 The code is MIT licensed (see [LICENSE](LICENSE)).
