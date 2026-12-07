@@ -159,6 +159,13 @@ describe('outOfCapitals', () => {
     )
   })
 
+  it('keeps AFL and a word with a number in it, like a show called LIGHTBOX27', () => {
+    expect(outOfCapitals('AFL GRAND FINAL LIVE SITE')).toBe(
+      'AFL Grand Final Live Site',
+    )
+    expect(outOfCapitals('LIGHTBOX27 IN 3D')).toBe('LIGHTBOX27 in 3D')
+  })
+
   it('starts each part of the name with a capital, even a small word', () => {
     expect(outOfCapitals('FESTIVE FLICKS | THE GRINCH')).toBe(
       'Festive Flicks | The Grinch',

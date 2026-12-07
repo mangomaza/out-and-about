@@ -19,9 +19,10 @@ export const WINDOW_DAYS = 10
 export const NOT_AN_OUTING =
   /\b(?:class(?:es)?|playgroups?|roundtables?|networking|workshops?|seminars?|conferences?|webinars?|support groups?|info(?:rmation)? sessions?)\b/i
 
-// The acronyms in the 7 Dec events' names and venues, plus two of the City of Perth's sites, which
-// stay in capitals when a name comes out of them
+// The acronyms in the 7 Dec events' names and venues, plus two of the City of Perth's sites and the
+// AFL from a permit, which stay in capitals when a name comes out of them
 const KEEP_CAPS = new Set([
+  'AFL',
   'AJ',
   'ECU',
   'PCEC',
@@ -54,7 +55,12 @@ export function titleCase(text: string): string {
   const words = text.toLowerCase().split(' ')
   return words
     .map((word, index) => {
-      if (KEEP_CAPS.has(word.replace(/[^a-z]/g, '').toUpperCase())) {
+      // Like FRINGE WORLD's LIGHTBOX27, or 3D
+      const hasNumber = /\p{L}/u.test(word) && /\d/.test(word)
+      if (
+        hasNumber ||
+        KEEP_CAPS.has(word.replace(/[^a-z]/g, '').toUpperCase())
+      ) {
         return word.toUpperCase()
       }
       const startsAPart = index === 0 || ENDS_A_PART.test(words[index - 1])
