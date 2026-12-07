@@ -41,8 +41,9 @@ export interface MoodChoice {
   withKids: boolean
 }
 
-// Beaches, ice cream, museums, the zoo and aquarium, markets and public art are fine for kids as
-// they are, and a park needs a playground (ADR-034)
+// Beaches, sweet treats, museums, the zoo and aquarium, markets and public art are fine for kids as
+// they are, and a park needs a playground (ADR-034). Every sweet treat counts, bubble tea and
+// doughnuts as much as ice cream (ADR-039).
 const KIDS_KINDS: readonly Kind[] = [
   'beach',
   'dessert',

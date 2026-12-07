@@ -108,6 +108,14 @@ describe('With kids', () => {
     ])
   })
 
+  it('keeps every sort of sweet treat for kids, bubble tea and doughnuts too', () => {
+    const bubbleTea = place('dessert', 0.5, { treat: 'bubble tea' })
+    const doughnuts = place('dessert', 0.6, { treat: 'doughnuts' })
+    expect(
+      inMood([bubbleTea, doughnuts], { mood: 'sweet treat', withKids: true }),
+    ).toEqual([bubbleTea, doughnuts])
+  })
+
   it('works on top of whichever mood is chosen', () => {
     expect(only('fresh air', true)).toEqual([playground, beach])
     expect(only('whats on', true)).toEqual([kidsDisco, familyDay, storytime])

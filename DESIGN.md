@@ -32,7 +32,7 @@ Every token is `light-dark(day, night)`. The page follows the phone's mode until
 | `--kind-walk`       | `#7a4a0c`   | `#f0c27a`   | Walking trail label                                                    |
 | `--kind-lookout`    | `#a33a1c`   | `#ff9b7a`   | Lookout label                                                          |
 | `--kind-beach`      | `#0b5c8c`   | `#8fd0ff`   | Beach label                                                            |
-| `--kind-food`       | `#9a3b22`   | `#ffae8a`   | Café, ice cream, bar and restaurant labels                             |
+| `--kind-food`       | `#9a3b22`   | `#ffae8a`   | Café, sweet treat, bar and restaurant labels                           |
 | `--kind-culture`    | `#6a3f99`   | `#d8b8ff`   | Museum, gallery, public art, zoo and aquarium labels                   |
 | `--kind-event`      | `#006a7a`   | `#fe65aa`   | Event and market labels (the same as `--primary`)                      |
 

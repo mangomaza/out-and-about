@@ -11,9 +11,9 @@ import {
   describeSunset,
   googleDirectionsUrl,
   googleMapsUrl,
-  kindLabel,
   openFor,
   photoCredit,
+  placeLabel,
   shareData,
   shareUrlFor,
 } from './pick-details.ts'
@@ -50,7 +50,7 @@ function cardText(
     }
   }
   return {
-    label: kindLabel(pick.kind),
+    label: placeLabel(pick),
     detail: describePick(
       km,
       mode,

@@ -24,7 +24,7 @@ import { weekendName } from './event-filters.ts'
 import Icon from './icons/Icon.tsx'
 import PickCard from './PickCard.tsx'
 import { eventsAtPlaces } from './on-here.ts'
-import { kindLabel, openFor } from './pick-details.ts'
+import { openFor, placeLabel } from './pick-details.ts'
 import { keyOf } from './pick-key.ts'
 import type { Place } from './place.ts'
 import { sunTimes } from './sun.ts'
@@ -164,7 +164,7 @@ function Picks({
   // order any more
   const canStartAgain = viewDeck(order, again, keyOf).top !== undefined
   const spoken = top
-    ? describeTop(top.name, kindLabel(top.kind), position, total)
+    ? describeTop(top.name, placeLabel(top), position, total)
     : total > 0
       ? describeEnd(choices, total, now)
       : describeNothing(choices, widenings.length > 0, now)

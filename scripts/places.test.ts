@@ -442,6 +442,17 @@ describe('toPlaces', () => {
         lon: 0,
         tags: { shop: 'bakery', name: 'Bakery', opening_hours: '24/7' },
       },
+      {
+        type: 'node',
+        id: 8,
+        lat: 0,
+        lon: 0,
+        tags: {
+          shop: 'confectionery',
+          name: 'Lolly shop',
+          opening_hours: 'Mo-Su 09:00-17:00',
+        },
+      },
       { type: 'node', id: 7, lat: 0, lon: 0, tags: { natural: 'beach' } },
     ]
     expect(toPlaces(elements)).toEqual([])
@@ -520,6 +531,116 @@ describe('toPlaces', () => {
       'museum',
       'gallery',
     ])
+  })
+
+  const withTags = (tags: Record<string, string>, index = 0) =>
+    toPlaces([
+      {
+        type: 'node',
+        id: index,
+        lat: -31.95,
+        lon: 115.86,
+        tags: { opening_hours: 'Mo-Su 10:00-21:00', name: 'T4', ...tags },
+      },
+    ])[0]
+
+  it('puts a bubble tea café under Sweet treat rather than Coffee', () => {
+    expect(
+      withTags({
+        amenity: 'cafe',
+        cuisine: 'bubble_tea',
+        name: 'T4 Tea For U',
+      }),
+    ).toMatchObject({ kind: 'dessert', treat: 'bubble tea' })
+  })
+
+  it('goes by the first cuisine only, so a café that also does cake stays a café', () => {
+    const sorted = (
+      [
+        { amenity: 'cafe', cuisine: 'waffle;dessert' },
+        { amenity: 'cafe', cuisine: 'coffee_shop;cake' },
+        { amenity: 'restaurant', cuisine: 'moroccan;cake' },
+        { amenity: 'restaurant', cuisine: 'dessert' },
+        { amenity: 'cafe' },
+      ] as Record<string, string>[]
+    ).map((tags) => {
+      const { kind, treat } = withTags(tags)
+      return { kind, treat }
+    })
+    expect(sorted).toEqual([
+      { kind: 'dessert', treat: 'waffles' },
+      { kind: 'cafe', treat: undefined },
+      { kind: 'restaurant', treat: undefined },
+      { kind: 'dessert', treat: 'dessert' },
+      { kind: 'cafe', treat: undefined },
+    ])
+  })
+
+  it('counts cake and chocolate shops and sweet takeaways as sweet treats, but no other takeaway', () => {
+    const elements = (
+      [
+        { shop: 'pastry' },
+        { shop: 'chocolate' },
+        { amenity: 'fast_food', cuisine: 'donut' },
+        { amenity: 'fast_food', cuisine: 'burger;donut' },
+      ] as Record<string, string>[]
+    ).map((tags, index) => ({
+      type: 'node' as const,
+      id: index,
+      lat: -31.95,
+      lon: 115.86,
+      tags: { ...tags, opening_hours: 'Mo-Su 10:00-21:00', name: `${index}` },
+    }))
+    expect(
+      toPlaces(elements).map(({ name, kind, treat }) => ({
+        name,
+        kind,
+        treat,
+      })),
+    ).toEqual([
+      { name: '0', kind: 'dessert', treat: 'cakes' },
+      { name: '1', kind: 'dessert', treat: 'chocolate' },
+      { name: '2', kind: 'dessert', treat: 'doughnuts' },
+    ])
+  })
+
+  it('says what each sweet treat is in a word', () => {
+    const treats = [
+      'dessert',
+      'frozen_yogurt',
+      'bubble_tea',
+      'donut',
+      'cake',
+      'crepe',
+      'waffle',
+      'pancake',
+      'churro',
+    ].map((cuisine) => withTags({ amenity: 'cafe', cuisine }).treat)
+    expect(treats).toEqual([
+      'dessert',
+      'frozen yoghurt',
+      'bubble tea',
+      'doughnuts',
+      'cakes',
+      'crêpes',
+      'waffles',
+      'pancakes',
+      'churros',
+    ])
+  })
+
+  it('leaves ice cream and gelato as plain ice cream, with no word of their own', () => {
+    const iceCream = (
+      [
+        { amenity: 'ice_cream' },
+        { shop: 'ice_cream' },
+        { amenity: 'ice_cream', cuisine: 'bubble_tea' },
+        { amenity: 'cafe', cuisine: 'gelato' },
+        { amenity: 'fast_food', cuisine: 'ice_cream' },
+      ] as Record<string, string>[]
+    ).map((tags) => withTags(tags))
+    expect(iceCream.map(({ kind }) => kind)).toEqual(Array(5).fill('dessert'))
+    expect(iceCream.filter((place) => 'treat' in place)).toEqual([])
   })
 
   it('sorts restaurants, markets, zoos and aquariums out by their tags', () => {
@@ -1341,6 +1462,20 @@ describe('shippedPlaces with opening hours', () => {
         [],
       ],
     })
+  })
+
+  it('ships what a sweet treat is, so the app can say bubble tea', () => {
+    const [bubbleTea] = shippedPlaces(
+      placesWithHours(
+        [
+          venue('node/1', 'dessert', 'Mo-Su 11:00-21:00', {
+            treat: 'bubble tea',
+          }),
+        ],
+        monday,
+      ),
+    )
+    expect(bubbleTea).toMatchObject({ kind: 'dessert', treat: 'bubble tea' })
   })
 
   it('drops a place whose hours cannot be read, are shut all week or are missing', () => {

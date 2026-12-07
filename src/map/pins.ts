@@ -5,8 +5,8 @@ import { describeEvent, eventLabel } from '../event-details.ts'
 import {
   describePick,
   googleDirectionsUrl,
-  kindLabel,
   openFor,
+  placeLabel,
 } from '../pick-details.ts'
 import type { Kind, Place } from '../place.ts'
 import type { Mode } from '../ranking.ts'
@@ -66,7 +66,7 @@ export function describePin(
     }
   }
   return {
-    label: kindLabel(pick.kind),
+    label: placeLabel(pick),
     detail: describePick(km, mode, describeOpening(pick, when, now)),
     ...links,
   }

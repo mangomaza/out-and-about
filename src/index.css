@@ -774,7 +774,7 @@ a.pick-main:active .pick-photo img {
   display: flex;
 }
 
-/* The colour a café, ice cream shop or bar has on its own card's label */
+/* The colour a café, sweet treat or bar has on its own card's label */
 .pick-after-kind {
   color: var(--kind-food);
 }
