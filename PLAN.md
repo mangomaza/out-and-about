@@ -72,7 +72,7 @@ The calls so far, all mine on 7 Dec:
 | Choosing          | Mood chips (Coffee, Sweet treat, A drink, Fresh air, What's on) instead of the hidden select, and a With kids chip                                         |
 | Saying what it is | The event type on event cards ("Live music, from $25"), what's on at a place tonight, and a line on why the picks are in this order                        |
 | Beaches and walks | Sea breeze timing and water temperature on beaches, length, loop and start point on walks, and water, shade, showers, accessible toilets and dogs on parks |
-| More kinds        | Markets, public art, the zoo and aquarium, restaurants for dinner, and directions by train and bus                                                         |
+| More kinds        | Markets, public art, the zoo and aquarium, restaurants for dinner (built 7 Dec, ADR-034), and directions by train and bus                                  |
 | Photos            | Search Wikimedia Commons for freely licensed photos taken near each place, checked by eye before they ship                                                 |
 | Card art          | Today's ten scenes recoloured, not redrawn, with a lighter plum sky at night so the silhouettes show. New kinds get new drawings in the same eight colours |
 | Photo treatment   | Soft grade, one CSS layer that pulls the real colours a little towards the palette, so one file serves day and night                                       |
@@ -83,7 +83,7 @@ The calls so far, all mine on 7 Dec:
 
 An agent compared the free options for every asset with real samples on 7 Dec, and I picked the rows from Card art down from those. The pmtiles comparison it couldn't run doesn't matter now, since the map is OpenFreeMap.
 
-The build goes in pieces, each one live when it merges. First the brand on today's layout (ADR-030): the colour tokens, Gabarito, the recoloured scenes, night after sunset, the new icon and link preview. Alongside it, three data pieces that any layout can use, event types and what's on tonight, beach, walk and park details, and the wider Commons photo search with a check by eye before anything ships. Then the deck with mood chips and With kids, then the Map tab, then more kinds of place and train and bus directions. Once it's all live the same shots get taken again for `docs/showcase/`.
+The build goes in pieces, each one live when it merges. First the brand on today's layout (ADR-030): the colour tokens, Gabarito, the recoloured scenes, night after sunset, the new icon and link preview. Alongside it, three data pieces that any layout can use, event types and what's on tonight, beach, walk and park details, and the wider Commons photo search with a check by eye before anything ships. Then the deck with mood chips and With kids, then the Map tab, then more kinds of place and train and bus directions. The kinds went in on 7 Dec (ADR-034), 268 restaurants, 131 bits of public art, 7 markets and 4 zoos, while the aquarium waits on AQWA's hours being added to OpenStreetMap. Once it's all live the same shots get taken again for `docs/showcase/`.
 
 ## Checks on my iPhone
 
