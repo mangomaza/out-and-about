@@ -1,12 +1,33 @@
 // Not sure is most of them, since the free sources rarely say
 export type Price = 'free' | 'paid' | 'unknown'
 
+// What kind of thing an event is, from its source's own category or failing that its name
+// (ADR-026). A small fixed set, so a card can say "Live music" and never a source's own wording.
+export const EVENT_TYPES = [
+  'live music',
+  'comedy',
+  'theatre',
+  'dance',
+  'film',
+  'festival',
+  'market',
+  'food and drink',
+  'exhibition',
+  'kids and family',
+  'sport',
+  'talk',
+  'tour',
+] as const
+export type EventType = (typeof EVENT_TYPES)[number]
+
 // One run of days something's on, so a weekly market is one event per week. It has a place's id,
 // name and position, and a kind that can sit next to the places' kinds, so it can become a pick.
 export interface Event {
   id: string
   kind: 'event'
   name: string
+  // Only when the source or the name says, so an event with none shows no type rather than a guess
+  type?: EventType
   // ISO 8601 with Perth's offset. end is when it finishes, or midnight after its last day.
   start: string
   end: string

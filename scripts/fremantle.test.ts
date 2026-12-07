@@ -13,6 +13,7 @@ import {
   readEventPage,
   sessionsOf,
   toEvents,
+  typeOf,
 } from './fremantle.ts'
 
 // Event pages saved from the site on 7 Dec 2026, trimmed to the tags, the banner with the dates,
@@ -345,6 +346,35 @@ describe('isAnOuting', () => {
   })
 })
 
+describe('typeOf', () => {
+  it('goes by the sport tag, then the name, then a tag for kids', () => {
+    expect(
+      typeOf(
+        'Fremantle Ports Swim Thru',
+        detailsOf('fremantle-ports-swimthru').types,
+      ),
+    ).toBe('sport')
+    expect(
+      typeOf(
+        'Sunday Music at WFAC: Blak Christmas',
+        detailsOf('sunday-music-at-wfac-blak-christmas').types,
+      ),
+    ).toBe('live music')
+    expect(
+      typeOf('A Very Freo Christmas', detailsOf('a-very-freo-christmas').types),
+    ).toBe('kids and family')
+  })
+
+  it('gives nothing for festivals and events on its own, since nearly everything has it', () => {
+    expect(
+      typeOf(
+        'The Players Series 2027',
+        detailsOf('the-players-series-2027').types,
+      ),
+    ).toBeUndefined()
+  })
+})
+
 describe('toEvents', () => {
   const christmas = listedAs('a-very-freo-christmas', 'A Very Freo Christmas')
 
@@ -359,6 +389,7 @@ describe('toEvents', () => {
       id: 'fremantle:a-very-freo-christmas:2026-12-18T16:00',
       kind: 'event',
       name: 'A Very Freo Christmas',
+      type: 'kids and family',
       start: '2026-12-18T16:00:00+08:00',
       end: '2026-12-18T21:00:00+08:00',
       allDay: false,

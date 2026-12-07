@@ -1,5 +1,5 @@
 import { distanceKm } from '../src/distance.ts'
-import type { Event, Price } from '../src/event.ts'
+import type { Event, EventType, Price } from '../src/event.ts'
 import {
   DAY_MS,
   addDays,
@@ -7,6 +7,7 @@ import {
   startOfPerthDay,
   toPerthIso,
 } from '../src/perth-time.ts'
+import { eventType } from './event-types.ts'
 import {
   type EventSource,
   type Fetcher,
@@ -56,6 +57,84 @@ const FIELDS = [
 // Professional and Education to Dance Classes and Mind & Body, is something you sign up for rather
 // than go out to. An event's category is one of its children, one level down.
 const CLASSES = 3
+
+// Eventfinda's categories, by the name it gives an event's own one. They're the children of its
+// top categories, Concerts & Gig Guide, Performing Arts, Exhibitions, Festivals & Lifestyle and
+// Sports & Outdoors, as its site listed them on 7 Dec 2026. Ones that don't say what kind of thing
+// it is, like Ethnic, Multicultural, Charity, Fundraisers or Quiz, Karaoke, aren't here, and
+// neither is a sport I haven't seen, so those go by the name (ADR-026).
+const LIVE_MUSIC = [
+  'Acoustic, Instrumental',
+  'Alternative, Indie',
+  'Avant-Garde, Experimental',
+  'Blues',
+  'Chamber Music',
+  'Choir, Vocal Music',
+  'Classic Rock',
+  'Classical Music',
+  'Country',
+  'Covers, Tribute Bands',
+  'Electronica',
+  'Folk',
+  'Hard Rock',
+  'Hip Hop, Rap',
+  'House',
+  'Jazz',
+  'Latin',
+  'Metal, Hardcore',
+  'Open Mic, Jams',
+  'Pop',
+  'Punk',
+  'R&B, Soul',
+  'Rock',
+  'Soul',
+  'Techno',
+  'Trance',
+  'Variety Concerts',
+  'World',
+]
+const SPORT = [
+  'Adventure, Extreme',
+  'Athletics',
+  'Boxing',
+  'Equestrian',
+  'Fun Runs & Walks',
+  'Motorsport',
+  'Netball',
+  'Rugby Union',
+  'Sailing',
+  'Surf & Water Sports',
+  'Swimming',
+  'Tennis',
+  'Wrestling',
+]
+const CATEGORY_TYPES = new Map<string, EventType>([
+  ...LIVE_MUSIC.map((name): [string, EventType] => [name, 'live music']),
+  ...SPORT.map((name): [string, EventType] => [name, 'sport']),
+  ['Comedy', 'comedy'],
+  ['Theatre', 'theatre'],
+  ['Musicals', 'theatre'],
+  ['Opera', 'theatre'],
+  ['Cabaret, Burlesque', 'theatre'],
+  ['Circus', 'theatre'],
+  ['Magic, Variety', 'theatre'],
+  ['Ballet', 'dance'],
+  ['Dance', 'dance'],
+  ['Film', 'film'],
+  ['Festivals', 'festival'],
+  ['Music Festivals', 'festival'],
+  ['Markets and Fairs', 'market'],
+  ['Food, Gourmet, Wine', 'food and drink'],
+  ['Contemporary', 'exhibition'],
+  ['Craft & Object Art', 'exhibition'],
+  ['Fine Art', 'exhibition'],
+  ['Museums', 'exhibition'],
+  ['Sculpture', 'exhibition'],
+  ['Children, Kids, Holidays', 'kids and family'],
+  ['Family Entertainment', 'kids and family'],
+  ['Forums, Lectures', 'talk'],
+  ['Literary', 'talk'],
+])
 
 // The free account gives "a restricted set of event information", so every field might be missing
 // and a flag might come as true, 1 or "1"
@@ -198,6 +277,10 @@ export function isAnOuting({ name, category }: ApiEvent): boolean {
   return !inClasses && !NOT_AN_OUTING.test(name ?? '')
 }
 
+// Its category, or its name when the category isn't one that says what kind of thing it is
+export const typeOf = ({ name, category }: ApiEvent) =>
+  eventType(name ?? '', CATEGORY_TYPES.get(category?.name?.trim() ?? ''))
+
 const round = (value: number) => Math.round(value * 1e5) / 1e5
 
 function coordinatesOf(
@@ -249,10 +332,12 @@ export function toEvents(listed: ApiEvent[]): Event[] {
     if (!name || !url || !position || isTrue(event.is_cancelled)) return []
     if (!isAnOuting(event)) return []
     const price = priceOf(event)
+    const type = typeOf(event)
     return runsOf(event).map(({ start, end }) => ({
       id: `eventfinda:${event.id}:${toPerthIso(start).slice(0, 16)}`,
       kind: 'event' as const,
       name,
+      ...(type && { type }),
       start: toPerthIso(start),
       end: toPerthIso(end),
       allDay: false,

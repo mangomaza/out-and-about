@@ -1,10 +1,11 @@
-import type { Event, Price } from '../src/event.ts'
+import type { Event, EventType, Price } from '../src/event.ts'
 import {
   DAY_MS,
   addDays,
   startOfPerthDay,
   toPerthIso,
 } from '../src/perth-time.ts'
+import { eventType } from './event-types.ts'
 import {
   type EventSource,
   type Fetcher,
@@ -126,11 +127,51 @@ export function isAnOuting(result: SearchResult): boolean {
   )
 }
 
+// Visit Perth tags a listing with as many types as fit, so the most particular one it has wins. A
+// food market is a market, a dinner cruise is a tour and a quiz night tagged comedy is comedy.
+// Festivals comes last since a festival often has a more particular tag too, and Christmas and
+// Cultural aren't kinds of thing at all (ADR-026).
+const TYPES_IN_ORDER: [string, EventType][] = [
+  ['Comedy', 'comedy'],
+  ['Cinema', 'film'],
+  ['Theatre', 'theatre'],
+  ['Dance', 'dance'],
+  ['Live music', 'live music'],
+  ['Concerts', 'live music'],
+  ['Talks & seminars', 'talk'],
+  ['Tours', 'tour'],
+  ['Art and exhibitions', 'exhibition'],
+  ['Sport', 'sport'],
+  ['Market and stalls', 'market'],
+  ['Festivals', 'festival'],
+]
+
+// Food & drink only says there's food there, and an audience of kids and families without adults
+// only says who it's for, so they come after the name
+function hintedType(categories: string[]): EventType | undefined {
+  if (categories.includes('Food & drink')) return 'food and drink'
+  const forKids =
+    (categories.includes('Kids') || categories.includes('Families')) &&
+    !categories.includes('Adults')
+  return forKids ? 'kids and family' : undefined
+}
+
+export function typeOf({ properties }: SearchResult): EventType | undefined {
+  const categories = (properties?.Categories ?? []).map(
+    (category) => category.name ?? '',
+  )
+  const said = TYPES_IN_ORDER.find(([category]) =>
+    categories.includes(category),
+  )?.[1]
+  return eventType(properties?.Name ?? '', said, hintedType(categories))
+}
+
 export interface EventPage {
   url: string
   name: string
   // Its event types from the search, which the page itself doesn't have
   types: string[]
+  type?: EventType
 }
 
 // Each event page once, and only Visit Perth's own, whatever a result links to
@@ -141,10 +182,12 @@ export function eventPagesOf(results: SearchResult[]): EventPage[] {
     if (!Url) continue
     const url = new URL(Url, SITE)
     if (url.origin !== SITE || !url.pathname.startsWith('/events/')) continue
+    const type = typeOf(result)
     pages.set(url.href, {
       url: url.href,
       name: Name?.trim() || url.pathname,
       types: eventTypesOf(result),
+      ...(type && { type }),
     })
   }
   return [...pages.values()]
@@ -330,6 +373,7 @@ export function toEvents(page: EventPage, nodes: LdEvent[]): Event[] {
       id: `visit-perth:${path}:${toPerthIso(run.start).slice(0, 16)}`,
       kind: 'event' as const,
       name,
+      ...(page.type && { type: page.type }),
       start: toPerthIso(run.start),
       end: toPerthIso(run.end),
       allDay: false,
