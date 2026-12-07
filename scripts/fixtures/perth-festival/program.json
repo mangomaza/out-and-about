@@ -1,5 +1,5 @@
 {
-  "total": 9,
+  "total": 15,
   "items": [
     {
       "name": "Aborn: Boola boorn",
@@ -7,6 +7,7 @@
         "path": "/program/season-2027/aborn-boola-boorn/"
       },
       "properties": {
+        "hideFromWhatsOn": false,
         "eventTypes": [
           {
             "name": "Music"
@@ -62,6 +63,7 @@
                       }
                     ]
                   },
+                  "datesTextOverride": null,
                   "tickets": {
                     "items": [
                       {
@@ -87,6 +89,7 @@
         "path": "/program/season-2027/grace-barbe-afro-kreol/"
       },
       "properties": {
+        "hideFromWhatsOn": false,
         "eventTypes": [
           {
             "name": "Music"
@@ -130,6 +133,159 @@
                       }
                     ]
                   },
+                  "datesTextOverride": {
+                    "markup": "<div>Sat 6 Feb</div><p><strong>Gates </strong>5pm</p>"
+                  },
+                  "tickets": {
+                    "items": [
+                      {
+                        "content": {
+                          "properties": {
+                            "price": 0
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "displayTicketPriceRange": false
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Glitch",
+      "route": {
+        "path": "/program/season-2027/glitch/"
+      },
+      "properties": {
+        "hideFromWhatsOn": false,
+        "eventTypes": [
+          {
+            "name": "Free"
+          },
+          {
+            "name": "Exhibition"
+          }
+        ],
+        "eventSubTypes": [
+          {
+            "name": "Exhibition"
+          },
+          {
+            "name": "Free"
+          }
+        ],
+        "performances": {
+          "items": [
+            {
+              "content": {
+                "properties": {
+                  "venues": [
+                    {
+                      "name": "Perth Institute of Contemporary Arts",
+                      "properties": {
+                        "latitude": "-31.94976904564726",
+                        "longitude": "115.86019809751737"
+                      }
+                    }
+                  ],
+                  "dates": {
+                    "items": [
+                      {
+                        "content": {
+                          "properties": {
+                            "dateFrom": "2027-02-05T00:00:00",
+                            "dateTo": "2027-03-28T00:00:00",
+                            "sessions": null
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "datesTextOverride": {
+                    "markup": "<p>5 Feb – 28 Mar<br>Tue – Sun 12 – 5pm <br><strong><span class=\"notion-enable-hover\" data-token-index=\"1\" style=\"font-weight: 600;\">Opening</span></strong> Thu 4 Feb 6.30pm</p>"
+                  },
+                  "tickets": {
+                    "items": [
+                      {
+                        "content": {
+                          "properties": {
+                            "price": 0
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "displayTicketPriceRange": false
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Kait James",
+      "route": {
+        "path": "/program/season-2027/kait-james/"
+      },
+      "properties": {
+        "hideFromWhatsOn": false,
+        "eventTypes": [
+          {
+            "name": "Exhibition"
+          },
+          {
+            "name": "Free"
+          },
+          {
+            "name": "Local stories"
+          }
+        ],
+        "eventSubTypes": [
+          {
+            "name": "Free"
+          },
+          {
+            "name": "Exhibition"
+          },
+          {
+            "name": "First Nations"
+          }
+        ],
+        "performances": {
+          "items": [
+            {
+              "content": {
+                "properties": {
+                  "venues": [
+                    {
+                      "name": "East Perth Power Station",
+                      "properties": {
+                        "latitude": "-31.946135",
+                        "longitude": "115.880587"
+                      }
+                    }
+                  ],
+                  "dates": {
+                    "items": [
+                      {
+                        "content": {
+                          "properties": {
+                            "dateFrom": "2027-02-05T00:00:00",
+                            "dateTo": "2027-02-28T00:00:00",
+                            "sessions": null
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "datesTextOverride": {
+                    "markup": "<p>5 – 28 Feb<br>Thu – Sun 5pm – late</p>"
+                  },
                   "tickets": {
                     "items": [
                       {
@@ -155,6 +311,7 @@
         "path": "/program/season-2027/operationorfeo/"
       },
       "properties": {
+        "hideFromWhatsOn": false,
         "eventTypes": [
           {
             "name": "Opera"
@@ -207,6 +364,7 @@
                       }
                     ]
                   },
+                  "datesTextOverride": null,
                   "tickets": {
                     "items": [
                       {
@@ -234,11 +392,84 @@
       }
     },
     {
+      "name": "Perth Moves Battle",
+      "route": {
+        "path": "/program/season-2027/perth-moves-battle/"
+      },
+      "properties": {
+        "hideFromWhatsOn": false,
+        "eventTypes": [
+          {
+            "name": "Dance"
+          },
+          {
+            "name": "Local stories"
+          },
+          {
+            "name": "International"
+          }
+        ],
+        "eventSubTypes": [
+          {
+            "name": "Dance"
+          }
+        ],
+        "performances": {
+          "items": [
+            {
+              "content": {
+                "properties": {
+                  "venues": [
+                    {
+                      "name": "State Theatre Centre of WA Courtyard Yandilup / Northbridge",
+                      "properties": {
+                        "latitude": "-31.9498586",
+                        "longitude": "115.8564086"
+                      }
+                    }
+                  ],
+                  "dates": {
+                    "items": [
+                      {
+                        "content": {
+                          "properties": {
+                            "dateFrom": "2027-02-06T00:00:00",
+                            "dateTo": "2027-02-06T00:00:00",
+                            "sessions": null
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "datesTextOverride": {
+                    "markup": "<div>Sat 6 Feb&nbsp;6 – 10pm<br><strong><span data-olk-copy-source=\"MessageBody\" style=\"direction: ltr;\">Warm-up and registrations</span></strong><span data-olk-copy-source=\"MessageBody\" style=\"direction: ltr;\"> 6pm</span><br><strong><span data-olk-copy-source=\"MessageBody\" style=\"direction: ltr;\">Battle starts</span></strong><span data-olk-copy-source=\"MessageBody\" style=\"direction: ltr;\"> 7pm </span></div><p></p>"
+                  },
+                  "tickets": {
+                    "items": [
+                      {
+                        "content": {
+                          "properties": {
+                            "price": 0
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "displayTicketPriceRange": true
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "The Avalanches",
       "route": {
         "path": "/program/season-2027/the-avalanches/"
       },
       "properties": {
+        "hideFromWhatsOn": false,
         "eventTypes": [
           {
             "name": "Music"
@@ -309,6 +540,7 @@
                       }
                     ]
                   },
+                  "datesTextOverride": null,
                   "tickets": {
                     "items": [
                       {
@@ -336,11 +568,79 @@
       }
     },
     {
+      "name": "Karla Bidi",
+      "route": {
+        "path": "/program/season-2027/karla-bidi/"
+      },
+      "properties": {
+        "hideFromWhatsOn": false,
+        "eventTypes": [
+          {
+            "name": "Free"
+          },
+          {
+            "name": "Local stories"
+          },
+          {
+            "name": "Family"
+          }
+        ],
+        "eventSubTypes": [
+          {
+            "name": "Free"
+          },
+          {
+            "name": "First Nations"
+          }
+        ],
+        "performances": {
+          "items": [
+            {
+              "content": {
+                "properties": {
+                  "venues": [],
+                  "dates": {
+                    "items": [
+                      {
+                        "content": {
+                          "properties": {
+                            "dateFrom": "2027-02-05T00:00:00",
+                            "dateTo": "2027-02-05T00:00:00",
+                            "sessions": null
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "datesTextOverride": {
+                    "markup": "<p>5 – 28 Feb<br>7.30 – 10.30pm</p>"
+                  },
+                  "tickets": {
+                    "items": [
+                      {
+                        "content": {
+                          "properties": {
+                            "price": 0
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "displayTicketPriceRange": false
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "Minotaur",
       "route": {
         "path": "/program/season-2027/minotaur/"
       },
       "properties": {
+        "hideFromWhatsOn": false,
         "eventTypes": [
           {
             "name": "Film"
@@ -417,6 +717,7 @@
                       }
                     ]
                   },
+                  "datesTextOverride": null,
                   "tickets": {
                     "items": [
                       {
@@ -442,6 +743,7 @@
         "path": "/program/season-2027/the-debut/"
       },
       "properties": {
+        "hideFromWhatsOn": false,
         "eventTypes": [
           {
             "name": "Film"
@@ -490,6 +792,7 @@
                       }
                     ]
                   },
+                  "datesTextOverride": null,
                   "tickets": {
                     "items": [
                       {
@@ -510,11 +813,162 @@
       }
     },
     {
+      "name": "Up Late",
+      "route": {
+        "path": "/program/season-2027/up-late/"
+      },
+      "properties": {
+        "hideFromWhatsOn": false,
+        "eventTypes": [
+          {
+            "name": "Music"
+          },
+          {
+            "name": "Free"
+          }
+        ],
+        "eventSubTypes": [
+          {
+            "name": "Jazz (Endea Owens, Ali, Salty Brine)"
+          },
+          {
+            "name": "Indie (Maria, Tara, RTRFM, Methyl, Before the Body Gets Cold)"
+          }
+        ],
+        "performances": {
+          "items": [
+            {
+              "content": {
+                "properties": {
+                  "venues": [
+                    {
+                      "name": "The Embassy",
+                      "properties": {
+                        "latitude": "-31.954851655753984",
+                        "longitude": "115.86048559751761"
+                      }
+                    }
+                  ],
+                  "dates": {
+                    "items": [
+                      {
+                        "content": {
+                          "properties": {
+                            "dateFrom": "2027-02-12T00:00:00",
+                            "dateTo": "2027-02-27T00:00:00",
+                            "sessions": null
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "datesTextOverride": {
+                    "markup": "<div>12 – 27 Feb<br>Fri &amp; Sat <br>11pm – 1am</div><p></p>"
+                  },
+                  "tickets": {
+                    "items": [
+                      {
+                        "content": {
+                          "properties": {
+                            "price": 0
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "displayTicketPriceRange": true
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Kwop Ben",
+      "route": {
+        "path": "/program/season-2027/kwop-ben/"
+      },
+      "properties": {
+        "hideFromWhatsOn": false,
+        "eventTypes": [
+          {
+            "name": "Exhibition"
+          },
+          {
+            "name": "Free"
+          },
+          {
+            "name": "Local stories"
+          }
+        ],
+        "eventSubTypes": [
+          {
+            "name": "Free"
+          },
+          {
+            "name": "Exhibition"
+          },
+          {
+            "name": "First Nations"
+          }
+        ],
+        "performances": {
+          "items": [
+            {
+              "content": {
+                "properties": {
+                  "venues": [
+                    {
+                      "name": "Boorloo Bridge",
+                      "properties": {
+                        "latitude": null,
+                        "longitude": null
+                      }
+                    }
+                  ],
+                  "dates": {
+                    "items": [
+                      {
+                        "content": {
+                          "properties": {
+                            "dateFrom": "2027-02-05T00:00:00",
+                            "dateTo": "2027-02-28T00:00:00",
+                            "sessions": null
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "datesTextOverride": {
+                    "markup": "<p><span style=\"font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration: none; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0); font-size: medium; float: none; display: inline !important;\">5 – 28 Feb</span><br><span style=\"font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration: none; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0); font-size: medium; float: none; display: inline !important;\">Mon – Sun sunset – midnight</span></p>"
+                  },
+                  "tickets": {
+                    "items": [
+                      {
+                        "content": {
+                          "properties": {
+                            "price": 0
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "displayTicketPriceRange": false
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "Lotterywest Films",
       "route": {
         "path": "/program/season-2027/lotterywest-films/"
       },
       "properties": {
+        "hideFromWhatsOn": true,
         "eventTypes": [
           {
             "name": "Film"
@@ -548,6 +1002,9 @@
                       }
                     ]
                   },
+                  "datesTextOverride": {
+                    "markup": "<p>Mon 23 Nov 2026 – Sun 21 Mar 2027</p>"
+                  },
                   "tickets": {
                     "items": [
                       {
@@ -573,6 +1030,7 @@
         "path": "/program/season-2027/ballet-at-the-quarry-kira/"
       },
       "properties": {
+        "hideFromWhatsOn": false,
         "eventTypes": [
           {
             "name": "Dance"
@@ -649,6 +1107,7 @@
                       }
                     ]
                   },
+                  "datesTextOverride": null,
                   "tickets": {
                     "items": [
                       {
@@ -681,6 +1140,7 @@
         "path": "/program/season-2027/guided-by-horses/"
       },
       "properties": {
+        "hideFromWhatsOn": false,
         "eventTypes": [
           {
             "name": "Film"
@@ -775,6 +1235,7 @@
                       }
                     ]
                   },
+                  "datesTextOverride": null,
                   "tickets": {
                     "items": [
                       {

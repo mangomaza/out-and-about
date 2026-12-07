@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { perthFestival, programUrl } from './perth-festival.ts'
 
 // Saved from Perth Festival's content API on 7 Dec 2026 and cut to the fields the source reads:
-// nine of the 88 events in its 2027 program, with a few of the longer runs' sessions
+// 15 of the 88 events in its 2027 program, with a few of the longer runs' sessions
 const program = JSON.parse(
   readFileSync(
     new URL('./fixtures/perth-festival/program.json', import.meta.url),
@@ -53,7 +53,7 @@ describe('programUrl', () => {
       skip: '100',
       take: '100',
       fields:
-        'properties[eventTypes,eventSubTypes,performances[properties[venues[properties[latitude,longitude]],dates[properties[dateFrom,dateTo,sessions[properties[time,duration,status]]]],tickets,displayTicketPriceRange]]]',
+        'properties[hideFromWhatsOn,eventTypes,eventSubTypes,performances[properties[venues[properties[latitude,longitude]],dates[properties[dateFrom,dateTo,sessions[properties[time,duration,status]]]],datesTextOverride,tickets,displayTicketPriceRange]]]',
       expand: 'properties[performances[properties[venues]]]',
     })
   })
@@ -104,7 +104,18 @@ describe('perthFestival', () => {
   })
 
   it('keeps every session still to come, a door sales only one too, and not the ones that have been', async () => {
-    const events = await eventsFrom([program])
+    const withSessions = new Set([
+      'Guided by Horses',
+      'Minotaur',
+      'The Debut',
+      'Ballet at the Quarry: Kira',
+      'Operation:Orfeo',
+      'Aborn: Boola boorn',
+      'The Avalanches',
+    ])
+    const events = (await eventsFrom([program])).filter(({ name }) =>
+      withSessions.has(name),
+    )
     expect(events.map(({ name, start }) => [name, start])).toEqual([
       ['Guided by Horses', '2026-12-07T20:00:00+08:00'],
       ['Guided by Horses', '2026-12-08T20:00:00+08:00'],
@@ -144,26 +155,18 @@ describe('perthFestival', () => {
   })
 
   it('is free when the festival tags it Free, or its only ticket is $0', async () => {
-    const tagged = structuredClone(program)
-    const gig = itemNamed(tagged, 'Grace Barbé Afro-Kreol')
-    gig.properties.performances.items[0].content.properties.dates.items[0].content.properties.sessions =
-      { items: [{ content: { properties: { time: '5:00 PM' } } }] }
-    const film = itemNamed(tagged, 'Minotaur')
+    const cheap = structuredClone(program)
+    const film = itemNamed(cheap, 'Minotaur')
     film.properties.performances.items[0].content.properties.tickets = {
       items: [{ content: { properties: { price: 0 } } }],
     }
-    const events = await eventsFrom([tagged])
-    expect(
-      events.find(({ name }) => name === 'Grace Barbé Afro-Kreol'),
-    ).toEqual(
-      expect.objectContaining({
-        price: 'free',
-        type: 'live music',
-        venue: 'East Perth Power Station',
-        start: '2027-02-06T17:00:00+08:00',
-      }),
-    )
-    expect(events.find(({ name }) => name === 'Minotaur')?.price).toBe('free')
+    const events = await eventsFrom([cheap])
+    const priceOf = (name: string) =>
+      events.find((event) => event.name === name)?.price
+    expect(priceOf('Grace Barbé Afro-Kreol')).toBe('free')
+    expect(priceOf('Minotaur')).toBe('free')
+    // Not tagged Free, but its tickets are $0
+    expect(priceOf('Up Late')).toBe('free')
   })
 
   it("leaves out a session with nowhere to pin, like an online one, or one that's outside Perth", async () => {
@@ -209,6 +212,11 @@ describe('perthFestival', () => {
     await expect(eventsFrom([])).rejects.toThrow('answered 500 Server Error')
   })
 
+  it("leaves out a hub page that only groups the festival's other events", async () => {
+    const names = (await eventsFrom([program])).map(({ name }) => name)
+    expect(names).not.toContain('Lotterywest Films')
+  })
+
   it('logs what it left out and why, and its requests and time', async () => {
     const lines: string[] = []
     await perthFestival({
@@ -217,16 +225,136 @@ describe('perthFestival', () => {
     }).fetchEvents(fakeApi().fetcher)
     const logged = lines.join('\n')
     expect(logged).toContain(
-      'Perth Festival listed 12 sessions from 9 events, 11 of them still to come',
+      'Perth Festival listed 12 sessions and 68 open days from 15 events, 79 of them still to come',
     )
     expect(logged).toContain(
-      'Perth Festival, dates but no session times, left out: Grace Barbé Afro-Kreol, Lotterywest Films',
+      'Perth Festival, open days from the hours on their pages: Grace Barbé Afro-Kreol, Glitch, Kait James, Perth Moves Battle, Up Late',
+    )
+    expect(logged).toContain(
+      'Perth Festival, hub pages, left out: Lotterywest Films',
+    )
+    expect(logged).toContain(
+      'Perth Festival, days but no session times or hours it could read, left out: Karla Bidi, Kwop Ben',
     )
     expect(logged).toContain(
       'Perth Festival, Standby or sold out, left out: The Avalanches (2)',
     )
     expect(logged).toMatch(
-      /Perth Festival kept 9 sessions, 5 of them in the next 10 days, and took 1 request in [\d.]+ s/,
+      /Perth Festival kept 77 sessions and open days, 5 of them in the next 10 days, and took 1 request in [\d.]+ s/,
     )
+  })
+})
+
+// Its free gigs, exhibitions and late nights have days and hours on their pages but no sessions
+describe('perthFestival, events with hours but no sessions', () => {
+  const textOf = (from: Program, name: string) =>
+    itemNamed(from, name).properties.performances.items[0].content.properties
+
+  const startsOf = (
+    events: Awaited<ReturnType<typeof eventsFrom>>,
+    name: string,
+  ) =>
+    events
+      .filter((event) => event.name === name)
+      .map(({ start, end }) => [start, end])
+
+  it('starts a free gig when its gates open, on till midnight', async () => {
+    const events = await eventsFrom([program])
+    expect(
+      events.find(({ name }) => name === 'Grace Barbé Afro-Kreol'),
+    ).toEqual({
+      id: 'perth-festival:grace-barbe-afro-kreol:2027-02-06T17:00',
+      kind: 'event',
+      name: 'Grace Barbé Afro-Kreol',
+      type: 'live music',
+      start: '2027-02-06T17:00:00+08:00',
+      end: '2027-02-07T00:00:00+08:00',
+      allDay: false,
+      venue: 'East Perth Power Station',
+      lat: -31.94613,
+      lon: 115.88059,
+      price: 'free',
+      url: 'https://www.perthfestival.com.au/program/season-2027/grace-barbe-afro-kreol',
+      source: 'perth-festival',
+      credit: 'Events from Perth Festival',
+    })
+  })
+
+  it('gives an exhibition each day it opens, with its hours, and not its opening night', async () => {
+    const glitch = startsOf(await eventsFrom([program]), 'Glitch')
+    // Tuesday to Sunday from Fri 5 Feb to Sun 28 Mar, so not the seven Mondays
+    expect(glitch).toHaveLength(45)
+    expect(glitch.slice(0, 4)).toEqual([
+      ['2027-02-05T12:00:00+08:00', '2027-02-05T17:00:00+08:00'],
+      ['2027-02-06T12:00:00+08:00', '2027-02-06T17:00:00+08:00'],
+      ['2027-02-07T12:00:00+08:00', '2027-02-07T17:00:00+08:00'],
+      ['2027-02-09T12:00:00+08:00', '2027-02-09T17:00:00+08:00'],
+    ])
+    expect(glitch.at(-1)).toEqual([
+      '2027-03-28T12:00:00+08:00',
+      '2027-03-28T17:00:00+08:00',
+    ])
+  })
+
+  it('reads two days with an ampersand, and closing after midnight', async () => {
+    expect(startsOf(await eventsFrom([program]), 'Up Late')).toEqual([
+      ['2027-02-12T23:00:00+08:00', '2027-02-13T01:00:00+08:00'],
+      ['2027-02-13T23:00:00+08:00', '2027-02-14T01:00:00+08:00'],
+      ['2027-02-19T23:00:00+08:00', '2027-02-20T01:00:00+08:00'],
+      ['2027-02-20T23:00:00+08:00', '2027-02-21T01:00:00+08:00'],
+      ['2027-02-26T23:00:00+08:00', '2027-02-27T01:00:00+08:00'],
+      ['2027-02-27T23:00:00+08:00', '2027-02-28T01:00:00+08:00'],
+    ])
+  })
+
+  it('counts late as midnight', async () => {
+    const kait = startsOf(await eventsFrom([program]), 'Kait James')
+    expect(kait).toHaveLength(15)
+    expect(kait[0]).toEqual([
+      '2027-02-05T17:00:00+08:00',
+      '2027-02-06T00:00:00+08:00',
+    ])
+  })
+
+  it("gives a start with no am or pm the end's, unless that puts it after the end", async () => {
+    const changed = structuredClone(program)
+    textOf(changed, 'Glitch').datesTextOverride = {
+      markup: '<p>5 Feb – 28 Mar<br>Tue – Sun 11 – 4pm</p>',
+    }
+    const events = await eventsFrom([changed])
+    expect(startsOf(events, 'Glitch')[0]).toEqual([
+      '2027-02-05T11:00:00+08:00',
+      '2027-02-05T16:00:00+08:00',
+    ])
+    expect(startsOf(events, 'Perth Moves Battle')).toEqual([
+      ['2027-02-06T18:00:00+08:00', '2027-02-06T22:00:00+08:00'],
+    ])
+  })
+
+  it('takes the type and price like a session', async () => {
+    const events = await eventsFrom([program])
+    const battle = events.find(({ name }) => name === 'Perth Moves Battle')
+    expect([battle?.type, battle?.price]).toEqual(['dance', 'free'])
+    const glitch = events.find(({ name }) => name === 'Glitch')
+    expect([glitch?.type, glitch?.price]).toEqual(['exhibition', 'free'])
+  })
+
+  it("leaves out hours it can't read, like from sunset, and days that disagree with the event's", async () => {
+    const names = (await eventsFrom([program])).map(({ name }) => name)
+    // Sunset to midnight
+    expect(names).not.toContain('Kwop Ben')
+    // The page says 5 to 28 Feb, but its days in the API are only 5 Feb
+    expect(names).not.toContain('Karla Bidi')
+  })
+
+  it('leaves out a run of days with more on it than one set of hours', async () => {
+    const changed = structuredClone(program)
+    textOf(changed, 'Glitch').datesTextOverride = {
+      markup: '<p>5 Feb – 28 Mar<br>Mon – Fri 10am – 5pm<br>Sun 12 – 4pm</p>',
+    }
+    const names = (await eventsFrom([changed])).map(({ name }) => name)
+    expect(names).not.toContain('Glitch')
+    // A single day's notes, like when the battle starts, don't change its hours
+    expect(names).toContain('Perth Moves Battle')
   })
 })
