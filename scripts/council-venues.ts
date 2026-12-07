@@ -415,3 +415,85 @@ export const KWINANA_SUBURBS = new Set([
   'Wandi',
   'Wellard',
 ])
+
+// Vincent's event pages give each venue as it'd be written on an envelope, sometimes with the
+// event's own name in front, like the farmers market's, and no point. The library's here because a
+// film or a show there counts as an outing, and the carols are on Hyde Park's stage (ADR-044).
+export const VINCENT_VENUES = new Map<string, Venue>([
+  // way/37379587
+  [
+    'Kyilla Community Farmers Market, Kyilla Park, Clieveden St, North Perth',
+    { name: 'Kyilla Park', lat: -31.91998, lon: 115.85298 },
+  ],
+  // way/4938194
+  [
+    'Hyde Park, Stage Area, William Street, Highgate',
+    { name: 'Hyde Park', lat: -31.93831, lon: 115.8628 },
+  ],
+  // node/12161163029
+  [
+    'North Perth Town Hall, 26 View St, North Perth WA 6006',
+    { name: 'North Perth Town Hall', lat: -31.93144, lon: 115.85666 },
+  ],
+  // way/153026536
+  [
+    '99 Loftus Street, Leederville WA 6007',
+    { name: 'Vincent Library', lat: -31.93458, lon: 115.8453 },
+  ],
+])
+
+// The app's places file a few of Vincent's parks under the suburb next door, like Robertson Park
+// under Northbridge, so those count too
+export const VINCENT_SUBURBS = new Set([
+  'Coolbinia',
+  'Highgate',
+  'Leederville',
+  'Mount Hawthorn',
+  'Mount Lawley',
+  'North Perth',
+  'Northbridge',
+  'Perth',
+  'West Perth',
+])
+
+// Victoria Park's list gives each event's venue, so the ones it doesn't know never get their page
+// fetched. The library is just its street address. The community cinema is the outdoor one in
+// Charles Paterson Park, by the Causeway (ADR-044).
+export const VICTORIA_PARK_VENUES = new Map<string, Venue>([
+  // node/59867783
+  [
+    '27 Sussex Street, East Victoria Park',
+    { name: 'Victoria Park Library', lat: -31.98432, lon: 115.90009 },
+  ],
+  // way/36993401
+  ['Burswood Park', { name: 'Burswood Park', lat: -31.96215, lon: 115.8982 }],
+  // way/36958134
+  [
+    'Burswood Community Cinema',
+    { name: 'Burswood Community Cinema', lat: -31.96591, lon: 115.88949 },
+  ],
+  // way/256677306
+  [
+    'John MacMillan Park, Kent St, East Victoria Park WA 6101',
+    { name: 'John Macmillan Park', lat: -31.98346, lon: 115.89987 },
+  ],
+  // way/442376004
+  [
+    'Leisurelife Centre, East Victoria Park',
+    { name: 'Leisurelife Centre', lat: -31.98407, lon: 115.89948 },
+  ],
+  // way/695799456
+  ['Optus Stadium', { name: 'Optus Stadium', lat: -31.95104, lon: 115.88908 }],
+])
+
+export const VICTORIA_PARK_SUBURBS = new Set([
+  'Bentley',
+  'Burswood',
+  'Carlisle',
+  'East Victoria Park',
+  'Kensington',
+  'Lathlain',
+  'St James',
+  'Victoria Park',
+  'Welshpool',
+])
