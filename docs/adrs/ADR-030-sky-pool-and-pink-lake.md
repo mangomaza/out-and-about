@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (7 Dec 2026). Amends ADR-015.
+Accepted (7 Dec 2026). Amends ADR-015. The rule for night is amended by ADR-055.
 
 ## Context
 

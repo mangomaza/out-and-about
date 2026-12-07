@@ -1,3 +1,4 @@
+import type { LookChoice } from './look.ts'
 import type { Mode } from './ranking.ts'
 
 const MODE_KEY = 'out-and-about:mode'
@@ -43,5 +44,27 @@ export function saveFreeOnly(
     storage().setItem(FREE_ONLY_KEY, String(freeOnly))
   } catch {
     // Blocked storage only means it isn't remembered next time
+  }
+}
+
+const LOOK_KEY = 'out-and-about:look'
+
+export function loadLook(storage: () => Pick<Storage, 'getItem'>): LookChoice {
+  try {
+    const value = storage().getItem(LOOK_KEY)
+    return value === 'day' || value === 'night' ? value : 'auto'
+  } catch {
+    return 'auto'
+  }
+}
+
+export function saveLook(
+  storage: () => Pick<Storage, 'setItem'>,
+  choice: LookChoice,
+): void {
+  try {
+    storage().setItem(LOOK_KEY, choice)
+  } catch {
+    // Blocked storage only means the look isn't remembered next time
   }
 }
