@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (6 Dec 2026)
+Accepted (6 Dec 2026). Since 7 Dec the outdoor spots also go last in each round after dark (ADR-041).
 
 ## Context
 
