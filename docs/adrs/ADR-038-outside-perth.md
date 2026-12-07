@@ -16,6 +16,8 @@ Denying location on a laptop, which plenty of people do for a site they've never
 
 That card and the location-off ones also get "Or have a look around" with four suburbs as chips, Northbridge, Fremantle, Cottesloe and Perth, from `starterSpots`. They're picked because each has plenty on at most times of day, a night out, the port and markets, a beach and the city. A tap works the same as picking it from the search, so it's still only for while the app's open (ADR-016), and focus goes to the line under the title, which now names the suburb. A chip only shows when its suburb's in `places.json`.
 
+The wait for a location gets them too. The fix's 15 second timeout only starts once there's permission, and Chrome and Firefox on a laptop leave the question in a bubble by the address bar for as long as it's ignored, so the app could say "Finding where you are..." for good. After 5 seconds with no answer, `Finding` in `src/App.tsx` swaps it for a card saying it's still looking, that the question might be up by the address bar, and Pick a suburb and the four suburbs. On an iPhone the question's a sheet over the page, so it's nearly always answered before then.
+
 ## Consequences
 
 Anyone anywhere is one tap from a full deck, and the card's honest about why it can't use where they are. It adds a few hundred bytes to the JS and no data.
