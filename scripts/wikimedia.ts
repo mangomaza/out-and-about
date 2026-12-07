@@ -457,10 +457,14 @@ async function readLookups(folder: string): Promise<Record<string, Lookup>> {
   }
 }
 
-// Cafés and ice cream shops don't get searched. Nearly every file near one is the street or the
-// building it's in, and the research found a right photo for about 5 of 273, for about 280 lookups,
-// a whole run's worth (ADR-029).
-const NOT_SEARCHED: ReadonlySet<Kind> = new Set(['cafe', 'dessert'])
+// Cafés, ice cream shops and restaurants don't get searched. Nearly every file near one is the
+// street or the building it's in, and the research found a right photo for about 5 of 273 cafés,
+// for about 280 lookups, a whole run's worth (ADR-029, ADR-034).
+const NOT_SEARCHED: ReadonlySet<Kind> = new Set([
+  'cafe',
+  'dessert',
+  'restaurant',
+])
 
 // Shipped places whose Wikidata item has no photo that passes, or one that's on the skip list
 function placesToSearch(
