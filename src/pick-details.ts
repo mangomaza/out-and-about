@@ -23,10 +23,16 @@ const KIND_LABELS: Record<Kind, string> = {
 
 export const kindLabel = (kind: Kind) => KIND_LABELS[kind]
 
-// A place's label is its kind, or for a sweet treat that isn't ice cream what it sells, like
-// "Bubble tea" (ADR-039)
-export const placeLabel = ({ kind, treat }: Pick<Place, 'kind' | 'treat'>) =>
-  treat ? treat[0].toUpperCase() + treat.slice(1) : kindLabel(kind)
+// A place's label is its kind, or what it serves when it says, like "Bubble tea" for a sweet treat
+// that isn't ice cream (ADR-039) or "Thai" (ADR-034)
+export const placeLabel = ({
+  kind,
+  treat,
+  cuisine,
+}: Pick<Place, 'kind' | 'treat' | 'cuisine'>) => {
+  const serves = cuisine ?? treat
+  return serves ? serves[0].toUpperCase() + serves.slice(1) : kindLabel(kind)
+}
 
 // A rough time from the straight-line distance, since real travel times need a routing API (ADR-006).
 // Roads and paths wind, hence the 1.3.

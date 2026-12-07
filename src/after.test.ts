@@ -407,6 +407,20 @@ describe('describeAfter', () => {
     expect(at(0.01)).toBe('50 m · till 10 pm')
   })
 
+  it('says what a restaurant serves, keeping the capital on where it is from', () => {
+    const kind = (cuisine: string) =>
+      describeAfter({
+        place: {
+          ...metresAway(150, 'restaurant', 'Nahm', lateNights),
+          cuisine,
+        },
+        km: 0.15,
+        opening: 'till 10 pm',
+      }).kind
+    expect(kind('Thai')).toBe('Thai')
+    expect(kind('pizza')).toBe('pizza')
+  })
+
   it('says what a sweet treat sells rather than ice cream', () => {
     const bubbleTea = {
       ...metresAway(150, 'dessert', 'T4 Tea For U', lateNights),
