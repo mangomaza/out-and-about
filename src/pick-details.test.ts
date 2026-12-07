@@ -10,6 +10,7 @@ import {
   openFor,
   kindLabel,
   photoCredit,
+  placeLabel,
   shareData,
   shareUrlFor,
   type CreditPart,
@@ -85,6 +86,24 @@ describe('kindLabel', () => {
         kindLabel,
       ),
     ).toEqual(['Café', 'Ice cream', 'Bar', 'Museum', 'Gallery', 'Event'])
+  })
+})
+
+describe('placeLabel', () => {
+  const sweet = (treat?: string): Place => ({
+    ...kingsPark,
+    kind: 'dessert',
+    treat,
+  })
+
+  it('names a sweet treat by what it sells, so bubble tea is not ice cream', () => {
+    expect(placeLabel(sweet('bubble tea'))).toBe('Bubble tea')
+    expect(placeLabel(sweet('crêpes'))).toBe('Crêpes')
+  })
+
+  it('still calls an ice cream shop ice cream, and anything else by its kind', () => {
+    expect(placeLabel(sweet())).toBe('Ice cream')
+    expect(placeLabel(kingsPark)).toBe('Park')
   })
 })
 

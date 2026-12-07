@@ -64,6 +64,17 @@ describe('describePin', () => {
     expect(pin.detail).toContain('7:30 pm')
   })
 
+  it('says what a sweet treat sells, like on its card', () => {
+    const doughnuts: Place = {
+      ...russellSquare,
+      kind: 'dessert',
+      treat: 'doughnuts',
+    }
+    expect(describePin(doughnuts, northbridge, 'walk', 'now', now).label).toBe(
+      'Doughnuts',
+    )
+  })
+
   it('colours the label like the kind on its card', () => {
     const bar: Place = { ...russellSquare, kind: 'bar' }
     expect(describePin(bar, northbridge, 'walk', 'now', now).colour).toBe(
