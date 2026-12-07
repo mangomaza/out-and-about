@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest'
+import type { Event } from './event.ts'
+import { inMood, isForKids, type Mood } from './mood.ts'
+import type { Kind, Place } from './place.ts'
+import { roundsOf } from './ranking.ts'
+
+const here = { lat: -31.95, lon: 115.86 }
+
+// Straight north of here, since 0.009 degrees of latitude is about 1 km
+const place = (kind: Kind, km: number, extra: Partial<Place> = {}): Place => ({
+  id: `${kind}-${km}`,
+  kind,
+  name: `${kind} ${km} km away`,
+  lat: here.lat + km * 0.009,
+  lon: here.lon,
+  ...extra,
+})
+
+const event = (name: string, km: number): Event => ({
+  id: `eventfinda:${name}`,
+  kind: 'event',
+  name,
+  start: '2026-12-12T10:00:00+08:00',
+  end: '2026-12-12T14:00:00+08:00',
+  allDay: false,
+  venue: 'Forrest Place',
+  lat: here.lat + km * 0.009,
+  lon: here.lon,
+  price: 'free',
+  source: 'eventfinda',
+  credit: 'Powered by Eventfinda',
+})
+
+const playground = place('park', 0.2, { facilities: ['playground', 'toilets'] })
+const plainPark = place('park', 0.25, { facilities: ['toilets'] })
+const walk = place('walk', 0.3)
+const lookout = place('lookout', 0.35)
+const beach = place('beach', 0.4)
+const cafe = place('cafe', 0.45)
+const iceCream = place('dessert', 0.5)
+const bar = place('bar', 0.55)
+const museum = place('museum', 0.6)
+const gallery = place('gallery', 0.65)
+const kidsDisco = event("Kids' Christmas Disco", 0.7)
+const familyDay = event('Family Fun Day at the Foreshore', 0.75)
+const storytime = event("Children's Storytime", 0.8)
+const comedy = event('The Speakeasy Comedy Club', 0.85)
+const everything = [
+  playground,
+  plainPark,
+  walk,
+  lookout,
+  beach,
+  cafe,
+  iceCream,
+  bar,
+  museum,
+  gallery,
+  kidsDisco,
+  familyDay,
+  storytime,
+  comedy,
+]
+
+const only = (mood: Mood, withKids = false) =>
+  inMood(everything, { mood, withKids })
+
+describe('inMood', () => {
+  it('keeps everything for All', () => {
+    expect(only('all')).toEqual(everything)
+  })
+
+  it('keeps the outdoor kinds for Fresh air', () => {
+    expect(only('fresh air')).toEqual([
+      playground,
+      plainPark,
+      walk,
+      lookout,
+      beach,
+    ])
+  })
+
+  it('keeps one kind each for Coffee, Sweet treat and A drink', () => {
+    expect(only('coffee')).toEqual([cafe])
+    expect(only('sweet treat')).toEqual([iceCream])
+    expect(only('drink')).toEqual([bar])
+  })
+
+  it('keeps museums and galleries for Culture', () => {
+    expect(only('culture')).toEqual([museum, gallery])
+  })
+
+  it("keeps the events for What's on", () => {
+    expect(only('whats on')).toEqual([kidsDisco, familyDay, storytime, comedy])
+  })
+})
+
+describe('With kids', () => {
+  it('keeps parks with a playground, beaches, ice cream, museums and events for kids', () => {
+    expect(only('all', true)).toEqual([
+      playground,
+      beach,
+      iceCream,
+      museum,
+      kidsDisco,
+      familyDay,
+      storytime,
+    ])
+  })
+
+  it('works on top of whichever mood is chosen', () => {
+    expect(only('fresh air', true)).toEqual([playground, beach])
+    expect(only('whats on', true)).toEqual([kidsDisco, familyDay, storytime])
+    expect(only('culture', true)).toEqual([museum])
+  })
+
+  it('leaves nothing for Coffee or A drink', () => {
+    expect(only('coffee', true)).toEqual([])
+    expect(only('drink', true)).toEqual([])
+  })
+
+  it('goes by the words in an event name, not bits of other words', () => {
+    expect(isForKids(event('Kidman Retrospective', 1))).toBe(false)
+    expect(isForKids(event('KIDS ROCK', 1))).toBe(true)
+  })
+
+  it('leaves out a park with no facilities at all', () => {
+    expect(isForKids(place('park', 1))).toBe(false)
+  })
+})
+
+describe('the deck with a mood chosen', () => {
+  const rounds = roundsOf(only('fresh air'), here, 'walk', 'usual', true)
+
+  it('only has picks from that mood', () => {
+    expect(rounds.flat()).toHaveLength(5)
+    expect(rounds.flat()).not.toContain(cafe)
+  })
+})

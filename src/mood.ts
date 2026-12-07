@@ -1,0 +1,66 @@
+import type { Event } from './event.ts'
+import type { Kind, Place } from './place.ts'
+
+// The chips under the switches, for when you already know you want coffee. Each one is a few kinds,
+// and like the select they replace, none of them is remembered, so every open starts on All
+// (ADR-021, ADR-031).
+export type Mood =
+  | 'all'
+  | 'fresh air'
+  | 'coffee'
+  | 'sweet treat'
+  | 'drink'
+  | 'culture'
+  | 'whats on'
+
+export const MOODS: { value: Mood; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'fresh air', label: 'Fresh air' },
+  { value: 'coffee', label: 'Coffee' },
+  { value: 'sweet treat', label: 'Sweet treat' },
+  { value: 'drink', label: 'A drink' },
+  { value: 'culture', label: 'Culture' },
+  { value: 'whats on', label: "What's on" },
+]
+
+const KINDS_IN: Record<Exclude<Mood, 'all'>, readonly Kind[]> = {
+  'fresh air': ['park', 'walk', 'lookout', 'beach'],
+  coffee: ['cafe'],
+  'sweet treat': ['dessert'],
+  drink: ['bar'],
+  culture: ['museum', 'gallery'],
+  'whats on': ['event'],
+}
+
+// What the chips decide. With kids sits on top of whichever mood is chosen.
+export interface MoodChoice {
+  mood: Mood
+  withKids: boolean
+}
+
+// Beaches, ice cream and museums are fine for kids as they are, and a park needs a playground
+const KIDS_KINDS: readonly Kind[] = ['beach', 'dessert', 'museum']
+
+// An event's name is all there is to go on until the sources say who it's for
+const FOR_KIDS = /\b(kids?|family|families|children)\b/i
+
+// Parks with a playground, beaches, ice cream shops, museums and events that look like they're for
+// kids. Cafés, bars and everything else drop out.
+export function isForKids(pick: Place | Event): boolean {
+  if ('venue' in pick) return FOR_KIDS.test(pick.name)
+  if (pick.kind === 'park')
+    return pick.facilities?.includes('playground') ?? false
+  return KIDS_KINDS.includes(pick.kind)
+}
+
+// The mood keeps its own kinds, then With kids keeps what's fine for kids
+export function inMood<T extends Place | Event>(
+  picks: T[],
+  { mood, withKids }: MoodChoice,
+): T[] {
+  return picks.filter(
+    (pick) =>
+      (mood === 'all' || KINDS_IN[mood].includes(pick.kind)) &&
+      (!withKids || isForKids(pick)),
+  )
+}
