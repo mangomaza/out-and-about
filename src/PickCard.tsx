@@ -3,6 +3,7 @@ import { describeAfter, type After } from './after.ts'
 import type { Event } from './event.ts'
 import { describeEvent, eventLabel } from './event-details.ts'
 import { describeFacilities } from './facilities.ts'
+import { describeOnHere } from './on-here.ts'
 import {
   appleMapsUrl,
   describePick,
@@ -151,6 +152,8 @@ interface PickCardProps {
   sunset?: Date
   // Somewhere open a short walk away, for an outdoor pick (ADR-020)
   after?: After
+  // The soonest event on at a place, when its venue is the place (ADR-026)
+  onHere?: Event
   isSaved: boolean
   toggleSaved: () => void
 }
@@ -163,6 +166,7 @@ function PickCard({
   now,
   sunset,
   after,
+  onHere,
   isSaved,
   toggleSaved,
 }: PickCardProps) {
@@ -178,9 +182,13 @@ function PickCard({
     sunset,
   )
   // Information about the place, so it's inside the card's link and in its name (ADR-024)
+  const on = onHere && describeOnHere(onHere, now)
   const facilities =
     'venue' in pick ? undefined : describeFacilities(pick.facilities)
-  const spokenFacilities = facilities ? `, ${facilities.spoken}` : ''
+  const spoken = [on, facilities?.spoken]
+    .filter(Boolean)
+    .map((part) => `, ${part}`)
+    .join('')
 
   return (
     <li className="pick" data-kind={pick.kind}>
@@ -189,7 +197,7 @@ function PickCard({
         href={href}
         target="_blank"
         rel="noreferrer"
-        aria-label={`${pick.name}, ${label}, ${detail}${spokenFacilities}, in ${opens}`}
+        aria-label={`${pick.name}, ${label}, ${detail}${spoken}, in ${opens}`}
       >
         {photo ? (
           <span className="pick-picture">
@@ -209,6 +217,7 @@ function PickCard({
         <span className="pick-kind">{label}</span>
         <h2 className="pick-name">{pick.name}</h2>
         <span className="pick-detail">{detail}</span>
+        {on && <span className="pick-on">{on}</span>}
         {facilities && (
           <span className="pick-facilities">{facilities.line}</span>
         )}

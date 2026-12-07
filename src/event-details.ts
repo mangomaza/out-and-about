@@ -49,8 +49,15 @@ export function eventLabel(event: Event): string {
   return type
 }
 
+// 0 for later today, 1 for tomorrow, by Perth's calendar
+export function daysAheadOf(at: Date, now: Date): number {
+  return Math.round(
+    (startOfPerthDay(at).getTime() - startOfPerthDay(now).getTime()) / DAY_MS,
+  )
+}
+
 // A weekday is enough inside a week. Further out it gets the date, so it can't be read as this week's.
-function dayLabel(at: Date, daysAhead: number): string {
+export function dayLabel(at: Date, daysAhead: number): string {
   const { weekday, day, month } = perthTime(at)
   return daysAhead < 7
     ? WEEKDAYS[weekday]
@@ -67,10 +74,7 @@ function whenLabel(event: Event, now: Date): string {
   if (event.onUntil) return tillLabel(event.onUntil)
   const start = new Date(event.start)
   if (start <= now) return event.allDay ? 'today' : 'on now'
-  const daysAhead = Math.round(
-    (startOfPerthDay(start).getTime() - startOfPerthDay(now).getTime()) /
-      DAY_MS,
-  )
+  const daysAhead = daysAheadOf(start, now)
   if (event.allDay) return dayLabel(start, daysAhead)
   if (daysAhead === 0) return clockLabel(start)
   return `${dayLabel(start, daysAhead)} ${clockLabel(start)}`

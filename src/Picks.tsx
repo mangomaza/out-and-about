@@ -5,6 +5,7 @@ import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import { weekendName } from './event-filters.ts'
 import PickCard from './PickCard.tsx'
+import { eventsAtPlaces } from './on-here.ts'
 import { describeShown } from './pick-details.ts'
 import { keyOf } from './pick-key.ts'
 import type { Place, Suburb } from './place.ts'
@@ -134,6 +135,11 @@ function Picks({
       ? sun.sunset
       : undefined
   const rounds = useMemo(() => roundsFor(choices), [roundsFor, choices])
+  // What's on at the places, from the same events the switches would show (ADR-026)
+  const onAtPlaces = useMemo(
+    () => eventsAtPlaces(eventsFor(events, choices, now), places),
+    [events, choices, now, places],
+  )
   const [round, setRound] = useState(0)
   const shown = rounds.length > 0 ? rounds[round % rounds.length] : []
   const onScreen = shown.map(({ id }) => id)
@@ -193,6 +199,7 @@ function Picks({
             now={now}
             sunset={sunset}
             after={afterFor(pick, places, onScreen, choices, now)}
+            onHere={'venue' in pick ? undefined : onAtPlaces.get(pick.id)}
             isSaved={savedIds.has(keyOf(pick))}
             toggleSaved={() => toggleSaved(pick)}
           />
