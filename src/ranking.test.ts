@@ -450,4 +450,47 @@ describe('roundsOf', () => {
       [cafes[0], cafes[1], cafes[2], bar],
     ])
   })
+
+  describe('with a test for what starts later', () => {
+    const at = (name: string, km: number, later: boolean): Event => ({
+      id: name,
+      kind: 'event',
+      name,
+      start: later ? '2026-12-12T16:00:00+08:00' : '2026-12-12T10:00:00+08:00',
+      end: '2026-12-12T21:00:00+08:00',
+      allDay: false,
+      venue: name,
+      lat: here.lat + km * 0.009,
+      lon: here.lon,
+      price: 'free',
+      source: 'test',
+      credit: '',
+    })
+    const isLater = (pick: { start?: string }) =>
+      pick.start === '2026-12-12T16:00:00+08:00'
+
+    it('puts an event that starts later under a place you can go to now, even when it is closer', () => {
+      const market = at('Twilight market', 0.3, true)
+      const park = place('park', 1.5)
+      expect(
+        roundsOf([market, park], here, 'walk', 'usual', false, isLater)[0],
+      ).toEqual([park, market])
+    })
+
+    it("gives the events' slots to ones on now before closer ones later", () => {
+      const later1 = at('later 1', 1, true)
+      const later2 = at('later 2', 2, true)
+      const onNow = at('on now', 5, false)
+      expect(
+        roundsOf(
+          [later1, later2, onNow],
+          here,
+          'drive',
+          'usual',
+          false,
+          isLater,
+        )[0],
+      ).toEqual([onNow, later1])
+    })
+  })
 })

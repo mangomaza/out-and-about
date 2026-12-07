@@ -19,7 +19,7 @@ export const ROUND_SIZE = 4
 const MAX_OF_A_KIND = 2
 
 // A place or an event, since an event has a kind and a position too (ADR-013)
-type Rankable = LatLon & { kind: Kind }
+type Rankable = LatLon & { kind: Kind; start?: string }
 
 interface Nearby<T extends Rankable> {
   place: T
@@ -159,11 +159,16 @@ export function roundsOf<T extends Rankable>(
   mode: Mode,
   conditions: Conditions = 'usual',
   oneGroup = false,
+  isLater: (pick: Rankable) => boolean = () => false,
 ): T[][] {
-  const order = ORDERS[conditions]
+  // What starts later goes under everything else, in its group's line and in each round (ADR-052)
+  const order: Order = (a, b) =>
+    Number(isLater(a.place)) - Number(isLater(b.place)) ||
+    ORDERS[conditions](a, b)
   const groups =
     ORDERS[conditions] === outdoorsLast ? ROOF_FIRST_GROUPS : GROUPS
-  const lines = linesByGroup(nearbyPlaces(places, here, mode), order, groups)
+  const nearby = nearbyPlaces(places, here, mode).sort(order)
+  const lines = linesByGroup(nearby, order, groups)
   const rounds: T[][] = []
   while (lines.some((line) => line.length > 0)) {
     rounds.push(nextRound(lines, order, oneGroup).map(({ place }) => place))

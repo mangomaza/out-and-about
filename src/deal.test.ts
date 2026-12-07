@@ -72,4 +72,15 @@ describe('roundsToDeal', () => {
   it('leaves out what the switches rule out', () => {
     expect(dealt({ ...everything, freeOnly: true })).toEqual(['park', 'test:1'])
   })
+
+  it('puts a gig at 5:30 under the places for Now, but not for Tonight', () => {
+    const rightHere = { ...gig, lat: here.lat, lon: here.lon }
+    const firstRound = (when: Choices['when']) =>
+      roundsToDeal(
+        { ...everything, when },
+        { places, events: [rightHere], here, now, sun, forecast: undefined },
+      )[0].map(({ id }) => id)
+    expect(firstRound('now').at(-1)).toBe('test:1')
+    expect(firstRound('tonight')[0]).toBe('test:1')
+  })
 })
