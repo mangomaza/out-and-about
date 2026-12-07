@@ -7,7 +7,8 @@ export type { Venue }
 // name the listing gives them, each with its point from the OpenStreetMap element in the comment. A
 // venue that isn't here can still be one of the app's own parks, beaches or reserves, and an event
 // anywhere else gets left out, with the run's log naming the venue, so it's clear which one to add
-// here (ADR-040). Joondalup's pages have a map with the venue's point, so it has no table.
+// here (ADR-040). Joondalup's and Kwinana's pages have a map with the venue's point, so they have
+// no table.
 export const STIRLING_VENUES = new Map<string, Venue>([
   // way/24973162
   [
@@ -393,4 +394,24 @@ export const ARMADALE_SUBURBS = new Set([
   'Seville Grove',
   'Westfield',
   'Wungong',
+])
+
+export const KWINANA_SUBURBS = new Set([
+  'Anketell',
+  'Bertram',
+  'Calista',
+  'Casuarina',
+  'Hope Valley',
+  'Kwinana Beach',
+  'Kwinana Town Centre',
+  'Leda',
+  'Mandogalup',
+  'Medina',
+  'Naval Base',
+  'Orelia',
+  'Parmelia',
+  'Postans',
+  'The Spectacles',
+  'Wandi',
+  'Wellard',
 ])
