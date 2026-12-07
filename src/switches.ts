@@ -82,6 +82,7 @@ export function conditionsFor(
   const at = lookingAt(when, now)
   if (forecast && isWet(forecast, at)) return 'wet'
   if (isSunsetSoon(when, now, sun)) return 'sunset'
+  if (isAfterDark(at, sun)) return 'dark'
   if (forecast && isHot(forecast, at)) return 'hot'
   return 'usual'
 }

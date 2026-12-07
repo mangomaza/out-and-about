@@ -71,6 +71,13 @@ export function describeOrder(
   ) {
     return "Rain's likely, so outdoor spots go last"
   }
+  if (
+    conditions === 'dark' &&
+    kinds.some(isOutdoors) &&
+    !kinds.every(isOutdoors)
+  ) {
+    return "It's dark, so outdoor spots go last"
+  }
   if (conditions === 'hot') return hotOrder(kinds) ?? usual
   return usual
 }
