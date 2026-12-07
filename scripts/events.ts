@@ -299,15 +299,29 @@ const choice = ({ source }: Event) => {
 // then Eventfinda's over Visit Perth's, and between two from the same source, like two Visit Perth
 // pages for one free film, the one whose id comes first does. The sources' order can change between runs, and
 // the id is what a saved pick and a shared link hold on to, so it has to be the same one every time.
-function listingsToKeep(listings: Event[]): Set<Event> {
+// The copy that stays gets what it's missing from the ones that go, so the Astor's own Joost Klein
+// night still says live music and has Eventfinda's ticket price. Each listing maps to what ships.
+function listingsToKeep(listings: Event[]): Map<Event, Event> {
   const firstChoiceFirst = [...listings].sort(
     (a, b) => choice(a) - choice(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   )
-  const kept: Event[] = []
+  const kept = new Map<Event, Event>()
   for (const listing of firstChoiceFirst) {
-    if (!kept.some((other) => sameEvent(listing, other))) kept.push(listing)
+    const same = [...kept.keys()].find((other) => sameEvent(listing, other))
+    if (!same) kept.set(listing, listing)
+    else kept.set(same, filledIn(kept.get(same) ?? same, listing))
   }
-  return new Set(kept)
+  return kept
+}
+
+function filledIn(staying: Event, going: Event): Event {
+  const filled = { ...staying }
+  if (!filled.type && going.type) filled.type = going.type
+  if (filled.price === 'unknown' && going.price !== 'unknown') {
+    filled.price = going.price
+    if (going.priceFrom !== undefined) filled.priceFrom = going.priceFrom
+  }
+  return filled
 }
 
 // A City of Perth permit only has its days, so on the days a listing with times has the same thing
@@ -316,8 +330,13 @@ function listingsToKeep(listings: Event[]): Set<Event> {
 export function withoutDuplicates(events: Event[]): Event[] {
   const kept = listingsToKeep(events.filter((event) => !event.allDay))
   return events.flatMap((event) => {
-    if (!event.allDay) return kept.has(event) ? [event] : []
-    const copies = [...kept].filter((listing) => sameEvent(event, listing))
+    if (!event.allDay) {
+      const shipped = kept.get(event)
+      return shipped ? [shipped] : []
+    }
+    const copies = [...kept.values()].filter((listing) =>
+      sameEvent(event, listing),
+    )
     return copies.length > 0 ? daysLeft(event, copies) : [event]
   })
 }

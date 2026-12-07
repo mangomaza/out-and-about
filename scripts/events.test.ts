@@ -304,9 +304,10 @@ describe('withoutDuplicates', () => {
   it("keeps Eventfinda's copy over Visit Perth's, and Visit Perth's sessions on other days", () => {
     const saturday = visitPerthSession('2026-12-12')
     const sunday = visitPerthSession('2026-12-13')
+    // Eventfinda's copy says nothing about price, so it takes Visit Perth's free
     expect(withoutDuplicates([saturday, sunday, listing])).toEqual([
       saturday,
-      listing,
+      { ...listing, price: 'free' },
     ])
   })
 
@@ -317,7 +318,9 @@ describe('withoutDuplicates', () => {
 
   it('only keeps Eventfinda when all three list the same day', () => {
     const sunday = visitPerthSession('2026-12-13')
-    expect(withoutDuplicates([permit, sunday, listing])).toEqual([listing])
+    expect(withoutDuplicates([permit, sunday, listing])).toEqual([
+      { ...listing, price: 'free' },
+    ])
   })
 
   it('keeps the first of two Visit Perth pages for the same session', () => {
@@ -454,6 +457,50 @@ describe('withoutDuplicates', () => {
     }
     expect(withoutDuplicates([fromEventfinda, horsesFromFestival])).toEqual([
       horsesFromFestival,
+    ])
+  })
+
+  it('keeps the type and price from a copy that goes when the one that stays has none', () => {
+    // Joost Klein on 9 Dec 2026, the Astor's own night at 8 pm and Eventfinda's copy of it
+    const fromAstor: Event = {
+      ...event(
+        'astor-theatre:joost-klein',
+        '2026-12-09T20:00:00+08:00',
+        '2026-12-09T23:00:00+08:00',
+      ),
+      name: 'Joost Klein',
+      venue: 'Astor Theatre',
+      price: 'unknown',
+      source: 'astor-theatre',
+    }
+    const fromEventfinda: Event = {
+      ...fromAstor,
+      id: 'eventfinda:420001:2026-12-09T20:00',
+      type: 'live music',
+      price: 'paid',
+      priceFrom: 89.9,
+      source: 'eventfinda',
+    }
+    expect(withoutDuplicates([fromEventfinda, fromAstor])).toEqual([
+      { ...fromAstor, type: 'live music', price: 'paid', priceFrom: 89.9 },
+    ])
+  })
+
+  it("doesn't change a type or price the copy that stays already has", () => {
+    const fromFestival = {
+      ...horsesFromFestival,
+      type: 'film' as const,
+      price: 'paid' as const,
+    }
+    const fromEventfinda: Event = {
+      ...horsesFromFestival,
+      id: 'eventfinda:412345:2026-12-08T20:00',
+      type: 'theatre',
+      price: 'free',
+      source: 'eventfinda',
+    }
+    expect(withoutDuplicates([fromEventfinda, fromFestival])).toEqual([
+      fromFestival,
     ])
   })
 
@@ -617,11 +664,12 @@ describe('withoutDuplicates', () => {
   }
 
   it("keeps a venue's own copy of its show over Eventfinda's, since the venue has the real time", () => {
+    const shipped = { ...joostFromAstor, type: 'live music' }
     expect(withoutDuplicates([joostFromEventfinda, joostFromAstor])).toEqual([
-      joostFromAstor,
+      shipped,
     ])
     expect(withoutDuplicates([joostFromAstor, joostFromEventfinda])).toEqual([
-      joostFromAstor,
+      shipped,
     ])
   })
 
@@ -651,6 +699,7 @@ describe('withoutDuplicates', () => {
     venue: 'Stories Pourhouse',
     lat: -31.95066,
     lon: 115.85868,
+    price: 'free',
     source: 'dux-nuts',
   }
 
