@@ -446,6 +446,7 @@ function toEvent(session: Session, point: Point): Event | undefined {
     ...(type && { type }),
     start: toPerthIso(start),
     end: toPerthIso(end),
+    ...(session.minutes === undefined && { endGuessed: true as const }),
     allDay: false,
     venue: session.venue,
     lat: point.lat,

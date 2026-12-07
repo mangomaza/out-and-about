@@ -127,6 +127,10 @@ describe('communityCinemas', () => {
         id === 'community-cinemas:toy-story-5-at-murdoch-on-2026-12-11t194500',
     )
     expect(toyStory?.end).toBe('2026-12-12T00:00:00+08:00')
+    expect(toyStory?.endGuessed).toBe(true)
+    expect(
+      events.filter(({ endGuessed }) => endGuessed).map(({ name }) => name),
+    ).toHaveLength(1)
   })
 
   it('fails when a venue page answers with an error', async () => {
@@ -369,6 +373,7 @@ describe('rooftopMovies', () => {
     expect(events[0]).toMatchObject({
       name: 'Edward Scissorhands',
       end: '2026-12-09T00:00:00+08:00',
+      endGuessed: true,
     })
   })
 

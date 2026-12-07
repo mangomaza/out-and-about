@@ -80,6 +80,7 @@ describe('perthFestival', () => {
       type: 'film',
       start: '2026-12-07T20:00:00+08:00',
       end: '2026-12-08T00:00:00+08:00',
+      endGuessed: true,
       allDay: false,
       venue: 'Somerville Auditorium',
       lat: -31.97709,
@@ -95,6 +96,7 @@ describe('perthFestival', () => {
   it('ends a session after its length when it has one', async () => {
     const events = await eventsFrom([program])
     const minotaur = events.find(({ name }) => name === 'Minotaur')
+    expect(minotaur).not.toHaveProperty('endGuessed')
     expect(minotaur).toEqual(
       expect.objectContaining({
         start: '2026-12-14T20:00:00+08:00',
@@ -269,6 +271,7 @@ describe('perthFestival, events with hours but no sessions', () => {
       type: 'live music',
       start: '2027-02-06T17:00:00+08:00',
       end: '2027-02-07T00:00:00+08:00',
+      endGuessed: true,
       allDay: false,
       venue: 'East Perth Power Station',
       lat: -31.94613,

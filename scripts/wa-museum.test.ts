@@ -70,6 +70,7 @@ describe('waMuseum', () => {
         name: 'Late Nights at Boola Bardip',
         start: '2026-12-11T17:30:00+08:00',
         end: '2026-12-12T00:00:00+08:00',
+        endGuessed: true,
         allDay: false,
         ...BOOLA_BARDIP,
         price: 'paid',
@@ -246,6 +247,13 @@ describe('readMuseumEvent', () => {
       '2026-12-11T16:00:00.000Z',
     ])
     expect(withNote('Every Friday Night')).toBeUndefined()
+  })
+
+  it('marks a session with no end as guessed, and one with an end as real', () => {
+    const guessed = (html: string) =>
+      readMuseumEvent(html).runs.map(({ endGuessed }) => endGuessed)
+    expect(guessed(fixture('late-nights.html'))).toContain(true)
+    expect(guessed(fixture('ocean-panel.html'))).toEqual([undefined])
   })
 
   it('has no sessions for a run of days, like an exhibition', () => {
