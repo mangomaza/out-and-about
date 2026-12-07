@@ -1,7 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react'
 import { flushSync } from 'react-dom'
 import type { Event } from './event.ts'
 import Icon, { type IconName } from './icons/Icon.tsx'
+import type { KeptMap } from './map/MapView.tsx'
 import MapTab from './MapTab.tsx'
 import { MOODS } from './mood.ts'
 import Picks from './Picks.tsx'
@@ -207,6 +215,8 @@ interface BodyProps {
   pickSuburb?: StartPicking
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
+  keptMap: KeptMap
+  keepMap: Dispatch<SetStateAction<KeptMap>>
   // A friend's round, once the places and events are in to look its ids up in (ADR-022)
   shared?: { picks: (Place | Event)[]; finished: number; missing: number }
 }
@@ -224,6 +234,8 @@ function Body({
   pickSuburb,
   savedIds,
   toggleSaved,
+  keptMap,
+  keepMap,
   shared,
 }: BodyProps) {
   // A location that's off or can't be found isn't a dead end, since a suburb can stand in for it
@@ -302,8 +314,9 @@ function Body({
           toggleSaved={toggleSaved}
         />
       </div>
-      {/* Only drawn while it's open, so MapLibre isn't downloaded until the tab's first opened, and the
-          map fits the walk or drive range again each time (ADR-032) */}
+      {/* Only drawn while it's open, so MapLibre isn't downloaded until the tab's first opened. The
+          chosen pin and where the map was are kept up here, so they're still there coming back
+          (ADR-032, ADR-036). */}
       <div
         id="panel-map"
         className="panel"
@@ -321,6 +334,8 @@ function Body({
             forecast={forecast}
             savedIds={savedIds}
             toggleSaved={toggleSaved}
+            keptMap={keptMap}
+            keepMap={keepMap}
           />
         )}
       </div>
@@ -471,6 +486,7 @@ function App() {
     withKids: false,
   }))
   const [tab, setTab] = useState<Tab>('picks')
+  const [keptMap, keepMap] = useState<KeptMap>({})
   const [isSwitching, setIsSwitching] = useState(false)
   // A friend's round or ?at= on its own, read once as the app opens. A shared round's mode and when
   // only last while it's showing, and never go into choices, so they're never remembered (ADR-022).
@@ -687,6 +703,8 @@ function App() {
               pickSuburb={canPick ? startPicking : undefined}
               savedIds={savedIds}
               toggleSaved={toggleSaved}
+              keptMap={keptMap}
+              keepMap={keepMap}
               shared={sharedPicks}
             />
           </div>
