@@ -7,8 +7,8 @@ export type { Venue }
 // name the listing gives them, each with its point from the OpenStreetMap element in the comment. A
 // venue that isn't here can still be one of the app's own parks, beaches or reserves, and an event
 // anywhere else gets left out, with the run's log naming the venue, so it's clear which one to add
-// here (ADR-040). Joondalup's and Kwinana's pages have a map with the venue's point, so they have
-// no table.
+// here (ADR-040). Joondalup's, Kwinana's and Rockingham's pages have a map with the venue's point,
+// so they have no table.
 export const STIRLING_VENUES = new Map<string, Venue>([
   // way/24973162
   [
@@ -414,4 +414,169 @@ export const KWINANA_SUBURBS = new Set([
   'The Spectacles',
   'Wandi',
   'Wellard',
+])
+
+// Rockingham's pages have a map like Joondalup's, so it only needs its suburbs, for a page without
+// one
+export const ROCKINGHAM_SUBURBS = new Set([
+  'Baldivis',
+  'Cooloongup',
+  'East Rockingham',
+  'Garden Island',
+  'Golden Bay',
+  'Hillman',
+  'Karnup',
+  'Keralup',
+  'Peron',
+  'Port Kennedy',
+  'Rockingham',
+  'Safety Bay',
+  'Secret Harbour',
+  'Shoalwater',
+  'Singleton',
+  'Waikiki',
+  'Warnbro',
+])
+
+// Belmont's listing names the venue but doesn't say where it is, and puts the room first, like
+// "Events Room, Ruth Faulkner Library", so these go by any part of it between commas. Miles Park is
+// one of the app's parks.
+export const BELMONT_VENUES = new Map<string, Venue>([
+  // way/1205901373
+  [
+    'Ruth Faulkner Library',
+    { name: 'Ruth Faulkner Library', lat: -31.96302, lon: 115.93407 },
+  ],
+  // node/311310219
+  [
+    'Reading Cinemas',
+    { name: 'Reading Cinemas Belmont', lat: -31.96748, lon: 115.93335 },
+  ],
+])
+
+export const BELMONT_SUBURBS = new Set([
+  'Ascot',
+  'Belmont',
+  'Cloverdale',
+  'Kewdale',
+  'Perth Airport',
+  'Redcliffe',
+  'Rivervale',
+])
+
+// Bayswater's pages name the venue with its address after it, like "Bert Wright Park, Bayswater",
+// so these go by the part before the comma
+export const BAYSWATER_VENUES = new Map<string, Venue>([
+  // node/1542960864, Bayswater Library at 25 King William St, since OpenStreetMap doesn't have the
+  // community centre next door at 27
+  [
+    'Bayswater Community Centre',
+    { name: 'Bayswater Community Centre', lat: -31.92002, lon: 115.91371 },
+  ],
+  // way/37405572
+  [
+    'Bert Wright Park',
+    { name: 'Bert Wright Park', lat: -31.91982, lon: 115.91387 },
+  ],
+  // way/268639081
+  [
+    "Hawaiian's Noranda Shopping Centre",
+    { name: "Hawaiian's Noranda", lat: -31.87688, lon: 115.89535 },
+  ],
+  // way/299863101, Peninsula Farm, which its page only gives the address of
+  ['2C Johnson Rd', { name: 'Peninsula Farm', lat: -31.94277, lon: 115.91033 }],
+])
+
+// The suburbs the City's own events filter lists
+export const BAYSWATER_SUBURBS = new Set([
+  'Bayswater',
+  'Bedford',
+  'Dianella',
+  'Embleton',
+  'Maylands',
+  'Morley',
+  'Mount Lawley',
+  'Noranda',
+])
+
+// Vincent's event pages give each venue as it'd be written on an envelope, sometimes with the
+// event's own name in front, like the farmers market's, and no point. The library's here because a
+// film or a show there counts as an outing, and the carols are on Hyde Park's stage (ADR-044).
+export const VINCENT_VENUES = new Map<string, Venue>([
+  // way/37379587
+  [
+    'Kyilla Community Farmers Market, Kyilla Park, Clieveden St, North Perth',
+    { name: 'Kyilla Park', lat: -31.91998, lon: 115.85298 },
+  ],
+  // way/4938194
+  [
+    'Hyde Park, Stage Area, William Street, Highgate',
+    { name: 'Hyde Park', lat: -31.93831, lon: 115.8628 },
+  ],
+  // node/12161163029
+  [
+    'North Perth Town Hall, 26 View St, North Perth WA 6006',
+    { name: 'North Perth Town Hall', lat: -31.93144, lon: 115.85666 },
+  ],
+  // way/153026536
+  [
+    '99 Loftus Street, Leederville WA 6007',
+    { name: 'Vincent Library', lat: -31.93458, lon: 115.8453 },
+  ],
+])
+
+// The app's places file a few of Vincent's parks under the suburb next door, like Robertson Park
+// under Northbridge, so those count too
+export const VINCENT_SUBURBS = new Set([
+  'Coolbinia',
+  'Highgate',
+  'Leederville',
+  'Mount Hawthorn',
+  'Mount Lawley',
+  'North Perth',
+  'Northbridge',
+  'Perth',
+  'West Perth',
+])
+
+// Victoria Park's list gives each event's venue, so the ones it doesn't know never get their page
+// fetched. The library is just its street address. The community cinema is the outdoor one in
+// Charles Paterson Park, by the Causeway (ADR-044).
+export const VICTORIA_PARK_VENUES = new Map<string, Venue>([
+  // node/59867783
+  [
+    '27 Sussex Street, East Victoria Park',
+    { name: 'Victoria Park Library', lat: -31.98432, lon: 115.90009 },
+  ],
+  // way/36993401
+  ['Burswood Park', { name: 'Burswood Park', lat: -31.96215, lon: 115.8982 }],
+  // way/36958134
+  [
+    'Burswood Community Cinema',
+    { name: 'Burswood Community Cinema', lat: -31.96591, lon: 115.88949 },
+  ],
+  // way/256677306
+  [
+    'John MacMillan Park, Kent St, East Victoria Park WA 6101',
+    { name: 'John Macmillan Park', lat: -31.98346, lon: 115.89987 },
+  ],
+  // way/442376004
+  [
+    'Leisurelife Centre, East Victoria Park',
+    { name: 'Leisurelife Centre', lat: -31.98407, lon: 115.89948 },
+  ],
+  // way/695799456
+  ['Optus Stadium', { name: 'Optus Stadium', lat: -31.95104, lon: 115.88908 }],
+])
+
+export const VICTORIA_PARK_SUBURBS = new Set([
+  'Bentley',
+  'Burswood',
+  'Carlisle',
+  'East Victoria Park',
+  'Kensington',
+  'Lathlain',
+  'St James',
+  'Victoria Park',
+  'Welshpool',
 ])

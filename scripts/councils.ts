@@ -4,6 +4,7 @@ import type { Place } from '../src/place.ts'
 import {
   JOONDALUP_SUBURBS,
   KWINANA_SUBURBS,
+  ROCKINGHAM_SUBURBS,
   STIRLING_SUBURBS,
   STIRLING_VENUES,
   WANNEROO_SUBURBS,
@@ -25,11 +26,11 @@ import {
   sessionsOf,
 } from './fremantle.ts'
 
-// Councils whose sites Alyka built on Kentico. Stirling's and Wanneroo's what's on pages get their
-// list from the site's own search at /ksearch/eventresult, Joondalup's gets cards of HTML from
-// /search/htmlresult, and Kwinana's gets cards and a calendar of every day each one's on from
-// /aapi/advancesearchV2. Each event's page has an add to calendar block with its first and last day
-// and its times (ADR-040).
+// Councils whose sites Alyka built on Kentico. Stirling's, Wanneroo's and Rockingham's what's on
+// pages get their list from the site's own search at /ksearch/eventresult, Joondalup's gets cards
+// of HTML from /search/htmlresult, and Kwinana's gets cards and a calendar of every day each one's
+// on from /aapi/advancesearchV2. Each event's page has an add to calendar block with its first and
+// last day and its times (ADR-040).
 export interface Council {
   // The events' source and the start of their ids
   id: string
@@ -38,9 +39,9 @@ export interface Council {
   // Where its what's on page gets its list: the search, from the index the page asks for, cards, or
   // cards with a calendar
   listFrom: { searchIndex: string } | 'cards' | 'calendar'
-  // Joondalup's and Kwinana's event pages have a map with the venue on it, so every outing's page
-  // is worth fetching. The others only give a street address, so an event whose venue isn't in the
-  // table or the app's parks is left out before its page is fetched.
+  // Joondalup's, Kwinana's and Rockingham's event pages have a map with the venue on it, so every
+  // outing's page is worth fetching. The others only give a street address, so an event whose
+  // venue isn't in the table or the app's parks is left out before its page is fetched.
   mapOnPages: boolean
   // Its events' venues, by the name the listing gives them
   venues: Map<string, Venue>
@@ -85,14 +86,23 @@ export const COUNCILS: Council[] = [
     venues: new Map(),
     suburbs: KWINANA_SUBURBS,
   },
+  {
+    id: 'rockingham',
+    name: 'City of Rockingham',
+    site: 'https://rockingham.wa.gov.au',
+    listFrom: { searchIndex: 'events' },
+    mapOnPages: true,
+    venues: new Map(),
+    suburbs: ROCKINGHAM_SUBURBS,
+  },
 ]
 
 export const creditFor = (council: Council) => `Events from the ${council.name}`
 
 const USER_AGENT = 'out-and-about (https://github.com/mangomaza/out-and-about)'
 
-// Stirling listed 66 events on 7 Dec, Wanneroo 113, Joondalup 138 and Kwinana 75, so one page of
-// 200 is the lot, and these caps only stop a run that's gone wrong
+// Stirling listed 66 events on 7 Dec, Wanneroo 113, Joondalup 138, Kwinana 75 and Rockingham 108,
+// so one page of 200 is the lot, and these caps only stop a run that's gone wrong
 export const PAGE_SIZE = 200
 export const MOST_LISTING_PAGES = 3
 // They're councils' websites, so one page at a time with a second's pause before each. On 7 Dec
@@ -113,6 +123,8 @@ export interface ListedEvent {
   // When it's on in words, like "Saturdays weekly, 8.00am - 12.00 noon" or "Sunday, 6am to 11am"
   ArticleReleaseDateString?: string | null
   Categories?: string[] | null
+  // Who it's for, on Rockingham's, like All ages, Seniors or Early years
+  Topics?: string[] | null
   EventLocationTitle?: string | null
   Venues?: string[] | null
   EventIsFullyBooked?: boolean | null
@@ -176,7 +188,9 @@ export function listedIn(listing: Listing, site: string): Listed[] {
         name: tidyName(name, venue),
         nextDay: DAY.test(nextDay) ? nextDay : undefined,
         frequency: cleanText(item.ArticleReleaseDateString),
-        categories: (item.Categories ?? []).map(cleanText),
+        categories: [...(item.Categories ?? []), ...(item.Topics ?? [])]
+          .map(cleanText)
+          .filter(Boolean),
         venue: venue || undefined,
         fullyBooked: item.EventIsFullyBooked === true,
       },
@@ -306,10 +320,10 @@ export function dueBy(listed: Listed[], lastDay: string): Listed[] {
 }
 
 // The library's story and rhyme times, crafts, groups, clubs and meetups, council meetings and
-// briefings, and anything called off or full. A club only counts at the end of a name, so a folk
-// club's Christmas show stays.
+// briefings, fitness classes like Rockingham's summer Zumba, yoga and pilates, and anything called
+// off or full. A club only counts at the end of a name, so a folk club's Christmas show stays.
 const NOT_AN_OUTING_HERE =
-  /\b(?:story ?times?|rhyme ?times?|toddler times?|groups?|meet-?ups?|crafternoons?|crafts?|chat|meetings?|briefings?|drop-in|cancell?ed|postponed|sold out|fully booked)\b|\bclubs?$/i
+  /\b(?:story ?times?|rhyme ?times?|toddler times?|groups?|meet-?ups?|crafternoons?|crafts?|chat|meetings?|briefings?|drop-in|zumba|yoga|pilates|cancell?ed|postponed|sold out|fully booked)\b|\bclubs?$/i
 // A community celebration or a visit from Santa counts whatever it's filed under, even the
 // library, since it's a day out for the family rather than a session you sign up to
 const CELEBRATION = /\b(?:celebrations?|santa)\b/i
@@ -389,9 +403,9 @@ export function isAnOuting(name: string, categories: string[]): boolean {
   return !tags.some((tag) => PROGRAMS.has(tag))
 }
 
-// Canning and Subiaco don't always file the library's own sessions under the library, like
-// Subiaco's Nintendo Switch Session, which has no categories at all, so one at a library counts as
-// filed there
+// Canning, Subiaco and Rockingham don't always file the library's own sessions under the
+// library, like Subiaco's Nintendo Switch Session, which has no categories at all, so one at a
+// library counts as filed there
 export const filedUnder = (categories: string[], venue: string) =>
   /\blibrary\b/i.test(venue) ? [...categories, 'Library'] : categories
 
@@ -419,6 +433,9 @@ export interface EventPage {
   // The days it lists under a label like "Market dates", for a series the listing only calls
   // "Various dates"
   dates?: string
+  // When it's on in words, under Date on Rockingham's pages, like "Every Sunday from 15 November
+  // 2026 to 28 February 2027", where its listing only gives the next day
+  when?: string
   // Where its map has the venue, on Joondalup's pages
   point?: Pick<Venue, 'lat' | 'lon'>
   // Who a Joondalup page says it suits, like All ages or Seniors
@@ -436,10 +453,12 @@ const CALENDAR_DIALOG = /<[^>]*\bdata-startdate="[^"]*"[^>]*>/
 // <p><strong>Cabrini Park, Marangaroo dates</strong></p> or <h3>Market dates</h3>.
 const DATES =
   /(?:<h[2-4][^>]*>|<p>\s*<strong>)(?:[^<]|<\/?strong>)*?\bdates\s*(?:<\/strong>\s*)?<\/(?:h[2-4]|p)>((?:(?!<h[1-6][\s>])[\s\S])*?<\/ul>)/i
-// Under a Cost heading, on Joondalup's after "Cost:" in its list of details, or on Kwinana's next
-// to the price icon in its event information
+// Under a Cost heading, on Joondalup's after "Cost:" in its list of details, on Kwinana's next to
+// the price icon in its event information, or on Rockingham's under Price in its list of details
 const COST =
-  /<(?:div class="title"|h6)>\s*Cost\s*<\/(?:div|h6)>\s*<p>([\s\S]*?)<\/p>|<span>Cost:<\/span>\s*<\/span>([\s\S]*?)<\/li>|<span class="icon icon-price"><\/span>\s*Cost\s*<\/strong>\s*<span>([\s\S]*?)<\/span>/
+  /<(?:div class="title"|h6)>\s*Cost\s*<\/(?:div|h6)>\s*<p>([\s\S]*?)<\/p>|<span>Cost:<\/span>\s*<\/span>([\s\S]*?)<\/li>|<span class="icon icon-price"><\/span>\s*Cost\s*<\/strong>\s*<span>([\s\S]*?)<\/span>|<div class="title"[^>]*>\s*Price\s*<\/div>\s*<div class="desc">([\s\S]*?)<\/div>/
+const WHEN =
+  /<div class="title"[^>]*>\s*Date\s*<\/div>\s*<div class="desc">([\s\S]*?)<\/div>/
 const MAP = /<div class="googlemapcontainer[^>]*>/
 const SUITABLE_FOR =
   /<span>Suitable for:<\/span>\s*<\/span>\s*<span class="tags">([\s\S]*?)<\/span>\s*<\/li>/
@@ -489,8 +508,11 @@ function pointOf(html: string): EventPage['point'] {
 // Throws on a page with no calendar on it, like a block page, so it counts as failed
 export function readEventPage(html: string): EventPage {
   const costMatch = COST.exec(html)
-  const cost = textOf(costMatch?.[1] ?? costMatch?.[2] ?? costMatch?.[3] ?? '')
+  const cost = textOf(
+    costMatch?.[1] ?? costMatch?.[2] ?? costMatch?.[3] ?? costMatch?.[4] ?? '',
+  )
   const datesHtml = DATES.exec(html)?.[1]
+  const when = textOf(WHEN.exec(html)?.[1] ?? '')
   const point = pointOf(html)
   const suitableFor = [
     ...(SUITABLE_FOR.exec(html)?.[1] ?? '').matchAll(TAG),
@@ -498,6 +520,7 @@ export function readEventPage(html: string): EventPage {
   // What only some pages have
   const extras = {
     ...(datesHtml ? { dates: textOf(datesHtml) } : {}),
+    ...(when && { when }),
     ...(point && { point }),
     ...(suitableFor.length > 0 && { suitableFor }),
   }
@@ -588,9 +611,11 @@ export function toEvents(
     frequency === undefined
       ? undefined
       : sessionsOf({ frequency, from: page.from, to: page.to })
-  // The page's own list of days says more than the listing's "Various dates" or "Fortnightly"
+  // The page's own list of days says more than the listing's "Various dates" or "Fortnightly", and
+  // its own words more than a listing that only gives the next day
   const sessions =
-    sessionsFrom(page.dates) ?? sessionsFrom(frequencyOf(listed.frequency))
+    sessionsFrom(page.dates) ??
+    sessionsFrom(frequencyOf(page.when ?? listed.frequency))
   if (!sessions) return { events: [], leftOut: 'no days' }
   const slug = new URL(listed.url).pathname.split('/').filter(Boolean).pop()
   const type = typeOf(listed.name, listed.categories)
@@ -653,7 +678,8 @@ function describePages(council: Council, outcomes: PageOutcome[]): string[] {
 export const pause = (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, ms))
 
-// A GET, or a POST of JSON with the search's own headers when there's a body
+// A GET, or a POST when there's a body, of JSON with the search's own headers, or of a form's fields
+// the way a page posts its form back (ADR-044)
 export type Request = (
   url: string,
   post?: { body: unknown; headers?: Record<string, string> },
@@ -669,16 +695,19 @@ export function councilRequests(fetcher: Fetcher): {
   let requests = 0
   const request: Request = async (url, post) => {
     requests += 1
+    const form = post?.body instanceof URLSearchParams ? post.body : undefined
     const response = await fetcher(url, {
       method: post ? 'POST' : 'GET',
       headers: {
         'User-Agent': USER_AGENT,
         ...(post && {
-          'Content-Type': 'application/json',
+          'Content-Type': form
+            ? 'application/x-www-form-urlencoded'
+            : 'application/json',
           ...post.headers,
         }),
       },
-      body: post ? JSON.stringify(post.body) : undefined,
+      body: form ? form.toString() : post && JSON.stringify(post.body),
       signal: AbortSignal.any([
         deadline,
         AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -998,6 +1027,15 @@ export function venueFromPlaces(
   return { name: venue, lat: matches[0].lat, lon: matches[0].lon }
 }
 
+// A venue in the table by any part of the listing's place between commas, full stops or colons,
+// since Belmont puts the room first, like "Events Room, Ruth Faulkner Library", and Bayswater the
+// address after, like "Bert Wright Park, Bayswater"
+export const venueIn = (place: string, venues: Map<string, Venue>) =>
+  place
+    .split(/[,.:]/)
+    .map((part) => venues.get(part.trim()))
+    .find(Boolean)
+
 // One source per council, so each one's fetched alongside the others and one that fails only
 // leaves its own events out. The app's places are what's in places.json, for the venues the
 // table doesn't have.
@@ -1026,9 +1064,10 @@ export function councilEvents(
       log(
         `${council.name} listed ${listed.length} upcoming events, ${due.length} of them on by ${lastDay}`,
       )
+      // Rockingham doesn't file the library's own sessions under the library
       const notOutings = due.filter(
-        ({ name, categories, fullyBooked }) =>
-          fullyBooked || !isAnOuting(name, categories),
+        ({ name, categories, venue, fullyBooked }) =>
+          fullyBooked || !isAnOuting(name, filedUnder(categories, venue ?? '')),
       )
       const outings = due.filter((item) => !notOutings.includes(item))
       const fromPlaces = new Set<string>()
