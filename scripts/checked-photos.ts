@@ -322,4 +322,6 @@ export const CHECKED_PHOTOS = new Set([
   'node/14311328085 King Neptune Statue, Two Rocks, April 2026 06.jpg',
   // spun RING, art in Jolimont
   'node/9090691283 Spun RING three of three.jpg',
+  // Challenger Cray Trail, walk in South Fremantle
+  'relation/18044121 Challenger Cray Trail 11.jpg',
 ])
