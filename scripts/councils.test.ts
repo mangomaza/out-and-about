@@ -130,6 +130,24 @@ describe('isAnOuting', () => {
     expect(isAnOuting('Ordinary Council Meeting | December 2026', [])).toBe(
       false,
     )
+    expect(isAnOuting('Council Agenda Briefing', ['Council'])).toBe(false)
+    expect(isAnOuting('Resume help', ['Libraries'])).toBe(false)
+    expect(
+      isAnOuting('Personal and spiritual development classes', ['Libraries']),
+    ).toBe(false)
+  })
+
+  it('keeps community celebrations and visits from Santa, even at the library', () => {
+    expect(
+      isAnOuting('Alkimos Aquatic Recreation Centre | Community celebration', [
+        'Council',
+        'Sport and recreation',
+      ]),
+    ).toBe(true)
+    expect(isAnOuting('Once upon a community celebration', ['Libraries'])).toBe(
+      true,
+    )
+    expect(isAnOuting('Santa and his elf', ['Libraries'])).toBe(true)
   })
 })
 
@@ -137,6 +155,7 @@ describe('typeOf', () => {
   it('goes by the name first, then kids for an event filed under children or families', () => {
     expect(typeOf('Movie Night - Robin Hood', ['Families'])).toBe('film')
     expect(typeOf('Wanneroo Wonderland', ['Families'])).toBe('kids')
+    expect(typeOf('Santa and his elf', ['Libraries'])).toBe('kids')
     expect(
       typeOf('Quiz night at The Central', ['Community-led']),
     ).toBeUndefined()

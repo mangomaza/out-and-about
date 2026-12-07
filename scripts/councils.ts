@@ -139,6 +139,9 @@ export function dueBy(listed: Listed[], lastDay: string): Listed[] {
 // club's Christmas show stays.
 const NOT_AN_OUTING_HERE =
   /\b(?:story ?times?|rhyme ?times?|toddler times?|groups?|meet-?ups?|crafternoons?|crafts?|chat|meetings?|briefings?|drop-in|cancell?ed|postponed|sold out|fully booked)\b|\bclubs?$/i
+// A community celebration or a visit from Santa counts whatever it's filed under, even the
+// library, since it's a day out for the family rather than a session you sign up to
+const CELEBRATION = /\b(?:celebrations?|santa)\b/i
 // A council's own festivals always count
 const FESTIVALS = new Set(['music and festivals', 'signature events'])
 // Categories that make it a program you sign up to or join every week, like the library's
@@ -173,6 +176,7 @@ const OUTING_TYPES = new Set<EventType>([
 // draws (ADR-025): festivals and shows are in, programs and the library's sessions are out
 export function isAnOuting(name: string, categories: string[]): boolean {
   if (NOT_AN_OUTING.test(name) || NOT_AN_OUTING_HERE.test(name)) return false
+  if (CELEBRATION.test(name)) return true
   const tags = categories.map((category) => category.toLowerCase())
   if (tags.some((tag) => FESTIVALS.has(tag))) return true
   const type = typeFromName(name)
