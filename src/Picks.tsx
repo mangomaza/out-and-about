@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { afterFor } from './after.ts'
 import { announce } from './announce.ts'
+import { roundsToDeal } from './deal.ts'
 import {
   addsSomething,
   deckOf,
@@ -21,15 +22,13 @@ import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import { weekendName } from './event-filters.ts'
 import Icon from './icons/Icon.tsx'
-import { inMood } from './mood.ts'
 import PickCard from './PickCard.tsx'
 import { eventsAtPlaces } from './on-here.ts'
 import { kindLabel, openFor } from './pick-details.ts'
 import { keyOf } from './pick-key.ts'
 import type { Place } from './place.ts'
-import { roundsOf } from './ranking.ts'
 import { sunTimes } from './sun.ts'
-import { conditionsFor, eventsFor, placesFor } from './switches.ts'
+import { conditionsFor, eventsFor } from './switches.ts'
 import { useSwipe } from './use-swipe.ts'
 import type { Forecast, WeatherFile } from './weather.ts'
 import { describeOrder } from './why-this-order.ts'
@@ -113,25 +112,9 @@ function Picks({
   // Sunrise and sunset where the picks are measured from, on the same clock as the picks, so the
   // sunset and after dark rules move on when the app comes back after a while (ADR-017)
   const sun = useMemo(() => sunTimes(now, here), [now, here])
-  // Places and events go round in the same rounds, since an event has a kind and a position too, and
-  // the deck is the rounds one after another. With a mood chosen, only its kinds go in.
   const roundsFor = useCallback(
-    (wanted: Choices) => {
-      const conditions = conditionsFor(wanted.when, now, sun, forecast)
-      return roundsOf<Place | Event>(
-        inMood(
-          [
-            ...placesFor(places, wanted, now, sun, conditions),
-            ...eventsFor(events, wanted, now),
-          ],
-          wanted,
-        ),
-        here,
-        wanted.mode,
-        conditions,
-        wanted.mood !== 'all',
-      )
-    },
+    (wanted: Choices) =>
+      roundsToDeal(wanted, { places, events, here, now, sun, forecast }),
     [places, events, now, sun, forecast, here],
   )
   const conditions = conditionsFor(choices.when, now, sun, forecast)
