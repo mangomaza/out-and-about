@@ -232,11 +232,6 @@ const THANKED = [
     href: 'https://www.hbfpark.com.au/events/upcoming-events',
   },
   {
-    source: 'perth-zoo',
-    name: 'Perth Zoo',
-    href: 'https://perthzoo.wa.gov.au/events',
-  },
-  {
     source: 'waso',
     the: true,
     name: 'West Australian Symphony Orchestra',

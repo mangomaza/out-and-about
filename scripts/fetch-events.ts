@@ -35,7 +35,6 @@ import { hbfPark } from './hbf-park.ts'
 import { kingsParkEvents } from './kings-park.ts'
 import { moshtixEvents } from './moshtix.ts'
 import { perthFestival } from './perth-festival.ts'
-import { perthZoo } from './perth-zoo.ts'
 import { quizmeisters } from './quizmeisters.ts'
 import { rosemountEvents } from './rosemount.ts'
 import { stateLibrary } from './state-library.ts'
@@ -100,7 +99,6 @@ function sourcesToFetch(places: Place[], suburbs: Suburb[]): EventSource[] {
     moshtixEvents(),
     crownTheatre(),
     hbfPark(),
-    perthZoo(),
     waso(),
     artGallery(),
     stateLibrary(),
