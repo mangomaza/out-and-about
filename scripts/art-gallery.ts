@@ -148,6 +148,10 @@ export function sessionsIn(when: string, from: Date, days: number): Date[] {
   })
 }
 
+// AGWA ends each tour's name with "| Guided Tours", which the card's label already says, and on a
+// phone it pushes the tour's own name off the line
+const TOUR_SUFFIX = /\s*\|\s*guided tours?$/i
+
 const slugOf = (url: string) =>
   new URL(url).pathname.split('/').filter(Boolean).at(-1)
 
@@ -157,7 +161,7 @@ function toEvent(card: GalleryCard, start: Date): Event {
   return {
     id: `${SOURCE}:${slugOf(card.url)}:${toPerthIso(start).slice(0, 16)}`,
     kind: 'event',
-    name: card.name,
+    name: card.name.replace(TOUR_SUFFIX, ''),
     type: 'tour',
     start: toPerthIso(start),
     end: toPerthIso(end),

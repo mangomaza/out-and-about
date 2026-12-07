@@ -83,12 +83,20 @@ describe('artGallery', () => {
     expect(site.calls[0].headers.get('User-Agent')).toMatch(/out-and-about/)
   })
 
+  it('leaves "| Guided Tours" off the name, since the card already says it\'s a tour', async () => {
+    const events = await artGallery(quiet).fetchEvents(fakeSite().fetcher)
+    expect(events.map(({ name }) => name)).not.toContainEqual(
+      expect.stringContaining('Guided Tour'),
+    )
+    expect(events.map(({ name }) => name)).toContain('Gallery Highlights')
+  })
+
   it("keeps each guided tour in the next 10 days as a free tour, an hour long when the card doesn't say", async () => {
     const events = await artGallery(quiet).fetchEvents(fakeSite().fetcher)
     expect(events[0]).toEqual({
       id: 'art-gallery:no-night-is-long-enough-for-us-to-dream-twice-guided-tours:2026-12-07T11:00',
       kind: 'event',
-      name: 'No night is long enough for us to dream twice | Guided Tours',
+      name: 'No night is long enough for us to dream twice',
       type: 'tour',
       start: '2026-12-07T11:00:00+08:00',
       end: '2026-12-07T12:00:00+08:00',
