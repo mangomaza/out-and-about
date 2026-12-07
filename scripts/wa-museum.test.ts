@@ -1,0 +1,259 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { readMuseumEvent, readWhatsOn, waMuseum } from './wa-museum.ts'
+
+// Saved from WA Museum Boola Bardip's what's on list on 7 Dec 2026 and cut to what the source
+// reads: each card's type, title, museum, dates and the note under them, the list's pager, and
+// each event page's dates, note and cost, without the blurbs, images or contact details
+const fixture = (name: string) =>
+  readFileSync(new URL(`./fixtures/wa-museum/${name}`, import.meta.url), 'utf8')
+
+const SITE = 'https://visit.museum.wa.gov.au'
+const WHATS_ON = `${SITE}/boolabardip/whats-on`
+const LATE_NIGHTS = `${SITE}/boolabardip/late-nights-boola-bardip`
+const NYUMBI = `${SITE}/boolabardip/nyumbi`
+const OCEAN_PANEL = `${SITE}/boolabardip/national-geographic-explorers-our-ocean-panel`
+
+const PAGES: Record<string, string> = {
+  [WHATS_ON]: fixture('whats-on.html'),
+  [`${WHATS_ON}?page=1`]: fixture('whats-on-2.html'),
+  [LATE_NIGHTS]: fixture('late-nights.html'),
+  [NYUMBI]: fixture('nyumbi.html'),
+  [OCEAN_PANEL]: fixture('ocean-panel.html'),
+}
+
+// The museum's site, answering from the fixtures, with anything else not found
+function fakeSite(pages: Record<string, string> = PAGES) {
+  const calls: { url: string; headers: Headers }[] = []
+  const fetcher = async (url: string, init?: RequestInit) => {
+    calls.push({ url, headers: new Headers(init?.headers) })
+    const page = pages[url]
+    return page === undefined
+      ? new Response('', { status: 404, statusText: 'Not Found' })
+      : new Response(page, { headers: { 'Content-Type': 'text/html' } })
+  }
+  return { calls, fetcher, urls: () => calls.map(({ url }) => url) }
+}
+
+const on7Dec = new Date('2026-12-07T08:00:00+08:00')
+const quiet = { pauseMs: 0, log: () => {}, now: on7Dec }
+
+const BOOLA_BARDIP = {
+  venue: 'WA Museum Boola Bardip',
+  lat: -31.94946,
+  lon: 115.8618,
+}
+
+describe('waMuseum', () => {
+  it('reads the list until it passes the window, then the page of each outing on in the next 10 days, with the app as its User-Agent', async () => {
+    const site = fakeSite()
+    const events = await waMuseum(quiet).fetchEvents(site.fetcher)
+
+    // Page 2 ends with a workshop on the 19th, after the window, so there's no page 3
+    expect(site.urls()).toEqual([
+      WHATS_ON,
+      `${WHATS_ON}?page=1`,
+      LATE_NIGHTS,
+      NYUMBI,
+      OCEAN_PANEL,
+    ])
+    for (const { headers } of site.calls) {
+      expect(headers.get('User-Agent')).toBe(
+        'out-and-about (https://github.com/mangomaza/out-and-about)',
+      )
+    }
+    expect(events).toEqual([
+      // Its days have no times, and the note says entry's from 5.30pm, with no end
+      {
+        id: 'wa-museum:4707:2026-12-11T17:30',
+        kind: 'event',
+        name: 'Late Nights at Boola Bardip',
+        start: '2026-12-11T17:30:00+08:00',
+        end: '2026-12-12T00:00:00+08:00',
+        allDay: false,
+        ...BOOLA_BARDIP,
+        price: 'paid',
+        priceFrom: 30.4,
+        url: LATE_NIGHTS,
+        source: 'wa-museum',
+        credit: 'Events from the Western Australian Museum',
+      },
+      {
+        id: 'wa-museum:718:2026-12-12T11:00',
+        kind: 'event',
+        name: 'Nyumbi',
+        start: '2026-12-12T11:00:00+08:00',
+        end: '2026-12-12T12:00:00+08:00',
+        allDay: false,
+        ...BOOLA_BARDIP,
+        price: 'free',
+        url: NYUMBI,
+        source: 'wa-museum',
+        credit: 'Events from the Western Australian Museum',
+      },
+      {
+        id: 'wa-museum:4547:2026-12-12T19:00',
+        kind: 'event',
+        name: 'The National Geographic Explorers of Our Ocean Panel',
+        type: 'talk',
+        start: '2026-12-12T19:00:00+08:00',
+        end: '2026-12-12T20:30:00+08:00',
+        allDay: false,
+        ...BOOLA_BARDIP,
+        price: 'paid',
+        priceFrom: 15,
+        url: OCEAN_PANEL,
+        source: 'wa-museum',
+        credit: 'Events from the Western Australian Museum',
+      },
+    ])
+  })
+
+  it('says what it left out and why, and how many requests it took', async () => {
+    const lines: string[] = []
+    await waMuseum({
+      ...quiet,
+      log: (line) => lines.push(line),
+    }).fetchEvents(fakeSite().fetcher)
+
+    expect(lines).toContain(
+      'WA Museum Boola Bardip listed 24 events on 2 pages, 18 of them on by 2026-12-17',
+    )
+    expect(lines).toContain(
+      "WA Museum Boola Bardip, not outings, left out: Spanish-Guided Highlights Tour, Boola Bardip Aboriginal Tour, 中文导游经典团 | Mandarin-Guided Highlight Tour, German-Guided Highlights Tour, Quiet Mornings, Family Tour: WA Dinosaurs, Happy Mind, Happy Life, Curious Kids: Dino Storytime, We're Going on a Dinosaur Hunt, Dinosaurs Uncovered Bite-Size Talks, Slow Looking Club with Lisa Collyer",
+    )
+    expect(lines).toContain(
+      'WA Museum Boola Bardip, no set times, left out: Dinosaurs Uncovered, Illuminate, Celebrating 30 Years of Perth Glory FC, Illuminate: Dinosaurs',
+    )
+    expect(lines).toContain(
+      'WA Museum Boola Bardip event pages: 3 fetched, 0 failed, 3 sessions',
+    )
+    expect(lines.at(-1)).toMatch(
+      /^WA Museum Boola Bardip took 5 requests in [\d.]+ s$/,
+    )
+  })
+
+  it("reads the list's next page while a page ends inside the window, and stops when there's no next page", async () => {
+    // Page 2 again, without its pager
+    const lastPage = fixture('whats-on-2.html').replace(
+      /<nav class="pager"[\s\S]*<\/nav>/,
+      '',
+    )
+    const site = fakeSite({ ...PAGES, [`${WHATS_ON}?page=2`]: lastPage })
+    await waMuseum({
+      ...quiet,
+      now: new Date('2026-12-12T08:00:00+08:00'),
+    }).fetchEvents(site.fetcher)
+
+    // The workshop on the 19th is inside the window from the 12th, so there might be more on page 3
+    expect(site.urls().slice(0, 3)).toEqual([
+      WHATS_ON,
+      `${WHATS_ON}?page=1`,
+      `${WHATS_ON}?page=2`,
+    ])
+    expect(site.urls()).not.toContain(`${WHATS_ON}?page=3`)
+  })
+
+  it('fails with why when the list has no events on it', async () => {
+    const site = fakeSite({ [WHATS_ON]: '<p>Blocked</p>' })
+
+    await expect(waMuseum(quiet).fetchEvents(site.fetcher)).rejects.toThrow(
+      "sent a what's on page with no events on it",
+    )
+  })
+
+  it('fails when every event page it asked for failed', async () => {
+    const site = fakeSite({
+      [WHATS_ON]: PAGES[WHATS_ON],
+      [`${WHATS_ON}?page=1`]: PAGES[`${WHATS_ON}?page=1`],
+    })
+
+    await expect(waMuseum(quiet).fetchEvents(site.fetcher)).rejects.toThrow(
+      'every event page failed, like answered 404 Not Found',
+    )
+  })
+})
+
+describe('readWhatsOn', () => {
+  it("reads each card's type, museum and dates, with a run of days as its first and last", () => {
+    const page = readWhatsOn(fixture('whats-on.html'), 0)
+
+    expect(page.cards).toHaveLength(12)
+    expect(page.cards[2]).toEqual({
+      id: '720',
+      url: `${SITE}/boolabardip/illuminate`,
+      name: 'Illuminate',
+      category: 'Special exhibitions',
+      museum: 'WA Museum Boola Bardip',
+      dates: [
+        { start: '2021-12-11', end: '2024-01-05' },
+        { start: '2024-01-05', end: '2027-12-31' },
+      ],
+    })
+    expect(page.cards[6].dates[0]).toEqual({
+      start: '2026-01-31T15:00:00+08:00',
+    })
+    expect(page.hasNextPage).toBe(true)
+  })
+
+  it('has no next page without a link to it', () => {
+    const html = fixture('whats-on-2.html')
+
+    expect(readWhatsOn(html, 1).hasNextPage).toBe(true)
+    expect(readWhatsOn(html, 5).hasNextPage).toBe(false)
+  })
+})
+
+describe('readMuseumEvent', () => {
+  const times = (html: string) =>
+    readMuseumEvent(html).runs.map(({ start, end }) => [
+      start.toISOString(),
+      end.toISOString(),
+    ])
+
+  it('gives each session its start and end, and the cost under the dates', () => {
+    const page = readMuseumEvent(fixture('ocean-panel.html'))
+
+    expect(times(fixture('ocean-panel.html'))).toEqual([
+      ['2026-12-12T11:00:00.000Z', '2026-12-12T12:30:00.000Z'],
+    ])
+    expect(page.cost).toContain('Standard | $25 Concession | $20')
+  })
+
+  it('reads the time for days without one from the note under them, on until midnight with no end', () => {
+    const withNote = (note: string) =>
+      times(
+        fixture('late-nights.html').replace(
+          /Every Friday Night<br>Entry at 5.30pm, 6pm, 6.30pm and 7pm/,
+          note,
+        ),
+      )[2]
+
+    expect(withNote('Every Friday Night<br>Entry at 5.30pm, 6pm')).toEqual([
+      '2026-12-11T09:30:00.000Z',
+      '2026-12-11T16:00:00.000Z',
+    ])
+    expect(withNote('Fridays | 3pm - 4pm')).toEqual([
+      '2026-12-11T07:00:00.000Z',
+      '2026-12-11T08:00:00.000Z',
+    ])
+    expect(withNote('Daily | 10.30am -11am')).toEqual([
+      '2026-12-11T02:30:00.000Z',
+      '2026-12-11T03:00:00.000Z',
+    ])
+    expect(withNote('Daily | Sunset till late<br>7pm – late')).toEqual([
+      '2026-12-11T11:00:00.000Z',
+      '2026-12-11T16:00:00.000Z',
+    ])
+    expect(withNote('Every Friday Night')).toBeUndefined()
+  })
+
+  it('has no sessions for a run of days, like an exhibition', () => {
+    const html = fixture('ocean-panel.html').replace(
+      /<time datetime="2026-12-12T19:00:00\+08:00">[^<]*<\/time>\s*-\s*<time datetime="2026-12-12T20:30:00\+08:00">/,
+      '<time datetime="2026-11-21">Saturday 21 November 2026</time> - <time datetime="2027-04-26">',
+    )
+
+    expect(readMuseumEvent(html).runs).toEqual([])
+  })
+})
