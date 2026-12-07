@@ -14,6 +14,7 @@ import {
   priceOf,
   readEventPage,
   searchUrl,
+  tidyName,
   toEvents,
   typeOf,
   venueFromPlaces,
@@ -87,6 +88,46 @@ describe('listedIn', () => {
       }),
     ])
     expect(listedIn({ Data: null }, stirling.site)).toEqual([])
+  })
+})
+
+describe('tidyName', () => {
+  it("drops a subtitle that's already in the venue, and turns the rest into a colon", () => {
+    expect(tidyName('Food trucks | Butler', 'Kingsbridge Park, Butler')).toBe(
+      'Food trucks',
+    )
+    expect(
+      tidyName(
+        'Underneath/Overlooked | Nonni day',
+        'Wanneroo Regional Gallery',
+      ),
+    ).toBe('Underneath/Overlooked: Nonni day')
+    expect(
+      tidyName(
+        'Alkimos Aquatic Recreation Centre | Community celebration',
+        'Alkimos Aquatic Recreation Centre',
+      ),
+    ).toBe('Alkimos Aquatic Recreation Centre: Community celebration')
+    expect(tidyName('Wanneroo Wonderland', 'Wanneroo Showgrounds')).toBe(
+      'Wanneroo Wonderland',
+    )
+  })
+
+  it('tidies the name as the listing is read', () => {
+    const [trucks] = listedIn(
+      {
+        Data: [
+          {
+            ArticleTitle: 'Food trucks | Butler',
+            PageUrl:
+              '/things-to-do/event-calendar/food-trucks-kingsbridge-park-butler',
+            Venues: ['Kingsbridge Park, Butler'],
+          },
+        ],
+      },
+      wanneroo.site,
+    )
+    expect(trucks.name).toBe('Food trucks')
   })
 })
 

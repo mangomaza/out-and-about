@@ -112,6 +112,25 @@ const cleanText = (text: string | null | undefined) =>
 
 // The events in one page of the search, each with the next day the site has it on. Only the
 // council's own pages, whatever a link says.
+const nameKey = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+
+// Wanneroo puts a subtitle after " | ", like "Food trucks | Butler" or "Underneath/Overlooked |
+// Nonni day". One that's already in the venue, like Butler in "Kingsbridge Park, Butler", is
+// dropped, since the card shows the venue under the name, and the rest read "Underneath/Overlooked:
+// Nonni day".
+export function tidyName(name: string, venue = ''): string {
+  const bar = name.lastIndexOf(' | ')
+  if (bar < 0) return name
+  const title = name.slice(0, bar).replaceAll(' | ', ': ')
+  const subtitle = name.slice(bar + 3)
+  const inVenue = ` ${nameKey(venue)} `.includes(` ${nameKey(subtitle)} `)
+  return inVenue ? title : `${title}: ${subtitle}`
+}
+
 export function listedIn(listing: Listing, site: string): Listed[] {
   return (listing.Data ?? []).flatMap((item) => {
     const name = cleanText(item.ArticleTitle)
@@ -124,7 +143,7 @@ export function listedIn(listing: Listing, site: string): Listed[] {
     return [
       {
         url: url.href,
-        name,
+        name: tidyName(name, venue),
         nextDay: DAY.test(nextDay) ? nextDay : undefined,
         frequency: cleanText(item.ArticleReleaseDateString),
         categories: (item.Categories ?? []).map(cleanText),
@@ -466,12 +485,6 @@ const perthDate = (at: Date) => toPerthIso(at).slice(0, 10)
 
 const names = (listed: Listed[]) =>
   listed.map(({ name }) => name).join(', ') || 'none'
-
-const nameKey = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
 
 // Parks, beaches and nature reserves, the places a venue's name can only be one of. A beach named
 // after its suburb because it has no name of its own doesn't count.
