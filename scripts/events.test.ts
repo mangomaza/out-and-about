@@ -624,6 +624,70 @@ describe('withoutDuplicates', () => {
       joostFromAstor,
     ])
   })
+
+  // Visit Perth's quiz at Stories, and Dux Nuts' copy of the same night pinned 25 m away
+  const storiesFromVisitPerth: Event = {
+    ...event(
+      'visit-perth:quiz-night-at-stories:2026-12-08T18:00',
+      '2026-12-08T18:00:00+08:00',
+      '2026-12-08T21:00:00+08:00',
+    ),
+    name: 'Quiz Night at Stories',
+    type: 'quiz',
+    venue: 'Stories Pourhouse',
+    lat: -31.95061,
+    lon: 115.85844,
+    price: 'free',
+    source: 'visit-perth',
+  }
+  const storiesFromDuxNuts: Event = {
+    ...event(
+      'dux-nuts:6010:2026-12-08T18:30',
+      '2026-12-08T18:30:00+08:00',
+      '2026-12-08T20:30:00+08:00',
+    ),
+    name: 'Quiz night at Stories',
+    type: 'quiz',
+    venue: 'Stories Pourhouse',
+    lat: -31.95066,
+    lon: 115.85868,
+    source: 'dux-nuts',
+  }
+
+  it("keeps the trivia company's copy of a quiz over Visit Perth's, since it has the real start", () => {
+    expect(
+      withoutDuplicates([storiesFromVisitPerth, storiesFromDuxNuts]),
+    ).toEqual([storiesFromDuxNuts])
+  })
+
+  it('keeps two quiz nights at different pubs a few doors apart', () => {
+    // Quiz Meisters at the Sandbar and Dux Nuts at the Galway Hooker, both on the Esplanade
+    const sandbar: Event = {
+      ...event(
+        'quizmeisters:wa-sandbar:2026-12-08T19:00',
+        '2026-12-08T19:00:00+08:00',
+        '2026-12-08T21:00:00+08:00',
+      ),
+      name: 'Quiz night at Sandbar',
+      type: 'quiz',
+      venue: 'The Sandbar',
+      lat: -31.8946,
+      lon: 115.75654,
+      source: 'quizmeisters',
+    }
+    const galway: Event = {
+      ...sandbar,
+      id: 'dux-nuts:6017:2026-12-08T19:30',
+      name: 'Quiz night at The Galway Hooker',
+      start: '2026-12-08T19:30:00+08:00',
+      end: '2026-12-08T21:30:00+08:00',
+      venue: 'The Galway Hooker',
+      lat: -31.8953,
+      lon: 115.7562,
+      source: 'dux-nuts',
+    }
+    expect(withoutDuplicates([sandbar, galway])).toEqual([sandbar, galway])
+  })
 })
 
 describe('similarNames', () => {

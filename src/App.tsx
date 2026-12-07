@@ -260,6 +260,21 @@ const THANKED = [
     name: 'Arts and Culture Trust',
     href: 'https://www.artsculturetrust.wa.gov.au/all-events',
   },
+  {
+    source: 'dux-nuts',
+    name: 'Dux Nuts',
+    href: 'https://duxnuts.com.au/venues/',
+  },
+  {
+    source: 'quizmeisters',
+    name: 'Quiz Meisters',
+    href: 'https://www.quizmeisters.com/find-a-show/wa',
+  },
+  {
+    source: 'bamboozled',
+    name: 'Bamboozled Quizmasters',
+    href: 'https://www.bamboozledquizmasters.com.au/find-a-quiz',
+  },
 ]
 
 type Tab = 'picks' | 'map' | 'saved'

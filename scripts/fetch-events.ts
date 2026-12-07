@@ -1,10 +1,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { EventsFile } from '../src/event.ts'
-import type { Place } from '../src/place.ts'
+import type { Place, Suburb } from '../src/place.ts'
 import { armadaleEvents } from './armadale.ts'
 import { artGallery } from './art-gallery.ts'
 import { artsCultureTrust } from './arts-culture-trust.ts'
+import { bamboozled } from './bamboozled.ts'
 import { bayswaterEvents } from './bayswater.ts'
 import { belmontEvents } from './belmont.ts'
 import { canningEvents } from './canning.ts'
@@ -13,6 +14,7 @@ import { cityOfPerth } from './city-of-perth.ts'
 import { CONNECT_COUNCILS, councilConnectEvents } from './council-connect.ts'
 import { COUNCILS, councilEvents } from './councils.ts'
 import { crownTheatre } from './crown-theatre.ts'
+import { duxNuts } from './dux-nuts.ts'
 import { credentialsFrom, eventfinda } from './eventfinda.ts'
 import {
   collectEvents,
@@ -34,6 +36,7 @@ import { kingsParkEvents } from './kings-park.ts'
 import { moshtixEvents } from './moshtix.ts'
 import { perthFestival } from './perth-festival.ts'
 import { perthZoo } from './perth-zoo.ts'
+import { quizmeisters } from './quizmeisters.ts'
 import { rosemountEvents } from './rosemount.ts'
 import { stateLibrary } from './state-library.ts'
 import { subiacoEvents } from './subiaco.ts'
@@ -42,24 +45,31 @@ import { waMuseum } from './wa-museum.ts'
 import { waso } from './waso.ts'
 
 // The deploy runs build-places first, so the site's places.json is next to events.json, and the
-// councils look up the venues their table doesn't have among its parks (ADR-040). On a laptop
-// that hasn't run build-places it isn't there, and they go by the table alone.
-async function shippedPlaces(path: string): Promise<Place[]> {
+// councils look up the venues their table doesn't have among its parks (ADR-040), and the trivia
+// companies their pubs, with its suburbs to tell a Perth one from a country one (ADR-051). On a
+// laptop that hasn't run build-places it isn't there, and they go by the table alone.
+async function shippedPlaces(
+  path: string,
+): Promise<{ places: Place[]; suburbs: Suburb[] }> {
   try {
     const file = JSON.parse(await readFile(path, 'utf8')) as {
       places?: Place[]
+      suburbs?: Suburb[]
     }
-    return Array.isArray(file.places) ? file.places : []
+    return {
+      places: Array.isArray(file.places) ? file.places : [],
+      suburbs: Array.isArray(file.suburbs) ? file.suburbs : [],
+    }
   } catch {
     console.log(
       `No places at ${path}, so the councils only place venues from their own table`,
     )
-    return []
+    return { places: [], suburbs: [] }
   }
 }
 
 // Eventfinda needs its login, which only the deploy has, so CI and a laptop just skip it
-function sourcesToFetch(places: Place[]): EventSource[] {
+function sourcesToFetch(places: Place[], suburbs: Suburb[]): EventSource[] {
   const credentials = credentialsFrom(process.env)
   const sources = [
     cityOfPerth,
@@ -95,6 +105,9 @@ function sourcesToFetch(places: Place[]): EventSource[] {
     artGallery(),
     stateLibrary(),
     artsCultureTrust(),
+    duxNuts({ places, suburbs }),
+    quizmeisters({ places, suburbs }),
+    bamboozled({ places, suburbs }),
   ]
   if (credentials) return [...sources, eventfinda(credentials)]
   console.log(
@@ -106,8 +119,14 @@ function sourcesToFetch(places: Place[]): EventSource[] {
 // Runs in every deploy and writes straight into the site, never onto a branch (ADR-014)
 async function main(outputPath: string) {
   const now = new Date()
-  const places = await shippedPlaces(join(dirname(outputPath), 'places.json'))
-  const collected = await collectEvents(sourcesToFetch(places), fetch, now)
+  const { places, suburbs } = await shippedPlaces(
+    join(dirname(outputPath), 'places.json'),
+  )
+  const collected = await collectEvents(
+    sourcesToFetch(places, suburbs),
+    fetch,
+    now,
+  )
   for (const { source, reason } of collected.failures) {
     // A GitHub Actions annotation, so it shows on the run's summary
     console.log(
