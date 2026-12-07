@@ -16,6 +16,7 @@ import {
   pass,
   startAgain,
   viewDeck,
+  type DeckPress,
   type Passed,
 } from './deck.ts'
 import { distanceKm, type LatLon } from './distance.ts'
@@ -139,20 +140,6 @@ function Picks({
   // Set when focus was on the card that went, so it can go to the one that came up
   const refocus = useRef(false)
   const topCard = useRef<HTMLElement>(null)
-  const { fling, handlers } = useSwipe(
-    topCard,
-    (outcome) => {
-      if (outcome === 'saved' && top && !savedIds.has(keyOf(top))) {
-        toggleSaved(top)
-      }
-    },
-    (outcome) => {
-      if (!top) return
-      refocus.current = Boolean(deck.current?.contains(document.activeElement))
-      setPassed((current) => pass(current, keyOf(top), outcome))
-    },
-  )
-
   const widenings = top
     ? []
     : wideningsFor(choices, (wider) =>
@@ -181,12 +168,31 @@ function Picks({
     if (lost) (topCard.current ?? end.current)?.focus()
   }, [topKey])
 
+  const { press, handlers } = useSwipe(
+    topCard,
+    topKey,
+    (outcome) => {
+      if (outcome === 'saved' && top && !savedIds.has(keyOf(top))) {
+        toggleSaved(top)
+      }
+    },
+    (outcome) => {
+      if (!top) return
+      refocus.current = Boolean(deck.current?.contains(document.activeElement))
+      setPassed((current) => pass(current, keyOf(top), outcome))
+    },
+  )
+
+  const pressTop = (input: DeckPress) => {
+    if (top) press(input, topIsSaved, () => toggleSaved(top))
+  }
+
   // Left and right do Skip and Save from anywhere in the deck, like a swipe
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!top || event.altKey || event.ctrlKey || event.metaKey) return
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()
-      fling(event.key === 'ArrowLeft' ? 'skipped' : 'saved')
+      pressTop(event.key === 'ArrowLeft' ? 'skipped' : 'saved')
     }
   }
 
@@ -299,7 +305,7 @@ function Picks({
             type="button"
             className="deck-round"
             aria-label={`Skip ${top.name}`}
-            onClick={() => fling('skipped')}
+            onClick={() => pressTop('skipped')}
           >
             <Icon name="skip" />
           </button>
@@ -320,7 +326,7 @@ function Picks({
             className="deck-round deck-save"
             aria-label={`Save ${top.name}`}
             aria-pressed={topIsSaved}
-            onClick={() => (topIsSaved ? toggleSaved(top) : fling('saved'))}
+            onClick={() => pressTop('save')}
           >
             <Icon name={topIsSaved ? 'saved-fill' : 'saved'} />
           </button>

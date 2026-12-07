@@ -4,6 +4,7 @@ import {
   deckOf,
   describeTop,
   pass,
+  pressAction,
   stampsFor,
   startAgain,
   swipeOutcome,
@@ -147,6 +148,30 @@ describe('describeTop', () => {
     expect(describeTop('Kings Park', 'Park', 1, 23)).toBe(
       'Kings Park, park. 1 of 23.',
     )
+  })
+})
+
+describe('pressAction', () => {
+  it('flies the top card when nothing is flying', () => {
+    expect(pressAction('save', false, false)).toBe('fling')
+    expect(pressAction('skipped', false, true)).toBe('fling')
+  })
+
+  it('keeps Save for the next card even when the flying card is saved', () => {
+    expect(pressAction('save', true, true)).toBe('queue')
+  })
+
+  it('keeps Skip for the next card while a card is flying', () => {
+    expect(pressAction('skipped', true, false)).toBe('queue')
+  })
+
+  it('unsaves a landed top card from the Save button', () => {
+    expect(pressAction('save', false, true)).toBe('unsave')
+  })
+
+  it('flies an already saved card with the right arrow once it lands', () => {
+    expect(pressAction('saved', false, true)).toBe('fling')
+    expect(pressAction('saved', true, true)).toBe('queue')
   })
 })
 
