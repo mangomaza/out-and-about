@@ -122,6 +122,12 @@ const THANKED = [
     name: 'City of Rockingham',
     href: 'https://rockingham.wa.gov.au/events,-culture-and-tourism/events/what-s-on-calendar',
   },
+  {
+    source: 'belmont',
+    the: true,
+    name: 'City of Belmont',
+    href: 'https://www.belmont.wa.gov.au/discover/what-s-happening/events-in-the-city/events-calendar',
+  },
 ]
 
 type Tab = 'picks' | 'map' | 'saved'

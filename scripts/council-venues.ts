@@ -437,3 +437,29 @@ export const ROCKINGHAM_SUBURBS = new Set([
   'Waikiki',
   'Warnbro',
 ])
+
+// Belmont's listing names the venue but doesn't say where it is, and puts the room first, like
+// "Events Room, Ruth Faulkner Library", so these go by any part of it between commas. Miles Park is
+// one of the app's parks.
+export const BELMONT_VENUES = new Map<string, Venue>([
+  // way/1205901373
+  [
+    'Ruth Faulkner Library',
+    { name: 'Ruth Faulkner Library', lat: -31.96302, lon: 115.93407 },
+  ],
+  // node/311310219
+  [
+    'Reading Cinemas',
+    { name: 'Reading Cinemas Belmont', lat: -31.96748, lon: 115.93335 },
+  ],
+])
+
+export const BELMONT_SUBURBS = new Set([
+  'Ascot',
+  'Belmont',
+  'Cloverdale',
+  'Kewdale',
+  'Perth Airport',
+  'Redcliffe',
+  'Rivervale',
+])

@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import type { EventsFile } from '../src/event.ts'
 import type { Place } from '../src/place.ts'
 import { armadaleEvents } from './armadale.ts'
+import { belmontEvents } from './belmont.ts'
 import { canningEvents } from './canning.ts'
 import { cityOfPerth } from './city-of-perth.ts'
 import { COUNCILS, councilEvents } from './councils.ts'
@@ -47,6 +48,7 @@ function sourcesToFetch(places: Place[]): EventSource[] {
     canningEvents({ places }),
     subiacoEvents({ places }),
     armadaleEvents({ places }),
+    belmontEvents({ places }),
   ]
   if (credentials) return [...sources, eventfinda(credentials)]
   console.log(

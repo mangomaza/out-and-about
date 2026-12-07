@@ -1023,6 +1023,15 @@ export function venueFromPlaces(
   return { name: venue, lat: matches[0].lat, lon: matches[0].lon }
 }
 
+// A venue in the table by any part of the listing's place between commas, full stops or colons,
+// since Belmont puts the room first, like "Events Room, Ruth Faulkner Library", and Bayswater the
+// address after, like "Bert Wright Park, Bayswater"
+export const venueIn = (place: string, venues: Map<string, Venue>) =>
+  place
+    .split(/[,.:]/)
+    .map((part) => venues.get(part.trim()))
+    .find(Boolean)
+
 // One source per council, so each one's fetched alongside the others and one that fails only
 // leaves its own events out. The app's places are what's in places.json, for the venues the
 // table doesn't have.
