@@ -147,6 +147,7 @@ describe('canningEvents', () => {
       rest.filter(({ url }) => url !== SEARCH_URL).map(({ url }) => url),
     ).toEqual([
       'https://www.canning.wa.gov.au/events/christmas-carols-concert-2026/',
+      'https://www.canning.wa.gov.au/events/sunday-community-markets/',
       'https://www.canning.wa.gov.au/events/shelley-food-trucks-night/',
     ])
     expect(site.mostInFlight()).toBe(1)
@@ -169,6 +170,10 @@ describe('canningEvents', () => {
         credit: 'Events from the City of Canning',
       },
       expect.objectContaining({
+        name: 'Sunday Community Markets',
+        venue: 'Canning Vale Sunday Markets',
+      }),
+      expect.objectContaining({
         id: 'canning:shelley-food-trucks-night:2026-12-15T16:30',
         name: 'Shelley Food Trucks Night',
         type: 'food',
@@ -177,6 +182,18 @@ describe('canningEvents', () => {
         price: 'free',
       }),
     ])
+  })
+
+  it('places the weekly markets that give no location at Market City by their name', async () => {
+    const events = await canningEvents(quiet).fetchEvents(fakeSite().fetcher)
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        name: 'Sunday Community Markets',
+        venue: 'Canning Vale Sunday Markets',
+        lat: -32.07183,
+        lon: 115.89696,
+      }),
+    )
   })
 
   it('logs what it left out and why', async () => {
@@ -192,10 +209,8 @@ describe('canningEvents', () => {
     expect(logged).toContain(
       'not outings, left out: Conversational English, Perth Latino Choir, Forget Me Not Memory Cafe (December), Estonian Folk Dance',
     )
-    expect(logged).toContain(
-      'unknown venues, left out: none (Sunday Community Markets)',
-    )
-    expect(logged).toMatch(/City of Canning took 17 requests in [\d.]+ s/)
+    expect(logged).toContain('unknown venues, left out: none\n')
+    expect(logged).toMatch(/City of Canning took 18 requests in [\d.]+ s/)
   })
 
   it("leaves out a session that doesn't say when it's on", async () => {
@@ -209,6 +224,7 @@ describe('canningEvents', () => {
       log: (line) => lines.push(line),
     }).fetchEvents(fakeSite(eventPages, untimed).fetcher)
     expect(events.map(({ name }) => name)).toEqual([
+      'Sunday Community Markets',
       'Shelley Food Trucks Night',
     ])
     expect(lines.join('\n')).toContain(
@@ -250,6 +266,7 @@ describe('canningEvents', () => {
     })
     const events = await canningEvents(quiet).fetchEvents(site.fetcher)
     expect(events.map(({ name }) => name)).toEqual([
+      'Sunday Community Markets',
       'Shelley Food Trucks Night',
     ])
   })

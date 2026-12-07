@@ -279,6 +279,20 @@ export const CANNING_VENUES = new Map<string, Venue>([
   ],
 ])
 
+// Canning's two weekly markets are at Perth Markets, 280 Bannister Road, Canning Vale, which their
+// pages only say in the text, so they're placed by name. node/12836684502 is the Sunday market, and
+// way/243117915 is Market City, where the wholesalers open up on a Saturday.
+export const CANNING_VENUES_BY_EVENT = new Map<string, Venue>([
+  [
+    'Saturday Wholesale Market',
+    { name: 'Perth Markets, Canning Vale', lat: -32.07198, lon: 115.89447 },
+  ],
+  [
+    'Sunday Community Markets',
+    { name: 'Canning Vale Sunday Markets', lat: -32.07183, lon: 115.89696 },
+  ],
+])
+
 export const SUBIACO_VENUES = new Map<string, Venue>([
   // way/5445226, Lake Jualbup Reserve
   ['Lake Jualbup', { name: 'Lake Jualbup', lat: -31.95858, lon: 115.81214 }],
