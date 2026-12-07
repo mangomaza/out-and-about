@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventType, typeFromName } from './event-types.ts'
+import { eventType, gigType, typeFromName } from './event-types.ts'
 
 describe('typeFromName', () => {
   it('reads the kind of thing from real names that came with no category', () => {
@@ -67,5 +67,24 @@ describe('eventType', () => {
 
   it('stays unknown when none of them say', () => {
     expect(eventType('Pinkie’s Wheel of Fortune')).toBeUndefined()
+  })
+})
+
+describe('gigType', () => {
+  it("makes a gig venue's listing a gig, whatever a tour or a launch in its name says", () => {
+    expect(gigType('The Chats Australia Tour 2026')).toBe('live music')
+    expect(gigType('Ojay "Saviour (Save Me)" Single Launch')).toBe('live music')
+    expect(gigType('Friday Happy Hour ft. Diger Rokwell')).toBe('live music')
+  })
+
+  it('still lets the name say it is a quiz, comedy, a film or a market', () => {
+    expect(gigType('Mojos Pub Quiz')).toBe('quiz')
+    expect(gigType('Comedy Night at the Rosie')).toBe('comedy')
+  })
+
+  it('takes what the venue says it is first', () => {
+    expect(gigType('Bloodlines x Rosemount Flash Day', 'exhibition')).toBe(
+      'exhibition',
+    )
   })
 })
