@@ -14,8 +14,15 @@ import {
 } from 'react'
 import type { LatLon } from '../distance.ts'
 import type { Event } from '../event.ts'
-import Icon from '../icons/Icon.tsx'
 import type { Look } from '../look.ts'
+import { canShare, shareUrlFor } from '../pick-details.ts'
+import {
+  PickActionSave,
+  PickGo,
+  PickKind,
+  PickWays,
+  ShareButton,
+} from '../PickCard.tsx'
 import { keyOf } from '../pick-key.ts'
 import type { Place } from '../place.ts'
 import { RANGE_KM, type Mode } from '../ranking.ts'
@@ -71,17 +78,18 @@ export interface MapViewProps {
 interface PinCardProps {
   pick: Place | Event
   text: PinText
+  mode: Mode
   isSaved: boolean
   toggleSaved: () => void
   close: () => void
   ref: Ref<HTMLDivElement>
 }
 
-// Over a tapped pin, above the map's credit line, which has to stay in view. Its links are the deck's:
-// Let's go by the Walk and Drive switch, and Train or bus beside the kind, where it fits.
+// Over a tapped pin, above the map's credit line.
 function PinCard({
   pick,
   text,
+  mode,
   isSaved,
   toggleSaved,
   close,
@@ -94,51 +102,28 @@ function PinCard({
     <div
       ref={ref}
       className="map-card"
+      data-kind={pick.kind}
       role="group"
       aria-labelledby="map-card-name"
       tabIndex={-1}
       onKeyDown={onKeyDown}
     >
       <div className="map-card-top">
-        <span className="map-card-kind" style={{ color: text.colour }}>
-          {text.label}
-        </span>
-        <a
-          className="map-card-transit"
-          href={text.transit}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Train or bus to ${pick.name}, in Google Maps`}
-        >
-          <Icon name="transit" />
-          Train or bus
-        </a>
+        <PickKind kind={pick.kind} label={text.label} />
+        {canShare && <ShareButton name={pick.name} url={shareUrlFor(pick)} />}
       </div>
-      <h2 id="map-card-name" className="map-card-name">
+      <h2 id="map-card-name" className="pick-name">
         {pick.name}
       </h2>
       <p className="map-card-detail">{text.detail}</p>
+      <PickWays pick={pick} mode={mode} />
       <div className="map-card-buttons">
-        <a
-          className="map-card-go"
-          href={text.href}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Let's go to ${pick.name}, in ${text.opens}`}
-        >
-          Let's go
-        </a>
-        <button
-          type="button"
-          className="map-card-save"
-          aria-pressed={isSaved}
-          aria-label={`Save ${pick.name}`}
-          onClick={toggleSaved}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 20.2c-3-1.9-8.4-5.8-8.4-10.9a4.2 4.2 0 0 1 8.4-1.7 4.2 4.2 0 0 1 8.4 1.7c0 5.1-5.4 9-8.4 10.9z" />
-          </svg>
-        </button>
+        <PickGo name={pick.name} href={text.href} opens={text.opens} />
+        <PickActionSave
+          name={pick.name}
+          isSaved={isSaved}
+          toggle={toggleSaved}
+        />
       </div>
     </div>
   )
@@ -336,6 +321,7 @@ function MapView({
         <PinCard
           ref={card}
           pick={chosen}
+          mode={mode}
           text={describePin(chosen, here, mode, when, now)}
           isSaved={savedIds.has(keyOf(chosen))}
           toggleSaved={() => toggleSaved(chosen)}

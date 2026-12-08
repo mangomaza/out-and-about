@@ -23,7 +23,7 @@ import { distanceKm, type LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import { weekendName } from './event-filters.ts'
 import Icon from './icons/Icon.tsx'
-import PickCard from './PickCard.tsx'
+import PickCard, { PickActionSave, PickGo } from './PickCard.tsx'
 import { eventsAtPlaces } from './on-here.ts'
 import { openFor, placeLabel } from './pick-details.ts'
 import { keyOf } from './pick-key.ts'
@@ -309,27 +309,13 @@ function Picks({
           >
             <Icon name="skip" />
           </button>
-          <a
-            className="deck-go"
-            href={go.href}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`Let's go to ${top.name}, in ${go.opens}`}
-          >
-            Let's go
-            <Icon name="go" />
-          </a>
-          {/* The same toggle as the heart on a listed card. A saved card that's back on the deck
-              comes off the list with it and stays put. */}
-          <button
-            type="button"
-            className="deck-round deck-save"
-            aria-label={`Save ${top.name}`}
-            aria-pressed={topIsSaved}
-            onClick={() => pressTop('save')}
-          >
-            <Icon name={topIsSaved ? 'saved-fill' : 'saved'} />
-          </button>
+          <PickGo name={top.name} {...go} />
+          {/* A saved card that's back on the deck comes off the list and stays put. */}
+          <PickActionSave
+            name={top.name}
+            isSaved={topIsSaved}
+            toggle={() => pressTop('save')}
+          />
         </div>
       )}
     </section>

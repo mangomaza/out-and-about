@@ -3,34 +3,10 @@ import type { LatLon } from '../distance.ts'
 import { distanceKm } from '../distance.ts'
 import type { Event } from '../event.ts'
 import { describeEvent, eventLabel } from '../event-details.ts'
-import {
-  describePick,
-  googleDirectionsUrl,
-  openFor,
-  placeLabel,
-} from '../pick-details.ts'
-import type { Kind, Place } from '../place.ts'
+import { describePick, openFor, placeLabel } from '../pick-details.ts'
+import type { Place } from '../place.ts'
 import type { Mode } from '../ranking.ts'
 import { describeOpening, type When } from '../switches.ts'
-
-// The --kind-* token each kind's label is drawn in, the same as on its card
-const KIND_COLOURS: Record<Kind, string> = {
-  park: 'park',
-  walk: 'walk',
-  lookout: 'lookout',
-  beach: 'beach',
-  cafe: 'food',
-  dessert: 'food',
-  bar: 'food',
-  museum: 'culture',
-  gallery: 'culture',
-  art: 'culture',
-  zoo: 'culture',
-  aquarium: 'culture',
-  restaurant: 'food',
-  market: 'event',
-  event: 'event',
-}
 
 export interface PinText {
   label: string
@@ -38,9 +14,6 @@ export interface PinText {
   // Where Let's go takes you and what it opens, the same as the deck's Let's go
   href: string
   opens: string
-  // Google Maps' train and bus directions, like the deck card's Train or bus
-  transit: string
-  colour: string
 }
 
 // What the card over a tapped pin says, like "Park" and "0.7 km · ~11 min walk", or for an event
@@ -54,11 +27,7 @@ export function describePin(
   now: Date,
 ): PinText {
   const km = distanceKm(here, pick)
-  const links = {
-    ...openFor(pick, mode),
-    transit: googleDirectionsUrl(pick, 'transit'),
-    colour: `var(--kind-${KIND_COLOURS[pick.kind]})`,
-  }
+  const links = openFor(pick, mode)
   if ('venue' in pick) {
     return {
       label: eventLabel(pick),
