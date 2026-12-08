@@ -169,6 +169,39 @@ h1 {
   font: var(--text-name);
 }
 
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.about-button {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--primary);
+}
+
+.about-button::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1.5px solid currentColor;
+  border-radius: inherit;
+}
+
+.about-button:active {
+  background: var(--card-pressed);
+}
+
 /* "Out and About" with the O drawn as the swim ring from the app icon */
 .wordmark {
   display: inline-flex;
@@ -199,7 +232,7 @@ h1 {
   stroke-dasharray: 14 48.83;
 }
 
-.where-when {
+.where-weather {
   margin: var(--space-1) 0 0;
   font: var(--text-small);
   color: var(--muted);
@@ -210,7 +243,7 @@ h1 {
    --text-small's line, and the side padding is there for the pressed background. The tap area
    comes from padding rather than a min-height, so when a long suburb and the weather push Change
    onto a second row, the first row stays put under the title and the rest moves down a line. */
-button.where-when {
+button.where-weather {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -224,11 +257,11 @@ button.where-when {
   text-align: left;
 }
 
-button.where-when:active {
+button.where-weather:active {
   background: var(--card-pressed);
 }
 
-.where-when-change {
+.where-weather-change {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -238,9 +271,7 @@ button.where-when:active {
 /* "Walking · Now · Any price", which opens the sheet with the switches in it. It sits under the line
    above with the same 44 px tap area and the same trick to keep its text where it would be. */
 .switch-line {
-  display: flex;
-  align-items: center;
-  gap: 2px;
+  display: block;
   margin: calc((15px * 1.4 - var(--tap)) / 2) calc(-1 * var(--space-2));
   padding: calc((var(--tap) - 15px * 1.4) / 2) var(--space-2);
   border: none;
@@ -250,6 +281,15 @@ button.where-when:active {
   font: var(--text-small);
   font-weight: 700;
   text-align: left;
+}
+
+.switch-line-end {
+  white-space: nowrap;
+}
+
+.switch-line-end svg {
+  margin-inline-start: 2px;
+  vertical-align: middle;
 }
 
 .switch-line:active {
@@ -272,15 +312,7 @@ button.where-when:active {
   display: none;
 }
 
-.moods-divider {
-  flex: none;
-  align-self: stretch;
-  width: 1.5px;
-  margin: var(--space-2) 0;
-  background: var(--line);
-}
-
-/* The switches, in a sheet from the bottom over a scrim, so the deck shows through behind it */
+/* A sheet from the bottom over a scrim, so the page shows through behind it */
 .sheet {
   box-sizing: border-box;
   width: min(var(--page), 100%);
@@ -316,6 +348,21 @@ button.where-when:active {
   font: var(--text-pick);
 }
 
+.sheet-top h2:focus {
+  outline: none;
+  background: transparent;
+}
+
+.sheet-row p {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--ink);
+}
+
+.sheet-row .about-note {
+  color: var(--muted);
+}
+
 .sheet-row {
   display: grid;
   justify-items: start;
@@ -323,6 +370,7 @@ button.where-when:active {
 }
 
 .sheet-label {
+  margin: 0;
   font: var(--text-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -398,7 +446,7 @@ button {
   white-space: nowrap;
 }
 
-.where-when-change svg,
+.where-weather-change svg,
 .switch-line svg,
 .picker-here svg {
   flex: none;
@@ -427,11 +475,8 @@ button {
   color: var(--muted);
 }
 
-/* The card's link holds the picture, label, name, detail, an event on there and the lines about the
-   place, and Share and Apple Maps sit on the label's row, which always has room, so the detail gets
-   the whole width and mostly stays on one line. They share the card's columns through subgrid. Train
-   or bus, an outdoor pick's after line and a photo's credit go in rows of their own below, outside
-   the link. A row with nothing in it takes no room. */
+/* The main link and Share share the card's columns through subgrid. Directions, the after line and
+   the photo credit have their own rows below the main link. Empty rows take no room. */
 .pick {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -656,8 +701,7 @@ a.pick-main:active .pick-photo img {
   color: var(--muted);
 }
 
-/* Train or bus goes under it, so the link ends close to the detail and the focus ring runs between
-   them and not through the line */
+/* Leave room for the card link's focus ring above the directions. */
 .pick-detail {
   padding-bottom: var(--space-1);
 }
@@ -691,21 +735,17 @@ a.pick-main:active .pick-photo img {
   padding-bottom: 0;
 }
 
-/* Share and Apple Maps, packed close so "Event · from $125" still fits beside them on a 375 px
-   phone. Their 44 px tap areas centre on the label, which is 13 px at 1.2 under
-   12 px of padding, and the negative bottom margin stops them making the label's row any taller */
+/* Share's 44 px tap area centres on the label. The negative bottom margin keeps the label's row
+   at its usual height. */
 .pick-links {
   grid-column: 2;
   grid-row: 2;
   align-self: start;
-  display: flex;
-  gap: var(--space-1);
   margin: calc(var(--space-3) + 13px * 1.2 / 2 - var(--tap) / 2) var(--space-3)
     calc(-1 * var(--tap)) 0;
 }
 
-.pick-share,
-.pick-apple {
+.pick-share {
   display: flex;
   align-items: center;
   min-height: var(--tap);
@@ -715,39 +755,41 @@ a.pick-main:active .pick-photo img {
   color: var(--muted);
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-/* A button that reads like the link beside it */
-.pick-share {
   border: 0;
   background: none;
 }
 
-.pick-share:active,
-.pick-apple:active {
+.pick-share:active {
   color: var(--ink);
 }
 
-/* Directions by train or bus, under the detail and quieter than Let's go. Its 44 px tap area is the
-   room above and below it, and the card's bottom padding when it's the last line. */
-.pick-transit {
+.pick-ways {
   grid-column: 1 / -1;
   grid-row: 7;
-  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: 0 var(--space-4) var(--space-1);
+  font: var(--text-foot);
+  color: var(--muted);
+}
+
+.pick-ways a {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: var(--space-1);
   min-height: var(--tap);
-  margin: 0 var(--space-3);
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-s);
+  padding: 0 var(--space-2);
+  border: 1.5px solid var(--primary);
+  border-radius: var(--radius-pill);
   font: var(--text-small);
   font-weight: 700;
-  color: var(--primary);
   text-decoration: none;
 }
 
-.pick-transit:active {
+.pick-ways a:active {
   background: var(--card-pressed);
 }
 

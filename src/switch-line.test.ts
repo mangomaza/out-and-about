@@ -26,6 +26,30 @@ describe('describeSwitches', () => {
     ).toBe('Driving · Tonight · Free only')
   })
 
+  it('adds With kids after the price when it is on', () => {
+    const choices = {
+      mode: 'walk',
+      when: 'now',
+      freeOnly: false,
+      withKids: true,
+    } as const
+    expect(line(describeSwitches(choices, wednesday))).toBe(
+      'Walking · Now · Any price · With kids',
+    )
+  })
+
+  it('shows only travel mode and time on Saved', () => {
+    const choices = {
+      mode: 'walk',
+      when: 'now',
+      freeOnly: true,
+      withKids: true,
+    } as const
+    expect(line(describeSwitches(choices, wednesday, true))).toBe(
+      'Walking · Now',
+    )
+  })
+
   it('names which weekend it is', () => {
     const weekend = { mode: 'walk', when: 'weekend', freeOnly: false } as const
     expect(describeSwitches(weekend, wednesday)[1]).toBe('This weekend')
