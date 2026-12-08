@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (8 Dec 2026). Amends ADR-030.
+Accepted (8 Dec 2026). Amends ADR-030. Where it lives is amended by ADR-056.
 
 ## Context
 
