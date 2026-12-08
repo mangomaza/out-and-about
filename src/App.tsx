@@ -1,3 +1,4 @@
+import AboutSheet from './AboutSheet.tsx'
 import {
   Fragment,
   useEffect,
@@ -58,7 +59,10 @@ import {
   type Forecast,
   type WeatherFile,
 } from './weather.ts'
-import { describeWhereAndWhen, speakWhereAndWhen } from './where-and-when.ts'
+import {
+  describeWhereAndWeather,
+  speakWhereAndWeather,
+} from './where-and-weather.ts'
 import type { Choices } from './widen.ts'
 
 // Eventfinda's terms want this link on any page showing their events (ADR-014), so it's there
@@ -369,20 +373,10 @@ interface MoodChipsProps {
   change: (next: Partial<Choices>) => void
 }
 
-// One row that scrolls sideways. With kids goes first, since it sits on top of whichever mood is
-// chosen and would be off the edge at the end of the row.
+// One row of kinds that scrolls sideways.
 function MoodChips({ choices, change }: MoodChipsProps) {
   return (
     <div className="moods" role="group" aria-label="What you're after">
-      <button
-        type="button"
-        className="chip"
-        aria-pressed={choices.withKids}
-        onClick={() => change({ withKids: !choices.withKids })}
-      >
-        With kids
-      </button>
-      <span className="moods-divider" aria-hidden="true" />
       {MOODS.map(({ value, label }) => (
         <button
           key={value}
@@ -802,6 +796,7 @@ function App() {
   const [tab, setTab] = useState<Tab>('picks')
   const [keptMap, keepMap] = useState<KeptMap>({})
   const [isSwitching, setIsSwitching] = useState(false)
+  const [isAboutOpen, setIsAboutOpen] = useState(false)
   // A friend's round or ?at= on its own, read once as the app opens. A shared round's mode and when
   // only last while it's showing, and never go into choices, so they're never remembered (ADR-022).
   const [link] = useState(() => readLink(window.location.search))
@@ -824,6 +819,7 @@ function App() {
   const title = useRef<HTMLHeadingElement>(null)
   const line = useRef<HTMLButtonElement>(null)
   const switches = useRef<HTMLButtonElement>(null)
+  const about = useRef<HTMLButtonElement>(null)
   const opener = useRef<HTMLElement>(null)
   const start = measuredFrom(shared?.at ?? picked, location)
   // Until a weekly pull has saved the suburbs there's nothing to pick, so the line stays plain text
@@ -894,14 +890,6 @@ function App() {
     wasPicking.current = isPicking
   }, [isPicking])
 
-  // The sheet's a native dialog, which hands focus back by itself, but not always once the deck
-  // behind it has been drawn again
-  const wasSwitching = useRef(false)
-  useEffect(() => {
-    if (wasSwitching.current && !isSwitching) switches.current?.focus()
-    wasSwitching.current = isSwitching
-  }, [isSwitching])
-
   const choose = (next: Choices) => {
     setChoices(next)
     saveMode(() => localStorage, next.mode)
@@ -929,17 +917,16 @@ function App() {
     [weather, here],
   )
   const when = shown.when
-  const whereAndWhen = useMemo(() => {
+  const whereAndWeather = useMemo(() => {
     // Waits for the weather too, so the line doesn't grow a moment after it shows
     if (!here || !placeList || weather === undefined) return undefined
     const note = forecast && describeWeather(forecast, when, now)
     return {
-      text: describeWhereAndWhen(placeList, here, when, now, pickedName, note),
+      text: describeWhereAndWeather(placeList, here, pickedName, note),
       // Only with the weather on it, so without any the button reads the way it always has. It's
       // hidden text rather than an aria-label, since a name that doesn't hold the words on screen,
       // like "22 degrees" for "22°", trips up voice control.
-      spoken:
-        note && speakWhereAndWhen(placeList, here, when, now, pickedName, note),
+      spoken: note && speakWhereAndWeather(placeList, here, pickedName, note),
     }
   }, [here, placeList, weather, when, now, pickedName, forecast])
   // Waits for the places and events, so an id that's gone can't be taken for one still loading
@@ -951,35 +938,48 @@ function App() {
     [shared, placeList, events, now],
   )
 
-  const whereAndWhenText = whereAndWhen?.spoken ? (
+  const whereAndWeatherText = whereAndWeather?.spoken ? (
     <>
-      <span aria-hidden="true">{whereAndWhen.text}</span>
-      <span className="visually-hidden">{whereAndWhen.spoken}</span>
+      <span aria-hidden="true">{whereAndWeather.text}</span>
+      <span className="visually-hidden">{whereAndWeather.spoken}</span>
     </>
   ) : (
-    whereAndWhen?.text
+    whereAndWeather?.text
   )
-  const switchLine = describeSwitches(shown, now)
+  const savedView = !shared && tab === 'saved'
+  const switchLine = describeSwitches(shown, now, savedView)
 
   return (
     <LookContext value={look}>
       <main>
         <div className="screen">
           <header>
-            <h1 ref={title} tabIndex={-1}>
-              <Wordmark />
-            </h1>
-            {whereAndWhen &&
+            <div className="title-row">
+              <h1 ref={title} tabIndex={-1}>
+                <Wordmark />
+              </h1>
+              <button
+                ref={about}
+                type="button"
+                className="about-button"
+                aria-label="About"
+                aria-haspopup="dialog"
+                onClick={() => setIsAboutOpen(true)}
+              >
+                <Icon name="info" />
+              </button>
+            </div>
+            {whereAndWeather &&
               (canPick ? (
                 <button
                   ref={line}
                   type="button"
-                  className="where-when"
+                  className="where-weather"
                   aria-haspopup="dialog"
                   onClick={(event) => startPicking(event.currentTarget)}
                 >
-                  <span>{whereAndWhenText}</span>
-                  <span className="where-when-change">
+                  <span>{whereAndWeatherText}</span>
+                  <span className="where-weather-change">
                     Change
                     <svg viewBox="0 0 16 16" aria-hidden="true">
                       <path d="M4.5 6.5 8 10l3.5-3.5" />
@@ -987,9 +987,9 @@ function App() {
                   </span>
                 </button>
               ) : (
-                <p className="where-when">{whereAndWhenText}</p>
+                <p className="where-weather">{whereAndWeatherText}</p>
               ))}
-            {whereAndWhen && sharedPicks && (
+            {whereAndWeather && sharedPicks && (
               <SharedBanner
                 showing={sharedPicks.picks.length}
                 finished={sharedPicks.finished}
@@ -1004,24 +1004,25 @@ function App() {
               aria-haspopup="dialog"
               onClick={() => setIsSwitching(true)}
             >
-              {/* One span round the lot, since a flex item drops the spaces round its dots */}
-              <span>
-                {switchLine.map((part, index) => (
-                  <span key={part}>
-                    {index > 0 && <span aria-hidden="true"> · </span>}
-                    {index > 0 && <span className="visually-hidden">, </span>}
-                    {part}
-                  </span>
-                ))}
-              </span>
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M4.5 6.5 8 10l3.5-3.5" />
-              </svg>
+              {switchLine.map((part, index) => (
+                <Fragment key={part}>
+                  {index > 0 && <span aria-hidden="true">&nbsp;· </span>}
+                  {index > 0 && <span className="visually-hidden">, </span>}
+                  {index === switchLine.length - 1 ? (
+                    <span className="switch-line-end">
+                      {part}
+                      <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M4.5 6.5 8 10l3.5-3.5" />
+                      </svg>
+                    </span>
+                  ) : (
+                    part
+                  )}
+                </Fragment>
+              ))}
             </button>
             {/* The map filters with them too, so they stay on the Map tab */}
-            {(shared || tab !== 'saved') && (
-              <MoodChips choices={shown} change={change} />
-            )}
+            {!savedView && <MoodChips choices={shown} change={change} />}
           </header>
           <div className="panels">
             <Body
@@ -1062,11 +1063,18 @@ function App() {
         <SwitchSheet
           open={isSwitching}
           choices={shown}
-          lookChoice={lookChoice}
           now={now}
+          saved={savedView}
+          opener={switches}
           change={change}
-          changeLook={changeLook}
           close={() => setIsSwitching(false)}
+        />
+        <AboutSheet
+          open={isAboutOpen}
+          opener={about}
+          lookChoice={lookChoice}
+          changeLook={changeLook}
+          close={() => setIsAboutOpen(false)}
         />
         {canPick && (
           <SpotPicker

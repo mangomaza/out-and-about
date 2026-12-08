@@ -291,10 +291,24 @@ function PickCard({
       {!inDeck && (
         <SaveButton name={pick.name} isSaved={isSaved} toggle={toggleSaved} />
       )}
-      <span className="pick-links">
-        {canShare && <ShareButton name={pick.name} url={shareUrlFor(pick)} />}
+      {canShare && (
+        <span className="pick-links">
+          <ShareButton name={pick.name} url={shareUrlFor(pick)} />
+        </span>
+      )}
+      <div className="pick-ways">
+        <span>Or by</span>
         <a
-          className="pick-apple"
+          href={googleDirectionsUrl(pick, 'transit')}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Train or bus to ${pick.name}, in Google Maps`}
+          draggable={false}
+        >
+          <Icon name="transit" />
+          Train or bus
+        </a>
+        <a
           href={appleDirectionsUrl(pick, mode)}
           target="_blank"
           rel="noreferrer"
@@ -303,19 +317,7 @@ function PickCard({
         >
           Apple Maps
         </a>
-      </span>
-      {/* Quieter than Let's go, for the times walking's too far and there's no car (ADR-007) */}
-      <a
-        className="pick-transit"
-        href={googleDirectionsUrl(pick, 'transit')}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={`Train or bus to ${pick.name}, in Google Maps`}
-        draggable={false}
-      >
-        <Icon name="transit" />
-        Train or bus
-      </a>
+      </div>
       {after && <AfterLine after={after} />}
       {photo && <PhotoCredit photo={photo} />}
     </Card>
