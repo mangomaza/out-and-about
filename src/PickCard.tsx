@@ -7,6 +7,7 @@ import Icon from './icons/Icon.tsx'
 import { describeOnHere } from './on-here.ts'
 import {
   appleDirectionsUrl,
+  canShare,
   describePick,
   describeSunset,
   googleDirectionsUrl,
@@ -158,11 +159,7 @@ function AfterLine({ after }: { after: After }) {
   )
 }
 
-// iPhones and most phones have a share sheet. Where there isn't one, there's no button.
-const canShare =
-  typeof navigator !== 'undefined' && typeof navigator.share === 'function'
-
-function ShareButton({ name, url }: { name: string; url: string }) {
+export function ShareButton({ name, url }: { name: string; url: string }) {
   const share = () => {
     // Closing the sheet without sending counts as a failure, and there's nothing to tell anyone
     navigator.share(shareData(name, url)).catch(() => undefined)
@@ -175,6 +172,85 @@ function ShareButton({ name, url }: { name: string; url: string }) {
       aria-label={`Share ${name}`}
     >
       Share
+    </button>
+  )
+}
+
+export function PickWays({ pick, mode }: { pick: Place | Event; mode: Mode }) {
+  return (
+    <div className="pick-ways">
+      <span>Or by</span>
+      <a
+        href={googleDirectionsUrl(pick, 'transit')}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`Train or bus to ${pick.name}, in Google Maps`}
+        draggable={false}
+      >
+        <Icon name="transit" />
+        Train or bus
+      </a>
+      <a
+        href={appleDirectionsUrl(pick, mode)}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`Directions to ${pick.name} in Apple Maps`}
+        draggable={false}
+      >
+        Apple Maps
+      </a>
+    </div>
+  )
+}
+
+export function PickKind({
+  kind,
+  label,
+}: {
+  kind: Place['kind']
+  label: string
+}) {
+  return (
+    <span className="pick-kind">
+      <Icon name={kind} />
+      {label}
+    </span>
+  )
+}
+
+export function PickGo({
+  name,
+  href,
+  opens,
+}: {
+  name: string
+  href: string
+  opens: string
+}) {
+  return (
+    <a
+      className="deck-go"
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`Let's go to ${name}, in ${opens}`}
+    >
+      Let's go
+      <Icon name="go" />
+    </a>
+  )
+}
+
+export function PickActionSave({ name, isSaved, toggle }: SaveButtonProps) {
+  return (
+    <button
+      type="button"
+      className="deck-round deck-save"
+      aria-pressed={isSaved}
+      aria-label={`Save ${name}`}
+      onClick={toggle}
+    >
+      <Icon name={isSaved ? 'saved-fill' : 'saved'} />
     </button>
   )
 }
@@ -255,10 +331,7 @@ function PickCard({
   const content = (
     <>
       <Picture pick={pick} photo={photo} fail={fail} />
-      <span className="pick-kind">
-        <Icon name={pick.kind} />
-        {label}
-      </span>
+      <PickKind kind={pick.kind} label={label} />
       <h2 className="pick-name">{pick.name}</h2>
       <span className="pick-detail">{detail}</span>
       {on && <span className="pick-on">{on}</span>}
@@ -296,28 +369,7 @@ function PickCard({
           <ShareButton name={pick.name} url={shareUrlFor(pick)} />
         </span>
       )}
-      <div className="pick-ways">
-        <span>Or by</span>
-        <a
-          href={googleDirectionsUrl(pick, 'transit')}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Train or bus to ${pick.name}, in Google Maps`}
-          draggable={false}
-        >
-          <Icon name="transit" />
-          Train or bus
-        </a>
-        <a
-          href={appleDirectionsUrl(pick, mode)}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Directions to ${pick.name} in Apple Maps`}
-          draggable={false}
-        >
-          Apple Maps
-        </a>
-      </div>
+      <PickWays pick={pick} mode={mode} />
       {after && <AfterLine after={after} />}
       {photo && <PhotoCredit photo={photo} />}
     </Card>

@@ -50,12 +50,6 @@ describe('describePin', () => {
     expect(drive.href).toContain('travelmode=driving')
   })
 
-  it('has train and bus directions too', () => {
-    const pin = describePin(russellSquare, northbridge, 'walk', 'now', now)
-    expect(pin.transit).toContain('travelmode=transit')
-    expect(pin.transit).toContain('Russell%20Square')
-  })
-
   it("opens an event's listing, with its price and time", () => {
     const pin = describePin(gig, northbridge, 'walk', 'now', now)
     expect(pin.href).toBe('https://example.com/brass')
@@ -72,13 +66,6 @@ describe('describePin', () => {
     }
     expect(describePin(doughnuts, northbridge, 'walk', 'now', now).label).toBe(
       'Doughnuts',
-    )
-  })
-
-  it('colours the label like the kind on its card', () => {
-    const bar: Place = { ...russellSquare, kind: 'bar' }
-    expect(describePin(bar, northbridge, 'walk', 'now', now).colour).toBe(
-      'var(--kind-food)',
     )
   })
 })

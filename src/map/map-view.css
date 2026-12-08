@@ -3,7 +3,11 @@
    card, the note and the credit float over it. */
 .map-view {
   position: relative;
-  flex: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  flex: 1 0 auto;
   min-height: 18rem;
   margin: var(--space-3) calc(-1 * var(--gutter)) calc(-1 * var(--space-4));
   overflow: hidden;
@@ -39,11 +43,10 @@
 
 .map-card,
 .map-note {
-  position: absolute;
-  left: var(--space-3);
-  right: var(--space-3);
-  /* Clear of the credit line under it, which is 13px * 1.5 tall plus its 4 px gap */
-  bottom: var(--space-6);
+  position: relative;
+  flex: none;
+  /* Leave room for the credit line and let the map grow if the card wraps. */
+  margin: var(--space-3) var(--space-3) var(--space-6);
 }
 
 .map-card {
@@ -54,8 +57,6 @@
   box-shadow: var(--shadow-float);
 }
 
-/* The kind on the left and Train or bus on the right. The link's 44 px tap area reaches into the
-   card's padding, so the row stays as tall as the label. */
 .map-card-top {
   display: flex;
   align-items: center;
@@ -63,95 +64,36 @@
   gap: var(--space-2);
 }
 
-.map-card-transit {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--tap);
-  margin: calc((1.4em - var(--tap)) / 2) calc(-1 * var(--space-1));
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-s);
-  font: var(--text-small);
-  font-weight: 700;
-  color: var(--primary);
-  text-decoration: none;
-}
-
-.map-card-transit:active {
-  background: var(--card-pressed);
-}
-
-.map-card-kind {
-  font: var(--text-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.map-card-name {
-  margin: var(--space-1) 0 0;
-  font: var(--text-pick);
+.map-card-top .pick-share {
+  margin-block: calc((26px - var(--tap)) / 2);
 }
 
 .map-card-detail {
-  margin: 0;
+  margin: 0 0 var(--space-1);
   color: var(--muted);
+}
+
+.map-card .pick-ways {
+  padding-inline: 0;
 }
 
 .map-card-buttons {
   display: flex;
   gap: var(--space-2);
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
 }
 
-/* The one thing to press, like Shuffle */
-.map-card-go {
-  flex: 1;
-  display: grid;
-  place-items: center;
+.map-card-buttons .deck-go {
+  max-width: none;
   min-height: 48px;
-  border-radius: var(--radius-m);
-  background: var(--accent);
-  color: var(--on-accent);
-  font: var(--text-ui);
-  text-decoration: none;
 }
 
-.map-card-go:active {
-  background: var(--accent-pressed);
-}
-
-/* The heart in a square outlined like the round's share button, so Let's go stays the main thing */
-.map-card-save {
-  display: grid;
-  place-items: center;
-  min-width: 48px;
-  min-height: 48px;
-  padding: 0;
-  border: 1.5px solid var(--primary);
-  border-radius: var(--radius-m);
-  background: var(--card);
-  color: var(--primary);
-}
-
-.map-card-save:active {
-  background: var(--card-pressed);
-}
-
-.map-card-save svg {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.map-card-save[aria-pressed='true'] svg {
-  fill: currentColor;
+.map-card-buttons .deck-round {
+  width: 48px;
+  height: 48px;
 }
 
 .map-note {
-  margin: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-m);
   background: color-mix(in srgb, var(--card) 85%, transparent);

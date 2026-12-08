@@ -312,6 +312,26 @@ button.where-weather:active {
   display: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .moods {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+}
+
+@media (max-height: 700px) {
+  /* Give the picture and actions more room while keeping the header's tap areas. */
+  .screen {
+    padding-top: max(var(--space-2), env(safe-area-inset-top));
+  }
+
+  .deck {
+    --deck-top-gap: var(--space-2);
+  }
+}
+
 /* A sheet from the bottom over a scrim, so the page shows through behind it */
 .sheet {
   box-sizing: border-box;
@@ -487,63 +507,63 @@ button {
 }
 
 /* --scene-y is how far down the scene the strip sits, so it shows each one's subject */
-:is(.pick, .saved-row)[data-kind='park'] {
+:is(.pick, .saved-row, .map-card)[data-kind='park'] {
   --kind: var(--kind-park);
   --scene-y: 80%;
 }
-:is(.pick, .saved-row)[data-kind='walk'] {
+:is(.pick, .saved-row, .map-card)[data-kind='walk'] {
   --kind: var(--kind-walk);
   --scene-y: 80%;
 }
-:is(.pick, .saved-row)[data-kind='lookout'] {
+:is(.pick, .saved-row, .map-card)[data-kind='lookout'] {
   --kind: var(--kind-lookout);
   --scene-y: 40%;
 }
-:is(.pick, .saved-row)[data-kind='beach'] {
+:is(.pick, .saved-row, .map-card)[data-kind='beach'] {
   --kind: var(--kind-beach);
   --scene-y: 70%;
 }
-:is(.pick, .saved-row)[data-kind='cafe'] {
+:is(.pick, .saved-row, .map-card)[data-kind='cafe'] {
   --kind: var(--kind-food);
   --scene-y: 75%;
 }
-:is(.pick, .saved-row)[data-kind='dessert'] {
+:is(.pick, .saved-row, .map-card)[data-kind='dessert'] {
   --kind: var(--kind-food);
   --scene-y: 55%;
 }
-:is(.pick, .saved-row)[data-kind='bar'] {
+:is(.pick, .saved-row, .map-card)[data-kind='bar'] {
   --kind: var(--kind-food);
   --scene-y: 75%;
 }
-:is(.pick, .saved-row)[data-kind='museum'] {
+:is(.pick, .saved-row, .map-card)[data-kind='museum'] {
   --kind: var(--kind-culture);
   --scene-y: 60%;
 }
-:is(.pick, .saved-row)[data-kind='gallery'] {
+:is(.pick, .saved-row, .map-card)[data-kind='gallery'] {
   --kind: var(--kind-culture);
   --scene-y: 50%;
 }
-:is(.pick, .saved-row)[data-kind='restaurant'] {
+:is(.pick, .saved-row, .map-card)[data-kind='restaurant'] {
   --kind: var(--kind-food);
   --scene-y: 70%;
 }
-:is(.pick, .saved-row)[data-kind='market'] {
+:is(.pick, .saved-row, .map-card)[data-kind='market'] {
   --kind: var(--kind-event);
   --scene-y: 65%;
 }
-:is(.pick, .saved-row)[data-kind='art'] {
+:is(.pick, .saved-row, .map-card)[data-kind='art'] {
   --kind: var(--kind-culture);
   --scene-y: 55%;
 }
-:is(.pick, .saved-row)[data-kind='zoo'] {
+:is(.pick, .saved-row, .map-card)[data-kind='zoo'] {
   --kind: var(--kind-culture);
   --scene-y: 50%;
 }
-:is(.pick, .saved-row)[data-kind='aquarium'] {
+:is(.pick, .saved-row, .map-card)[data-kind='aquarium'] {
   --kind: var(--kind-culture);
   --scene-y: 45%;
 }
-:is(.pick, .saved-row)[data-kind='event'] {
+:is(.pick, .saved-row, .map-card)[data-kind='event'] {
   --kind: var(--kind-event);
   --scene-y: 75%;
 }
@@ -840,26 +860,34 @@ a.pick-main:active .pick-photo img {
   color: inherit;
 }
 
-/* The deck fills the room between the chips and the tab bar: the stack of cards, then the row of
-   buttons under it (ADR-031) */
+/* Leave room above the tab bar on short screens. With a deck showing, 56rem is enough
+   for the capped card, header and actions before the credits. */
+.screen:has(.panel:not([hidden]) .deck) {
+  min-height: min(
+    56rem,
+    100dvh - var(--tab-bar) - var(--space-4) - env(safe-area-inset-bottom)
+  );
+}
+
 .deck {
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-height: 27rem;
-  margin-top: var(--space-3);
+  margin-top: var(--deck-top-gap, var(--space-3));
 }
 
-/* The bottom padding is where the next card peeks out from under the top one */
+/* The top card sizes the stack so its text and 80px picture can push the actions down on
+   very short screens. Beyond 42rem the taller picture takes up space for little gain. */
 .deck-stack {
   position: relative;
+  display: grid;
   flex: 1;
+  max-height: 42rem;
   margin-bottom: var(--space-3);
 }
 
 .deck-card {
-  position: absolute;
-  inset: 0;
+  position: relative;
   border-radius: var(--radius-m);
   transition: transform var(--spring-time) var(--spring);
 }
@@ -867,6 +895,8 @@ a.pick-main:active .pick-photo img {
 /* Smaller and lower, so its bottom edge shows under the top card. It steps up with the spring once
    the top one's gone, since it's the same element. */
 .deck-next {
+  position: absolute;
+  inset: 0;
   transform: translateY(var(--space-3)) scale(0.94);
   transform-origin: 50% 100%;
 }
@@ -901,20 +931,28 @@ a.pick-main:active .pick-photo img {
 /* The card on the deck: the picture takes what the words leave, and everything else sits under it
    in the order it has in a list */
 .deck-card .pick {
-  height: 100%;
   box-sizing: border-box;
-  grid-template-rows: minmax(0, 1fr) repeat(8, auto);
+  grid-template-rows: minmax(80px, 1fr) repeat(8, auto);
   overflow: hidden;
   box-shadow: var(--shadow-float);
 }
 
-.deck-card .pick-picture,
-.deck-card .pick-picture img {
+.deck-next .pick {
   height: 100%;
-  min-height: 0;
+}
+
+.deck-top {
+  display: grid;
+}
+
+.deck-card .pick-picture {
+  position: relative;
 }
 
 .deck-card .pick-picture img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
   aspect-ratio: auto;
 }
 
@@ -924,12 +962,16 @@ a.pick-main:active .pick-photo img {
 }
 
 /* A pill on the deck, outlined in the kind's colour */
-.deck-card .pick-kind {
+.deck-card .pick-kind,
+.map-card .pick-kind {
   justify-self: start;
-  margin: var(--space-3) var(--space-4) 0;
   padding: var(--space-1) var(--space-2);
   border: 1.5px solid currentColor;
   border-radius: var(--radius-pill);
+}
+
+.deck-card .pick-kind {
+  margin: var(--space-3) var(--space-4) 0;
 }
 
 .deck-card .pick-links {

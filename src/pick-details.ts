@@ -182,3 +182,7 @@ export function photoCredit({
     ? ['Photo: ', { text: author, href: source }, ', ', licenceLink, changed]
     : ['Photo: ', licenceLink, changed]
 }
+
+// iPhones and most phones have a share sheet. Where there isn't one, there's no button.
+export const canShare =
+  typeof navigator !== 'undefined' && typeof navigator.share === 'function'
