@@ -18,7 +18,8 @@
     "build-places": "TZ=Australia/Perth node scripts/build-places.ts data/places.json public/places.json",
     "fetch-events": "node scripts/fetch-events.ts public/events.json data/source-counts.json",
     "fetch-weather": "node scripts/fetch-weather.ts public/weather.json",
-    "map-styles": "node scripts/map-styles.ts src/map"
+    "map-styles": "node scripts/map-styles.ts src/map",
+    "showcase": "node scripts/showcase.ts"
   },
   "dependencies": {
     "maplibre-gl": "^6.21.0",
