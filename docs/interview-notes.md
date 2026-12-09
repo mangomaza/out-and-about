@@ -1,6 +1,6 @@
 # Interview notes
 
-The showcase has screenshots of every screen and a short video of the app [before the redesign](showcase/2026-12-before-redesign/README.md) and [after it](showcase/2026-12-after-redesign/README.md), with what each part does and why it changed.
+The showcase has screenshots of every screen and a short video of the app [before the redesign](showcase/2026-12-before-redesign/README.md) and [after it](showcase/2026-12-after-redesign/README.md), with what each part does and why it changed, plus [every size](showcase/2026-12-every-size/README.md) from the phone to a desktop two days later, taken by `npm run showcase`.
 
 ## 30-second pitch
 

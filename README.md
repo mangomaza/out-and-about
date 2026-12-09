@@ -99,6 +99,8 @@ A laptop doesn't know where you are in Perth, so add `?at=lat,lon` to the addres
 
 CI runs `npm run lint`, `npm run format:check`, `npm test` `npm run build` and `npm run test:sizes`. To run the size checks locally, install the browsers once with `npx playwright install chromium webkit`, then run `npm run test:sizes`.
 
+Run `npm run showcase -- <folder>` to take the showcase shots on the live site. It uses Playwright's Chromium, which you can install with `npx playwright install chromium`. Use `--url` for a local preview or `--at` with an ISO time to set the clock yourself.
+
 Please go easy on Overpass. It's a free shared service, so pull the data once and keep the file instead of running the script over and over. If the main server's down, the script asks a second public one, and if both are down it waits two minutes and asks each of them once more (ADR-009).
 
 ## Data and licence
