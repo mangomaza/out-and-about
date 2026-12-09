@@ -161,24 +161,23 @@ function listDays(
   return { firstDay: day, lastDay: day }
 }
 
-const SLIDE =
-  /<div class="slide">\s*<a href="([^"]+)" class="slide__link">([\s\S]*?)<\/a>/g
-const SLIDE_TITLE = /<div class="slide__title">([\s\S]*?)<\/div>/
-const SLIDE_DATE = /<div class="date">([\s\S]*?)<\/div>/
-const SLIDE_LOCATION = /<div class="location">([\s\S]*?)<\/div>/
+const GRID_CARD =
+  /<div class="grid-item event">\s*<div class="grid-item-bg"[^>]*>\s*<\/div>\s*<a href="([^"]+)">([\s\S]*?)<\/a>\s*<div class="now-showing-at">([\s\S]*?)<\/div>/g
+const CARD_TITLE = /<h3>([\s\S]*?)<\/h3>/
+const CARD_DATE = /<span class="date">([\s\S]*?)<\/span>/
 
-// The list is grouped by genre, so a show is in it once for each of its genres
+// Keep one card per show URL.
 export function readList(html: string, now: Date): ListedShow[] {
   const shows = new Map<string, ListedShow>()
-  for (const [, href, slide] of html.matchAll(SLIDE)) {
+  for (const [, href, card, venue] of html.matchAll(GRID_CARD)) {
     const url = new URL(decodeEntities(href), SITE).href
-    const name = SLIDE_TITLE.exec(slide)?.[1]
+    const name = CARD_TITLE.exec(card)?.[1]
     if (!name || shows.has(url)) continue
-    const days = listDays(text(SLIDE_DATE.exec(slide)?.[1] ?? ''), now)
+    const days = listDays(text(CARD_DATE.exec(card)?.[1] ?? ''), now)
     shows.set(url, {
       name: text(name),
       url,
-      location: text(SLIDE_LOCATION.exec(slide)?.[1] ?? ''),
+      location: text(venue),
       ...days,
     })
   }

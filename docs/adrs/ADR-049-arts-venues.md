@@ -18,6 +18,8 @@ Each one gets a reader in `scripts/`, with its events credited and linked back t
 
 ## Consequences
 
+On 9 Dec 2026, the Trust moved its all-events page from sliders to a grid, and the reader was updated to match.
+
 The first live run kept 19 sessions from 11 requests. WASO had 1 (Santa's Symphony, merged with Victoria Park's), AGWA 11 tours, the State Library 0 (Songs of the South comes in on 22 Jan), and the Trust 7 from 85 listed shows, with 3 Nutcracker sessions sold out and none left out for having no time. The eight exhibitions at AGWA, the library's and PICA's aren't shown, which is the museum's rule, though Perth Festival's open days (ADR-046) show it could go the other way. AGWA's daily tours are in, where Kings Park's daily walks were called a program. A free tour you just turn up for is an outing in a way a booked program isn't, but it's one line to flip if they read as clutter. Their hour is a guess, so a card might say a tour's still on when it's finished, or the other way round. AGWA isn't a place in `places.json`, since OpenStreetMap has no hours on it, so no card says what's on there. Any of the four can ask and it comes out in one PR.
 
 I considered reading the Trust's show pages without the box office, which would have left out every session but the carols, and reading Ticketek or the ballet company's site, which have their own terms and would double up. AGWA's Week view would have been one request for the whole window, but a 403 is where it stops.
