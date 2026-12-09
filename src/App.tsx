@@ -1,18 +1,10 @@
 import AboutSheet from './AboutSheet.tsx'
-import {
-  Fragment,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type Dispatch,
-  type SetStateAction,
-} from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { Event } from './event.ts'
 import Icon, { type IconName } from './icons/Icon.tsx'
 import type { KeptMap } from './map/MapView.tsx'
+import type { MapPick } from './map/map-picks.ts'
 import MapTab from './MapTab.tsx'
 import { MOODS } from './mood.ts'
 import Picks from './Picks.tsx'
@@ -52,6 +44,7 @@ import { LookContext, useLook } from './use-look.ts'
 import { useNow } from './use-now.ts'
 import { usePlaces, type PlacesState } from './use-places.ts'
 import { useSaved } from './use-saved.ts'
+import { useWide } from './use-wide.ts'
 import { useWeather } from './use-weather.ts'
 import {
   describeWeather,
@@ -302,30 +295,32 @@ const TABS: { value: Tab; label: string; icon: IconName; chosen: IconName }[] =
 interface TabBarProps {
   tab: Tab
   choose: (tab: Tab) => void
+  wide?: boolean
 }
 
-// Fixed to the bottom, Bold icons with the chosen one in Fill and its label under it. Left and
-// right move along the tabs, the way a tab list does.
-function TabBar({ tab, choose }: TabBarProps) {
+function TabBar({ tab, choose, wide }: TabBarProps) {
+  const options = wide ? TABS.filter(({ value }) => value !== 'map') : TABS
   const tabs = useRef<HTMLDivElement>(null)
   const move = (by: number) => {
-    const at = TABS.findIndex(({ value }) => value === tab)
-    const next = TABS[(at + by + TABS.length) % TABS.length]
+    const at = options.findIndex(({ value }) => value === tab)
+    const next = options[(at + by + options.length) % options.length]
     choose(next.value)
     tabs.current?.querySelector<HTMLElement>(`#tab-${next.value}`)?.focus()
   }
   return (
-    <nav className="tabs">
+    <nav className={wide ? 'wide-tabs' : 'tabs'}>
       <div
+        className={wide ? 'pill' : undefined}
         ref={tabs}
         role="tablist"
         aria-label="Views"
         onKeyDown={(event) => {
-          if (event.key === 'ArrowRight') move(1)
-          if (event.key === 'ArrowLeft') move(-1)
+          if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+          event.preventDefault()
+          move(event.key === 'ArrowRight' ? 1 : -1)
         }}
       >
-        {TABS.map(({ value, label, icon, chosen }) => (
+        {options.map(({ value, label, icon, chosen }) => (
           <button
             key={value}
             id={`tab-${value}`}
@@ -336,7 +331,7 @@ function TabBar({ tab, choose }: TabBarProps) {
             tabIndex={tab === value ? 0 : -1}
             onClick={() => choose(value)}
           >
-            <Icon name={tab === value ? chosen : icon} />
+            {!wide && <Icon name={tab === value ? chosen : icon} />}
             {label}
           </button>
         ))}
@@ -511,8 +506,7 @@ interface BodyProps {
   starters?: Starters
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
-  keptMap: KeptMap
-  keepMap: Dispatch<SetStateAction<KeptMap>>
+  onTop: (pick: MapPick | undefined) => void
   // A friend's round, once the places and events are in to look its ids up in (ADR-022)
   shared?: { picks: (Place | Event)[]; finished: number; missing: number }
 }
@@ -547,8 +541,7 @@ function Body({
   starters,
   savedIds,
   toggleSaved,
-  keptMap,
-  keepMap,
+  onTop,
   shared,
 }: BodyProps) {
   // A location that's off or can't be found isn't a dead end, since a suburb can stand in for it
@@ -635,32 +628,8 @@ function Body({
           choose={choose}
           savedIds={savedIds}
           toggleSaved={toggleSaved}
+          onTop={onTop}
         />
-      </div>
-      {/* Only drawn while it's open, so MapLibre isn't downloaded until the tab's first opened. The
-          chosen pin and where the map was are kept up here, so they're still there coming back
-          (ADR-032, ADR-036). */}
-      <div
-        id="panel-map"
-        className="panel"
-        role="tabpanel"
-        aria-labelledby="tab-map"
-        hidden={tab !== 'map'}
-      >
-        {tab === 'map' && (
-          <MapTab
-            places={places.places}
-            events={events}
-            here={here}
-            choices={choices}
-            now={now}
-            forecast={forecast}
-            savedIds={savedIds}
-            toggleSaved={toggleSaved}
-            keptMap={keptMap}
-            keepMap={keepMap}
-          />
-        )}
       </div>
       <div
         id="panel-saved"
@@ -793,7 +762,11 @@ function App() {
     mood: 'all',
     withKids: false,
   }))
-  const [tab, setTab] = useState<Tab>('picks')
+  const wide = useWide()
+  const [selectedTab, setTab] = useState<Tab>('picks')
+  const tab = wide && selectedTab === 'map' ? 'picks' : selectedTab
+  if (tab !== selectedTab) setTab(tab)
+  const [topPick, setTopPick] = useState<MapPick>()
   const [keptMap, keepMap] = useState<KeptMap>({})
   const [isSwitching, setIsSwitching] = useState(false)
   const [isAboutOpen, setIsAboutOpen] = useState(false)
@@ -905,6 +878,7 @@ function App() {
     choose(afterSwitch(choices, next))
   }
 
+  const ready = canDeal(start, places, events, weather)
   const here = start.status === 'found' ? start.here : undefined
   const placeList = places.status === 'ready' ? places.places : undefined
   // A shared round's point is a suburb's, so the line goes by that suburb's name like a picked one
@@ -948,6 +922,8 @@ function App() {
   )
   const savedView = !shared && tab === 'saved'
   const switchLine = describeSwitches(shown, now, savedView)
+  const showTabs = !shared && ready
+  const showMap = ready && (wide || tab === 'map')
 
   return (
     <LookContext value={look}>
@@ -1023,8 +999,9 @@ function App() {
             </button>
             {/* The map filters with them too, so they stay on the Map tab */}
             {!savedView && <MoodChips choices={shown} change={change} />}
+            {wide && showTabs && <TabBar tab={tab} choose={setTab} wide />}
           </header>
-          <div className="panels">
+          <div className="panels" hidden={!wide && showMap}>
             <Body
               tab={tab}
               location={start}
@@ -1046,20 +1023,46 @@ function App() {
               }
               savedIds={savedIds}
               toggleSaved={toggleSaved}
-              keptMap={keptMap}
-              keepMap={keepMap}
+              onTop={setTopPick}
               shared={sharedPicks}
             />
           </div>
+          {(wide || showTabs) && (
+            <div
+              id={wide ? undefined : 'panel-map'}
+              className={wide ? 'wide-map' : 'panel'}
+              role={wide ? 'region' : 'tabpanel'}
+              aria-label={wide ? 'Map' : undefined}
+              aria-labelledby={wide ? undefined : 'tab-map'}
+              hidden={!wide && tab !== 'map'}
+            >
+              {showMap && here && placeList && events && (
+                <MapTab
+                  places={placeList}
+                  events={events}
+                  here={here}
+                  choices={shown}
+                  now={now}
+                  forecast={forecast}
+                  savedIds={savedIds}
+                  toggleSaved={toggleSaved}
+                  keptMap={keptMap}
+                  keepMap={keepMap}
+                  list={shared ? 'shared' : savedView ? 'saved' : 'picks'}
+                  shared={sharedPicks?.picks}
+                  wide={wide}
+                  top={wide && !shared && !savedView ? topPick : undefined}
+                />
+              )}
+            </div>
+          )}
         </div>
         <Credits
           events={events}
           hasWeather={Boolean(weather)}
           hasSea={Boolean(weather?.coast)}
         />
-        {!shared && canDeal(start, places, events, weather) && (
-          <TabBar tab={tab} choose={setTab} />
-        )}
+        {!wide && showTabs && <TabBar tab={tab} choose={setTab} />}
         <SwitchSheet
           open={isSwitching}
           choices={shown}

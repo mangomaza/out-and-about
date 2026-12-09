@@ -22,9 +22,23 @@ export async function checkLayout(
       const root = document.documentElement
       const sheet = document.querySelector<HTMLDialogElement>('.sheet[open]')
       const tabs = document.querySelector('.tabs')
-      const tabTop = () => tabs?.getBoundingClientRect().top ?? innerHeight
+      const bottomEdge = () => tabs?.getBoundingClientRect().top ?? innerHeight
+      const edgeName = tabs ? 'the tab bar' : 'the window'
+      const map = document.querySelector('.wide-map')
 
       report('Page overflows horizontally', root.scrollWidth - innerWidth)
+
+      if (map) {
+        const box = map.getBoundingClientRect()
+        const left = document
+          .querySelector('.screen > header')
+          ?.getBoundingClientRect()
+        if (!left) throw new Error('Wide layout has no left column')
+        report('The map overlaps the left column', left.right - box.left)
+        report('The map starts below the window top', box.top)
+        report('The map ends above the window bottom', innerHeight - box.bottom)
+        report('The map ends short of the window edge', innerWidth - box.right)
+      }
 
       if (picks) {
         const topCard = document.querySelector('.deck-top')
@@ -40,10 +54,10 @@ export async function checkLayout(
           80 - picture.getBoundingClientRect().height,
         )
         if (innerHeight >= 664) {
-          report('Top card ends under the tab bar', card.bottom - tabTop())
+          report(`Top card ends below ${edgeName}`, card.bottom - bottomEdge())
           report(
-            "Let's go action row ends under the tab bar",
-            actions.getBoundingClientRect().bottom - tabTop(),
+            `Let's go action row ends below ${edgeName}`,
+            actions.getBoundingClientRect().bottom - bottomEdge(),
           )
         }
       }
@@ -54,6 +68,13 @@ export async function checkLayout(
         report('Sheet extends below the window', box.bottom - innerHeight)
         report('Sheet extends left of the window', -box.left)
         report('Sheet extends right of the window', box.right - innerWidth)
+        if (map) {
+          report('Sheet is inset from the left edge', box.left)
+          report(
+            'Sheet overlaps the map',
+            box.right - map.getBoundingClientRect().left,
+          )
+        }
         const overflow = sheet.scrollHeight - sheet.clientHeight
         if (overflow > 0) {
           sheet.scrollTop = overflow
@@ -163,18 +184,25 @@ export async function checkLayout(
         }
       }
 
-      if (tabs && !sheet) {
+      if ((tabs || map) && !sheet) {
         const before = window.scrollY
         window.scrollTo({ top: root.scrollHeight, behavior: 'instant' })
         for (const element of clickable) {
-          if (tabs.contains(element)) continue
+          if (tabs?.contains(element)) continue
           const { top, bottom, left, right } = element.getBoundingClientRect()
           if (right <= 0 || left >= innerWidth) continue
           report(
-            `“${describe(element)}” overlaps the tab bar`,
-            Math.min(bottom, innerHeight) - Math.max(top, tabTop()),
+            `“${describe(element)}” extends below ${edgeName}`,
+            tabs
+              ? Math.min(bottom, innerHeight) - Math.max(top, bottomEdge())
+              : bottom - bottomEdge(),
           )
         }
+        if (map)
+          report(
+            'The map scrolls off the top',
+            -map.getBoundingClientRect().top,
+          )
         window.scrollTo({ top: before, behavior: 'instant' })
       }
 

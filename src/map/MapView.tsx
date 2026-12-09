@@ -30,6 +30,8 @@ import type { When } from '../switches.ts'
 import { LookContext } from '../use-look.ts'
 import day from './day.json'
 import { watchFirstLoad } from './first-load.ts'
+import type { MapList, MapPick } from './map-picks.ts'
+import { centerOutsideView } from './pin-camera.ts'
 import { PIN_LAYERS, withPins, type Style } from './map-style.ts'
 import './map-view.css'
 import night from './night.json'
@@ -60,7 +62,9 @@ export interface KeptMap {
 const rangeOf = ({ lat, lon }: LatLon, mode: Mode) => `${lat},${lon},${mode}`
 
 export interface MapViewProps {
-  picks: (Place | Event)[]
+  picks: MapPick[]
+  scope?: MapList
+  top?: MapPick
   // Where the picks are measured from, the phone or a picked suburb
   here: LatLon
   mode: Mode
@@ -131,6 +135,8 @@ function PinCard({
 
 function MapView({
   picks,
+  scope,
+  top,
   here,
   mode,
   when,
@@ -149,10 +155,25 @@ function MapView({
   // The list button that opened the card, so focus can go back to it
   const opener = useRef<HTMLButtonElement>(null)
   const [loaded, setLoaded] = useState(false)
-  const { chosenId } = kept
-  const setChosenId = (id: string | undefined) =>
-    keep((was) => ({ ...was, chosenId: id }))
-  const chosen = picks.find(({ id }) => id === chosenId)
+  const [selection, setSelection] = useState({
+    scope,
+    id: scope === undefined ? kept.chosenId : undefined,
+  })
+  const cardId = scope
+    ? selection.scope === scope
+      ? selection.id
+      : selection.scope === undefined && scope === 'picks'
+        ? kept.chosenId
+        : undefined
+    : kept.chosenId
+  if (selection.scope !== scope) setSelection({ scope, id: cardId })
+  const setChosenId = (id: string | undefined) => {
+    if (scope) setSelection({ scope, id })
+    else keep((was) => ({ ...was, chosenId: id }))
+  }
+  const chosen = picks.find(({ id }) => id === cardId)
+  const topId = picks.some(({ id }) => id === top?.id) ? top?.id : undefined
+  const chosenId = topId ?? cardId
   // The map gets made once, in whatever look it opens in, and setStyle below keeps it up to date
   const [firstStyle] = useState(() =>
     withPins(STYLES[look], look, picks, here, chosenId, mode),
@@ -274,16 +295,35 @@ function MapView({
     )
   }, [loaded, look, picks, here, chosenId, mode])
 
+  const bringIntoView = (pick: MapPick | undefined) => {
+    const made = map.current
+    if (!made) return
+    const bounds = made.getBounds()
+    const center = centerOutsideView(pick, (point) => bounds.contains(point))
+    if (center) made.easeTo({ center })
+  }
+  const followTop = useEffectEvent(() => {
+    map.current?.resize()
+    bringIntoView(topId ? top : undefined)
+  })
+  const wasPhoneMap = useRef(false)
+  useEffect(() => {
+    if (!loaded) return
+    // Widening the open Map tab keeps the user's camera until the deck advances.
+    if (topId && !wasPhoneMap.current) followTop()
+    wasPhoneMap.current = scope === undefined
+  }, [loaded, scope, topId, top?.lat, top?.lon])
+
   // From the list, focus goes into the card, so VoiceOver reads it next
   useEffect(() => {
-    if (chosenId && opener.current) card.current?.focus()
-  }, [chosenId])
+    if (cardId && opener.current) card.current?.focus()
+  }, [cardId])
 
-  const chooseFromList = (pick: Place | Event, button: HTMLButtonElement) => {
+  const chooseFromList = (pick: MapPick, button: HTMLButtonElement) => {
     opener.current = button
     setChosenId(pick.id)
-    const shown = map.current?.getBounds().contains([pick.lon, pick.lat])
-    if (shown === false) map.current?.easeTo({ center: [pick.lon, pick.lat] })
+    bringIntoView(pick)
+    if (pick.id === cardId) card.current?.focus()
   }
   const close = () => {
     setChosenId(undefined)
@@ -329,7 +369,9 @@ function MapView({
         />
       ) : (
         <p className="map-note">
+          {/* Beside an empty Saved list the list says so itself, and the Picks tab can't help */}
           {picks.length === 0 &&
+            scope !== 'saved' &&
             'Nothing to pin with these choices, but the Picks tab can widen them. '}
           Map tiles come from OpenFreeMap, which sees the area you're looking
           at.

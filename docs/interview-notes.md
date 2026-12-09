@@ -19,6 +19,7 @@ Events come from the City of Perth's open event permits, Eventfinda's developer 
 ## Technical deep-dive
 
 - **Layout checks across screen sizes (ADR-057).** Playwright opens the built app at nine sizes in both looks, with WebKit as well as Chromium on touch. Fixed data, time and location give each run the same cards. The test measures the tap targets and what fits above the tab bar, and saves screenshots I can look through without depending on pixel diffs.
+- **The deck beside the map (ADR-058).** The deck reports its top card to App and the existing map draws its big ring. The camera only follows a pin outside the current view. Keeping one map mounted through a resize preserves the camera and open pin card.
 
 - **Grouping crowded map pins (ADR-053).** MapLibre groups nearby Drive pins in its worker and tells me which zoom splits a tapped group. The chosen pin and its halo use a separate source, so a place picked from the keyboard list stays visible even when the rest of its area is grouped.
 - **No server (ADR-001).** The data changes weekly and the ranking is cheap, so a static site does the job for free, and your location never leaves the phone. I thought events would need a backend for their API keys, but they don't, since the phone never calls a source (ADR-014).
