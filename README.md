@@ -4,6 +4,8 @@ A web app for your phone that answers "what can we do near here right now?" It w
 
 Try it at https://mangomaza.github.io/out-and-about/ on your phone. Outside Perth it'll offer a few suburbs to look around instead, and there's a [72 second tour](docs/showcase/2026-12-after-redesign/out-and-about-dec-2026-redesign.mp4) of the whole thing.
 
+<img src="docs/showcase/2026-12-every-size/01-desktop-day.webp" width="760" alt="The app in a desktop window, the deck of picks on the left and a map of the city with a pin for every pick filling the rest">
+
 <img src="docs/showcase/2026-12-after-redesign/25-beach.webp" width="250" alt="A card for Cottesloe Beach with a photo, what's there, the water temperature and when the sea breeze is due"> <img src="docs/showcase/2026-12-after-redesign/29-map-day.webp" width="250" alt="The Map tab around Fremantle with a pin for each pick, and the card for Fremantle Markets"> <img src="docs/showcase/2026-12-after-redesign/15-dark-cards.webp" width="250" alt="The night look, a pink and plum card for a Northbridge restaurant with a drawn scene, open till 10:30 pm">
 
 It also shows what's on, from the City of Perth's event permits, Eventfinda, Visit Perth, the Cities of Fremantle, Stirling, Wanneroo, Joondalup, Kwinana, Rockingham, Canning, Subiaco, Armadale, Belmont, Bayswater, Gosnells, South Perth and Vincent, the Town of Victoria Park, the outdoor cinemas (Telethon Community Cinemas, Luna Outdoor and Rooftop Movies), WA Museum Boola Bardip, Kings Park, RAC Arena, the Astor Theatre, Lyric's Underground, Metro City, WASO, the Art Gallery of WA, the State Library of WA, the Arts and Culture Trust's theatres, the Rosemount Hotel, Mojos, Freo.Social, Crown Theatre, HBF Park, the pub quizzes run by Dux Nuts, Quiz Meisters and Bamboozled Quizmasters and, over summer, FRINGE WORLD and Perth Festival, with Walk/Drive, Now/Tonight/This weekend, Free only and With kids in the How and when sheet under the title. Saved shows just Walk/Drive and When there. The round About button beside the title opens Look (Auto/Day/Night), how picks are chosen and what happens to your location. In Auto, Pink Lake comes on at Perth's sunset whatever mode the phone is in. Tonight is for planning the evening from the afternoon, so at 2 pm it skips the cafés that shut at 4 and shows the bars that open later, like "from 4 pm, till 2 am".
@@ -96,6 +98,8 @@ The search's photos wait for a look before they ship. After a weekly pull, get t
 A laptop doesn't know where you are in Perth, so add `?at=lat,lon` to the address to stand in for your location. `http://localhost:5173/out-and-about/?at=-31.96,115.83` is Kings Park.
 
 CI runs `npm run lint`, `npm run format:check`, `npm test` `npm run build` and `npm run test:sizes`. To run the size checks locally, install the browsers once with `npx playwright install chromium webkit`, then run `npm run test:sizes`.
+
+Run `npm run showcase -- <folder>` to take the showcase shots on the live site. It uses Playwright's Chromium, which you can install with `npx playwright install chromium`. Use `--url` for a local preview or `--at` with an ISO time to set the clock yourself.
 
 Please go easy on Overpass. It's a free shared service, so pull the data once and keep the file instead of running the script over and over. If the main server's down, the script asks a second public one, and if both are down it waits two minutes and asks each of them once more (ADR-009).
 
