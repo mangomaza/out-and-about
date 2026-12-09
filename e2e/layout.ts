@@ -53,6 +53,16 @@ export async function checkLayout(
           'Picture falls short of 80 px',
           80 - picture.getBoundingClientRect().height,
         )
+        // The deck should stretch into the room it has, up to the screen's 56rem cap, unless the
+        // card has already reached 42rem. 48 px covers the gaps above the tab bar.
+        const screenTop =
+          document.querySelector('.screen')?.getBoundingClientRect().top ?? 0
+        const room = Math.min(bottomEdge(), screenTop + 56 * rem)
+        if (card.height < 42 * rem - 1)
+          report(
+            "Deck leaves room unused under Let's go",
+            room - actions.getBoundingClientRect().bottom - 48,
+          )
         if (innerHeight >= 664) {
           report(`Top card ends below ${edgeName}`, card.bottom - bottomEdge())
           report(

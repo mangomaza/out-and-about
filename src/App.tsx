@@ -934,6 +934,8 @@ function App() {
               <h1 ref={title} tabIndex={-1}>
                 <Wordmark />
               </h1>
+              {/* On a wide screen Picks and Saved share the title row, so the deck keeps the room */}
+              {wide && showTabs && <TabBar tab={tab} choose={setTab} wide />}
               <button
                 ref={about}
                 type="button"
@@ -999,7 +1001,6 @@ function App() {
             </button>
             {/* The map filters with them too, so they stay on the Map tab */}
             {!savedView && <MoodChips choices={shown} change={change} />}
-            {wide && showTabs && <TabBar tab={tab} choose={setTab} wide />}
           </header>
           <div className="panels" hidden={!wide && showMap}>
             <Body
