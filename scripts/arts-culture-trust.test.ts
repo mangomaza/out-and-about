@@ -10,9 +10,8 @@ import {
 } from './arts-culture-trust.ts'
 import { withoutDuplicates } from './events.ts'
 
-// Saved on 7 Dec 2026. The list is cut to a dozen of its shows across the genre sections it
-// repeats them in, the show pages to their details, prices and dates, and the box office pages
-// to their list of performances, all without the group bookings' phone and email.
+// The list is from 9 Dec 2026. Show and box office pages are from 7 Dec, trimmed to
+// details, prices, dates and performances, with the group bookings' contact details removed.
 const fixture = (name: string) =>
   readFileSync(
     new URL(`./fixtures/arts-culture-trust/${name}`, import.meta.url),
@@ -59,7 +58,8 @@ const quiet = { pauseMs: 0, log: () => {}, now: on7Dec }
 describe('readList', () => {
   it('reads each show once, with its link, dates and place', () => {
     const shows = readList(fixture('all-events.html'), on7Dec)
-    expect(shows).toHaveLength(12)
+    expect(shows).toHaveLength(7)
+    expect(new Set(shows.map(({ url }) => url)).size).toBe(shows.length)
     expect(shows[0]).toEqual({
       name: 'The Nutcracker',
       url: `${SHOWS}/the-nutcracker/`,
@@ -73,10 +73,26 @@ describe('readList', () => {
       firstDay: '2026-12-07',
       lastDay: '2026-12-10',
     })
+    expect(shows).toContainEqual({
+      name: 'Family Tour: WA Dinosaurs',
+      url: 'https://www.perthculturalcentre.com.au/venues/wa-museum-boola-bardip/whats-on/family-tour-wa-dinosaurs/',
+      location: 'WA Museum Boola Bardip',
+    })
+    expect(shows).toContainEqual({
+      name: 'Shine the Light',
+      url: `${TRUST}/venues/albany-entertainment-centre/whats-on/shine-the-light/`,
+      location: 'Albany Entertainment Centre',
+      firstDay: '2026-12-12',
+      lastDay: '2026-12-12',
+    })
     const season = shows.find(
       ({ name }) => name === 'Morning Melodies Season 2026',
     )
-    expect(season?.firstDay).toBeUndefined()
+    expect(season).toEqual({
+      name: 'Morning Melodies Season 2026',
+      url: `${SHOWS}/morning-melodies-season-2026/`,
+      location: "His Majesty's Theatre",
+    })
   })
 })
 
@@ -255,10 +271,10 @@ describe('artsCultureTrust', () => {
       log: (line) => lines.push(line),
     }).fetchEvents(fakeSite().fetcher)
     expect(lines.slice(0, -1)).toEqual([
-      'Arts and Culture Trust listed 12 shows, 4 of its own on by 2026-12-17',
-      "Arts and Culture Trust, other organisations' listings, left out: Soft Grates, Family Tour: WA Dinosaurs, Juvenilia: Early Works of Children's Authors & Illustrators",
+      'Arts and Culture Trust listed 7 shows, 4 of its own on by 2026-12-17',
+      "Arts and Culture Trust, other organisations' listings, left out: Family Tour: WA Dinosaurs",
       'Arts and Culture Trust, outside Perth, left out: Shine the Light (Albany Entertainment Centre)',
-      'Arts and Culture Trust, no dates on its list, left out: Summer Culture Weekender, Morning Melodies Season 2026',
+      'Arts and Culture Trust, no dates on its list, left out: Morning Melodies Season 2026',
       'Arts and Culture Trust, sold out, left out: The Nutcracker (3)',
       'Arts and Culture Trust, 0 sessions with no set times, left out: none',
       'Arts and Culture Trust show pages: 4 fetched, 0 failed; box office pages: 3 fetched, 0 failed; 8 sessions',
