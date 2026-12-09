@@ -65,6 +65,8 @@ jobs:
 
   deploy:
     needs: pull-places
+    outputs:
+      source-counts-artifact: ${{ steps.source-counts.outputs.artifact-id }}
     # Runs after the pull whether it worked or not. A failed pull never pushes, so the deploy ships the
     # last good places, and the code and the events still go out. The run still shows as failed.
     if: ${{ !cancelled() }}
@@ -102,6 +104,14 @@ jobs:
         env:
           EVENTFINDA_USERNAME: ${{ secrets.EVENTFINDA_USERNAME }}
           EVENTFINDA_PASSWORD: ${{ secrets.EVENTFINDA_PASSWORD }}
+      # Keep the reader counts outside the site and pass them to the issue job.
+      - uses: actions/upload-artifact@v7
+        id: source-counts
+        continue-on-error: true
+        with:
+          name: source-counts
+          path: data/source-counts.json
+          if-no-files-found: ignore
       # The forecast for five spots across Perth, straight into the site the same way (ADR-019).
       # When Open-Meteo's down or takes over 20 seconds the site ships with no weather.json and a
       # warning, and continue-on-error covers a bug, since the weather's extra.
@@ -123,3 +133,33 @@ jobs:
       - id: retry
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
+
+  source-health:
+    needs: deploy
+    # Even if Pages had a problem, the counts can still tell us which readers went quiet.
+    if: ${{ !cancelled() && needs.deploy.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # Only this job can write the issue. It runs Node directly, with no npm install.
+      - uses: actions/checkout@v7
+        if: needs.deploy.outputs.source-counts-artifact != ''
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        if: needs.deploy.outputs.source-counts-artifact != ''
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v8
+        if: needs.deploy.outputs.source-counts-artifact != ''
+        with:
+          name: source-counts
+          path: data
+      - run: node scripts/report-source-health.ts
+        if: needs.deploy.outputs.source-counts-artifact != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
