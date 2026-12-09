@@ -12,15 +12,16 @@ Each show is a card like this (130 of them on the page, some shows more than onc
 
 ```html
 <div class="grid-item event">
-    <div class="grid-item-bg" style="background-image: url(...)"></div>
-    <a href="/venues/his-majestys-theatre/whats-on/the-nutcracker/">
-        <span class="featured-event-text">Featured event</span>   <!-- only on some -->
-        <h3>The Nutcracker</h3>
-        <span class="date">20 November - 13 December 2026</span>
-    </a>
-    <div class="now-showing-at">
-        <a href="/venues/his-majestys-theatre/">His Majesty&#39;s Theatre</a>
-    </div>
+  <div class="grid-item-bg" style="background-image: url(...)"></div>
+  <a href="/venues/his-majestys-theatre/whats-on/the-nutcracker/">
+    <span class="featured-event-text">Featured event</span>
+    <!-- only on some -->
+    <h3>The Nutcracker</h3>
+    <span class="date">20 November - 13 December 2026</span>
+  </a>
+  <div class="now-showing-at">
+    <a href="/venues/his-majestys-theatre/">His Majesty&#39;s Theatre</a>
+  </div>
 </div>
 ```
 
