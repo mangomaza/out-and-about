@@ -42,7 +42,47 @@ type OpenScreen = (
   activate: (locator: Locator) => Promise<void>,
 ) => Promise<void>
 
-const screens: { name: string; path?: string; open: OpenScreen }[] = [
+const tileOrigin = 'https://tiles.openfreemap.org'
+
+async function mapReady(page: Page, map: Locator) {
+  const drawable = await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2')
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    return gl !== null
+  })
+  if (!drawable) {
+    await expect(map.locator('.problem')).toContainText(
+      "This browser can't draw the map.",
+    )
+    test.info().annotations.push({
+      type: 'WebGL 2 unavailable',
+      description: test.info().project.name,
+    })
+    return false
+  }
+
+  await expect(map.locator('.map-view')).toBeVisible()
+  await expect(map.locator('.map-loading')).toBeHidden({ timeout: 17_000 })
+  await expect(map.locator('.map-view')).toBeVisible()
+  return true
+}
+
+// The pin list is only on screen for the keyboard and VoiceOver, so it's opened the way they
+// would, with Enter. A tap lands on the map under it in WebKit.
+async function openPin(map: Locator) {
+  const pin = map.locator('.map-list button').first()
+  await pin.focus()
+  await pin.press('Enter')
+  await expect(map.locator('.map-card')).toBeVisible()
+}
+
+const screens: {
+  name: string
+  path?: string
+  width?: 'wide' | 'narrow'
+  saved?: boolean
+  open: OpenScreen
+}[] = [
   {
     name: 'Picks',
     open: async (page) => {
@@ -68,31 +108,35 @@ const screens: { name: string; path?: string; open: OpenScreen }[] = [
   },
   {
     name: 'Map',
+    width: 'narrow',
     open: async (page, activate) => {
       await activate(page.getByRole('tab', { name: 'Map' }))
       const panel = page.getByRole('tabpanel', { name: 'Map' })
-      // Tiled basemap requests are blocked. Use the keyboard pin list when the map
-      // can start, and verify the app's settled fallback if it cannot.
-      const pin = panel.locator('.map-list button').first()
-      const map = panel.locator('.map-view')
-      await expect(panel.locator('.map-view, .problem')).toBeVisible()
-      await expect(panel.locator('.map-loading')).toBeHidden({
-        timeout: 17_000,
-      })
-      if (await map.isVisible()) {
-        await pin.focus()
-        await activate(pin)
-        await expect(panel.locator('.map-card')).toBeVisible()
-      } else {
-        await expect(panel.locator('.problem')).toBeVisible()
-      }
+      if (await mapReady(page, panel)) await openPin(panel)
     },
   },
   {
     name: 'Saved',
+    width: 'narrow',
+    saved: true,
     open: async (page, activate) => {
       await activate(page.getByRole('tab', { name: 'Saved' }))
       await expect(page.locator('.saved-row')).toHaveCount(2)
+    },
+  },
+  {
+    name: 'Wide Saved',
+    width: 'wide',
+    saved: true,
+    open: async (page, activate) => {
+      await activate(page.getByRole('tab', { name: 'Saved' }))
+      await expect(page.locator('.saved-row')).toHaveCount(2)
+      const map = page.getByRole('region', { name: 'Map' })
+      if (await mapReady(page, map)) {
+        await expect(map.locator('.map-list button')).toHaveCount(saved.length)
+        await expect(map.locator('.map-card')).toBeHidden()
+        await openPin(map)
+      }
     },
   },
   {
@@ -114,6 +158,10 @@ for (const look of ['day', 'night']) {
       hasTouch,
       browserName,
     }, testInfo) => {
+      const wide = (page.viewportSize()?.width ?? 0) >= 1024
+      test.skip(
+        Boolean(screen.width) && screen.width !== (wide ? 'wide' : 'narrow'),
+      )
       const size = String(testInfo.project.metadata.size)
       const label = `${size}, ${look === 'day' ? 'Day' : 'Night'}, ${screen.name}`
       if (!baseURL) throw new Error(label + ': preview URL is missing')
@@ -121,6 +169,30 @@ for (const look of ['day', 'night']) {
       try {
         await context.route('**/*', async (route) => {
           const url = new URL(route.request().url())
+          if (url.origin === tileOrigin && url.pathname === '/planet') {
+            await route.fulfill({
+              headers: { 'access-control-allow-origin': '*' },
+              json: {
+                tilejson: '3.0.0',
+                tiles: [tileOrigin + '/size-test/{z}/{x}/{y}.pbf'],
+                attribution:
+                  '<a href="https://openfreemap.org/">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+              },
+            })
+            return
+          }
+          if (
+            url.origin === tileOrigin &&
+            /^\/(fonts|size-test)\/.*\.pbf$/.test(url.pathname)
+          ) {
+            await route.fulfill({
+              status: 200,
+              headers: { 'access-control-allow-origin': '*' },
+              contentType: 'application/x-protobuf',
+              body: '',
+            })
+            return
+          }
           if (url.origin !== site.origin) {
             await route.abort()
             return
@@ -138,13 +210,24 @@ for (const look of ['day', 'night']) {
             for (const [key, value] of Object.entries(savedStorage))
               localStorage.setItem(key, value)
           },
-          { look, savedStorage: screen.name === 'Saved' ? savedStorage : {} },
+          { look, savedStorage: screen.saved ? savedStorage : {} },
         )
         await page.goto(screen.path ?? './')
         if (!screen.path)
           await expect(page.getByRole('tab', { name: 'Picks' })).toBeVisible()
         await expect(page.locator('html')).toHaveAttribute('data-look', look)
         await expect(page.getByText('Northbridge · 25° clear')).toBeVisible()
+        if (wide) {
+          await expect(page.getByRole('tab', { name: 'Map' })).toHaveCount(0)
+          await expect(page.locator('.tabs')).toHaveCount(0)
+          const map = page.getByRole('region', { name: 'Map' })
+          await expect(map).toBeInViewport({ ratio: 0.99 })
+          if (screen.name === 'Picks' || screen.name === 'Shared list') {
+            if ((await mapReady(page, map)) && screen.name === 'Shared list') {
+              await expect(map.locator('.map-list button')).toHaveCount(2)
+            }
+          }
+        }
         await screen.open(page, (locator) =>
           hasTouch ? locator.tap() : locator.click(),
         )

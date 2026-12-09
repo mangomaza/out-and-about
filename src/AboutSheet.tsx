@@ -41,9 +41,8 @@ function AboutSheet({ lookChoice, changeLook, ...sheet }: AboutSheetProps) {
       <div className="sheet-row">
         <h3 className="sheet-label">Your location</h3>
         <p>
-          The picks are worked out on your phone, so where you are stays on it.
-          The Map tab's tiles come from OpenFreeMap, which sees roughly the area
-          you're looking at.
+          The app works out your picks on this device. The map's tiles come from
+          OpenFreeMap, which sees roughly the area you're looking at.
         </p>
       </div>
     </Sheet>

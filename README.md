@@ -71,7 +71,7 @@ Cards can say what's at a park or beach, how long a trail is, how warm the sea i
 
 ### The map
 
-The Map tab draws the same picks with MapLibre GL JS on OpenFreeMap's free vector tiles (ADR-032). MapLibre is about 450 KB, more than the rest of the app put together, so `src/MapTab.tsx` only loads it the first time the tab opens and the service worker leaves it out of the install. The tiles come from OpenFreeMap's servers, so it sees roughly the area you're looking at, and nothing goes to it until the tab opens.
+The map draws the picks with MapLibre GL JS on OpenFreeMap's free vector tiles (ADR-032). On a phone it has its own tab. From 64rem it sits beside the deck, saved picks or shared list, and the top card gets the big pin (ADR-058). MapLibre is about 450 KB, so `src/MapTab.tsx` loads it when the map first opens and the service worker leaves it out of the install. OpenFreeMap sees roughly the area you're looking at when the tiles load.
 
 [docs/design.md](docs/design.md) goes much deeper, down to a paragraph on each event source, and [docs/adrs](docs/adrs) has the reasons behind each choice.
 

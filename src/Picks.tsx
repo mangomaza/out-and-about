@@ -97,6 +97,7 @@ interface PicksProps {
   choose: (choices: Choices) => void
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
+  onTop: (pick: Place | Event | undefined) => void
 }
 
 // The Picks tab, one card at a time (ADR-031). App gives this a key per choice and location, so a
@@ -112,6 +113,7 @@ function Picks({
   choose,
   savedIds,
   toggleSaved,
+  onTop,
 }: PicksProps) {
   // Sunrise and sunset where the picks are measured from, on the same clock as the picks, so the
   // sunset and after dark rules move on when the app comes back after a while (ADR-017)
@@ -133,6 +135,7 @@ function Picks({
   )
   const [passed, setPassed] = useState<Passed[]>([])
   const { top, next, position, total } = viewDeck(order, passed, keyOf)
+  useEffect(() => onTop(top), [onTop, top])
   const topIsSaved = top ? savedIds.has(keyOf(top)) : false
 
   const deck = useRef<HTMLElement>(null)

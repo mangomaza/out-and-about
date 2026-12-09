@@ -10,21 +10,18 @@ import {
   type SetStateAction,
 } from 'react'
 import { announce } from './announce.ts'
-import { roundsToDeal } from './deal.ts'
-import { deckOf } from './deck.ts'
 import type { LatLon } from './distance.ts'
 import type { Event } from './event.ts'
 import { canDrawMaps } from './map/can-draw.ts'
+import { mapPicks, type MapList, type MapPick } from './map/map-picks.ts'
 import type { KeptMap } from './map/MapView.tsx'
 import type { Place } from './place.ts'
 import { sunTimes } from './sun.ts'
 import type { Forecast } from './weather.ts'
 import type { Choices } from './widen.ts'
 
-// MapLibre is several times the size of the rest of the app, so it's only fetched the first time
-// the Map tab opens, and the service worker keeps it from then on (ADR-032). A fresh lazy() for Try
-// again, since one that failed stays failed, and the last one is kept here, so once it's loaded the
-// map draws straight away each time the tab opens.
+// MapLibre is fetched the first time the map opens, and the service worker keeps it from then on
+// (ADR-032). Try again uses a fresh lazy() because the previous one remembers the failure.
 const loadMapView = () => lazy(() => import('./map/MapView.tsx'))
 let latestLoad = loadMapView()
 const loadAgain = () => {
@@ -84,9 +81,12 @@ interface MapTabProps {
   toggleSaved: (pick: Place | Event) => void
   keptMap: KeptMap
   keepMap: Dispatch<SetStateAction<KeptMap>>
+  list: MapList
+  shared?: MapPick[]
+  wide: boolean
+  top?: MapPick
 }
 
-// The deck's picks as pins: the same list it deals from, after the switches, the mood and With kids
 function MapTab({
   places,
   events,
@@ -98,14 +98,22 @@ function MapTab({
   toggleSaved,
   keptMap,
   keepMap,
+  list,
+  shared,
+  wide,
+  top,
 }: MapTabProps) {
   const sun = useMemo(() => sunTimes(now, here), [now, here])
   const picks = useMemo(
     () =>
-      deckOf(
-        roundsToDeal(choices, { places, events, here, now, sun, forecast }),
+      mapPicks(
+        list,
+        choices,
+        { places, events, here, now, sun, forecast },
+        savedIds,
+        shared,
       ),
-    [choices, places, events, here, now, sun, forecast],
+    [list, choices, places, events, here, now, sun, forecast, savedIds, shared],
   )
   const [drawable] = useState(() =>
     canDrawMaps(document.createElement('canvas')),
@@ -127,6 +135,8 @@ function MapTab({
       <Suspense fallback={<p className="status loading">Loading the map...</p>}>
         <MapView
           picks={picks}
+          top={top}
+          scope={wide ? list : undefined}
           here={here}
           mode={choices.mode}
           when={choices.when}
