@@ -11,6 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "test:sizes": "playwright test",
     "fetch-places": "node scripts/fetch-places.ts data/places.json",
     "fetch-photos": "node scripts/fetch-photos.ts data/places.json",
     "photo-sheet": "node scripts/photo-sheet.ts data/places.json data/photo-sheets",
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

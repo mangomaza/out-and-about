@@ -95,7 +95,7 @@ The search's photos wait for a look before they ship. After a weekly pull, get t
 
 A laptop doesn't know where you are in Perth, so add `?at=lat,lon` to the address to stand in for your location. `http://localhost:5173/out-and-about/?at=-31.96,115.83` is Kings Park.
 
-CI runs `npm run lint`, `npm run format:check`, `npm test` and `npm run build`.
+CI runs `npm run lint`, `npm run format:check`, `npm test` `npm run build` and `npm run test:sizes`. To run the size checks locally, install the browsers once with `npx playwright install chromium webkit`, then run `npm run test:sizes`.
 
 Please go easy on Overpass. It's a free shared service, so pull the data once and keep the file instead of running the script over and over. If the main server's down, the script asks a second public one, and if both are down it waits two minutes and asks each of them once more (ADR-009).
 

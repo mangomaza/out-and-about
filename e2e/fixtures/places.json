@@ -1,0 +1,591 @@
+{
+  "generated": "2026-12-09T16:00:00+08:00",
+  "attribution": "Synthetic size test data",
+  "places": [
+    {
+      "id": "node/1",
+      "kind": "park",
+      "name": "Russell Square",
+      "lat": -31.94685,
+      "lon": 115.8571,
+      "suburb": "Northbridge",
+      "facilities": ["playground", "toilets", "bbq", "shade", "drinking_water"]
+    },
+    {
+      "id": "node/2",
+      "kind": "park",
+      "name": "Stirling Gardens",
+      "lat": -31.9467,
+      "lon": 115.8572,
+      "suburb": "Northbridge",
+      "facilities": ["playground", "toilets", "bbq", "shade", "drinking_water"]
+    },
+    {
+      "id": "node/3",
+      "kind": "park",
+      "name": "Wellington Square",
+      "lat": -31.94655,
+      "lon": 115.8573,
+      "suburb": "Northbridge",
+      "facilities": ["playground", "toilets", "bbq", "shade", "drinking_water"]
+    },
+    {
+      "id": "node/4",
+      "kind": "park",
+      "name": "Museum Gardens",
+      "lat": -31.9464,
+      "lon": 115.8574,
+      "suburb": "Northbridge",
+      "facilities": ["playground", "toilets", "bbq", "shade", "drinking_water"]
+    },
+    {
+      "id": "node/5",
+      "kind": "walk",
+      "name": "Northbridge Heritage Walk",
+      "lat": -31.94625,
+      "lon": 115.8575,
+      "suburb": "Northbridge",
+      "walk": {
+        "km": 2.4,
+        "loop": true,
+        "start": [-31.94625, 115.8575]
+      }
+    },
+    {
+      "id": "node/6",
+      "kind": "walk",
+      "name": "Perth Cultural Centre Loop",
+      "lat": -31.9461,
+      "lon": 115.8576,
+      "suburb": "Northbridge",
+      "walk": {
+        "km": 2.4,
+        "loop": true,
+        "start": [-31.9461, 115.8576]
+      }
+    },
+    {
+      "id": "node/7",
+      "kind": "walk",
+      "name": "City Laneways Walk",
+      "lat": -31.94595,
+      "lon": 115.8577,
+      "suburb": "Northbridge",
+      "walk": {
+        "km": 2.4,
+        "loop": true,
+        "start": [-31.94595, 115.8577]
+      }
+    },
+    {
+      "id": "node/8",
+      "kind": "lookout",
+      "name": "Rooftop City Lookout",
+      "lat": -31.9458,
+      "lon": 115.8578,
+      "suburb": "Northbridge"
+    },
+    {
+      "id": "node/9",
+      "kind": "lookout",
+      "name": "Railway Footbridge Lookout",
+      "lat": -31.94565,
+      "lon": 115.8579,
+      "suburb": "Northbridge"
+    },
+    {
+      "id": "node/10",
+      "kind": "beach",
+      "name": "City Foreshore Beach",
+      "lat": -31.9455,
+      "lon": 115.858,
+      "suburb": "Northbridge"
+    },
+    {
+      "id": "node/11",
+      "kind": "beach",
+      "name": "Riverside Pocket Beach",
+      "lat": -31.94535,
+      "lon": 115.8581,
+      "suburb": "Northbridge"
+    },
+    {
+      "id": "node/12",
+      "kind": "cafe",
+      "name": "William Street Coffee",
+      "lat": -31.9452,
+      "lon": 115.8582,
+      "suburb": "Northbridge",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/13",
+      "kind": "cafe",
+      "name": "Museum Café",
+      "lat": -31.94505,
+      "lon": 115.8583,
+      "suburb": "Northbridge",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/14",
+      "kind": "cafe",
+      "name": "James Street Espresso",
+      "lat": -31.9449,
+      "lon": 115.8584,
+      "suburb": "Northbridge",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/15",
+      "kind": "cafe",
+      "name": "Library Coffee",
+      "lat": -31.94475,
+      "lon": 115.8585,
+      "suburb": "Northbridge",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/16",
+      "kind": "dessert",
+      "name": "Northbridge Gelato",
+      "lat": -31.9446,
+      "lon": 115.8586,
+      "suburb": "Northbridge",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/17",
+      "kind": "dessert",
+      "name": "William Street Bubble Tea",
+      "lat": -31.94445,
+      "lon": 115.8587,
+      "suburb": "Northbridge",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/18",
+      "kind": "dessert",
+      "name": "James Street Doughnuts",
+      "lat": -31.9443,
+      "lon": 115.8588,
+      "suburb": "Northbridge",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/19",
+      "kind": "bar",
+      "name": "James Street Pub",
+      "lat": -31.94415,
+      "lon": 115.8589,
+      "suburb": "Northbridge",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/20",
+      "kind": "bar",
+      "name": "The Corner Bar",
+      "lat": -31.944,
+      "lon": 115.859,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/21",
+      "kind": "bar",
+      "name": "City Laneway Bar",
+      "lat": -31.94385,
+      "lon": 115.8591,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/22",
+      "kind": "museum",
+      "name": "WA Museum Boola Bardip",
+      "lat": -31.9437,
+      "lon": 115.8592,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/23",
+      "kind": "museum",
+      "name": "City History Museum",
+      "lat": -31.94355,
+      "lon": 115.8593,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/24",
+      "kind": "museum",
+      "name": "Railway Heritage Museum",
+      "lat": -31.9434,
+      "lon": 115.8594,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/25",
+      "kind": "gallery",
+      "name": "Art Gallery of Western Australia",
+      "lat": -31.94325,
+      "lon": 115.8595,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/26",
+      "kind": "gallery",
+      "name": "Northbridge Print Gallery",
+      "lat": -31.9431,
+      "lon": 115.8596,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/27",
+      "kind": "gallery",
+      "name": "City Photography Gallery",
+      "lat": -31.94295,
+      "lon": 115.8597,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/28",
+      "kind": "restaurant",
+      "name": "William Street Thai",
+      "lat": -31.9428,
+      "lon": 115.8598,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/29",
+      "kind": "restaurant",
+      "name": "Northbridge Noodles",
+      "lat": -31.94265,
+      "lon": 115.8599,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/30",
+      "kind": "restaurant",
+      "name": "James Street Pizza",
+      "lat": -31.9425,
+      "lon": 115.86,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/31",
+      "kind": "restaurant",
+      "name": "City Dumplings",
+      "lat": -31.94235,
+      "lon": 115.8601,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/32",
+      "kind": "market",
+      "name": "Northbridge Evening Market",
+      "lat": -31.9422,
+      "lon": 115.8602,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/33",
+      "kind": "market",
+      "name": "City Makers Market",
+      "lat": -31.94205,
+      "lon": 115.8603,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/34",
+      "kind": "art",
+      "name": "Perth Cultural Centre Mural",
+      "lat": -31.9419,
+      "lon": 115.8604,
+      "suburb": "Perth"
+    },
+    {
+      "id": "node/35",
+      "kind": "art",
+      "name": "City Foreshore Sculpture",
+      "lat": -31.94175,
+      "lon": 115.8605,
+      "suburb": "Perth"
+    },
+    {
+      "id": "node/36",
+      "kind": "art",
+      "name": "James Street Mosaic",
+      "lat": -31.9416,
+      "lon": 115.8606,
+      "suburb": "Perth"
+    },
+    {
+      "id": "node/37",
+      "kind": "zoo",
+      "name": "City Wildlife Centre",
+      "lat": -31.94145,
+      "lon": 115.8607,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/38",
+      "kind": "zoo",
+      "name": "Urban Wildlife Discovery Centre",
+      "lat": -31.9413,
+      "lon": 115.8608,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/39",
+      "kind": "aquarium",
+      "name": "City Aquarium",
+      "lat": -31.94115,
+      "lon": 115.8609,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    },
+    {
+      "id": "node/40",
+      "kind": "aquarium",
+      "name": "River Discovery Aquarium",
+      "lat": -31.941,
+      "lon": 115.861,
+      "suburb": "Perth",
+      "hours": [
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]],
+        [[540, 1320]]
+      ]
+    }
+  ],
+  "suburbs": [
+    {
+      "name": "Northbridge",
+      "lat": -31.947,
+      "lon": 115.857
+    },
+    {
+      "name": "Perth",
+      "lat": -31.952,
+      "lon": 115.861
+    }
+  ]
+}

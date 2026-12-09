@@ -1,0 +1,51 @@
+{
+  "generated": "2026-12-09T16:00:00+08:00",
+  "events": [
+    {
+      "id": "eventfinda:900:2026-12-09T17:30",
+      "kind": "event",
+      "name": "An Early Evening of Live Music with the Northbridge Community Orchestra",
+      "type": "live music",
+      "start": "2026-12-09T17:30:00+08:00",
+      "end": "2026-12-09T20:00:00+08:00",
+      "allDay": false,
+      "venue": "Perth Cultural Centre",
+      "lat": -31.9474,
+      "lon": 115.858,
+      "price": "paid",
+      "source": "eventfinda",
+      "credit": "Powered by Eventfinda",
+      "priceFrom": 12.5
+    },
+    {
+      "id": "eventfinda:901:2026-12-09T16:00",
+      "kind": "event",
+      "name": "Local Printmakers Exhibition",
+      "type": "exhibition",
+      "start": "2026-12-09T16:00:00+08:00",
+      "end": "2026-12-09T21:00:00+08:00",
+      "allDay": false,
+      "venue": "Perth Cultural Centre",
+      "lat": -31.9474,
+      "lon": 115.858,
+      "price": "free",
+      "source": "eventfinda",
+      "credit": "Powered by Eventfinda"
+    },
+    {
+      "id": "eventfinda:902:2026-12-09T19:00",
+      "kind": "event",
+      "name": "Stories from the City after Dark",
+      "type": "talk",
+      "start": "2026-12-09T19:00:00+08:00",
+      "end": "2026-12-09T20:30:00+08:00",
+      "allDay": false,
+      "venue": "Perth Cultural Centre",
+      "lat": -31.9474,
+      "lon": 115.858,
+      "price": "free",
+      "source": "eventfinda",
+      "credit": "Powered by Eventfinda"
+    }
+  ]
+}

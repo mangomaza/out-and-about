@@ -89,6 +89,24 @@ Picks, Map and Saved are three ways to see picks. Each shows the switches that c
 
 A card says what the pick is before showing the ways there. Let's go is the main action under the deck, and the other ways are pills together in the card's Or by row. Name the home for each new feature before building it. If none fits, ask Asad where it belongs.
 
+## Screen sizes
+
+The size test runs both looks in Chromium at every size below and in WebKit at the touch sizes. Touch chips scroll in one row, and mouse chips wrap.
+
+| Screen size         | Width × height | Input |
+| ------------------- | -------------- | ----- |
+| Small phone         | 320 × 568      | Touch |
+| iPhone SE           | 375 × 667      | Touch |
+| iPhone in Safari    | 390 × 664      | Touch |
+| iPhone              | 390 × 844      | Touch |
+| Phone on its side   | 844 × 390      | Touch |
+| iPad                | 820 × 1180     | Touch |
+| Short laptop window | 1280 × 600     | Mouse |
+| MacBook             | 1470 × 956     | Mouse |
+| Desktop             | 1920 × 1080    | Mouse |
+
+At each size it opens Picks, How and when, About, Map, Saved and a shared list. It checks for sideways overflow, controls under the tab bar, clipped words, 44 px touch targets and sheets that fit and scroll inside. The deck keeps at least 80 px for the picture and stops at 42rem. From 664 px tall the whole top card and its actions should fit before you scroll. Shorter windows can scroll to the actions. Add new screens to the list in `e2e/screens.spec.ts`.
+
 ## Components
 
 **Wordmark.** "Out and About" in `--text-name`, with the O drawn as the swim ring from `public/favicon.svg`: a small inline SVG, an `--accent` ring with four `--stripe` stripes, about the size of a capital O and sat on the baseline. The real words are still there for VoiceOver in a visually hidden span, and the drawn version is hidden from it. At night the ring goes lake pink with `--accent`.

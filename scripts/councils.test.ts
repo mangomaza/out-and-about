@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { addDays, toPerthIso } from '../src/perth-time.ts'
 import {
   COUNCILS,
@@ -1206,7 +1206,14 @@ describe('councilEvents', () => {
     'lolly-run-2026': page('lolly-run-2026'),
   }
 
-  it("asks for Kwinana's cards and calendar the way its own page does, then each topic, then fetches the outings' pages and places them on the page's map", async () => {
+  it("asks for Kwinana's cards and calendar the way its own page does, then each topic, then fetches the outings' pages and places them on the page's map", async ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    vi.setSystemTime(new Date('2026-12-07T12:00:00+08:00'))
     const lines: string[] = []
     const site = fakeSite([kwinanaListing()], kwinanaPages, kwinanaTopics)
     const events = await councilEvents(kwinana, {
@@ -1218,7 +1225,7 @@ describe('councilEvents', () => {
     expect(cards.url).toBe('https://www.kwinana.wa.gov.au/aapi/advancesearchV2')
     expect(cards.method).toBe('POST')
     expect(cards.headers.get('Content-Type')).toBe('application/json')
-    const compact = today.replaceAll('-', '')
+    const compact = '20261207'
     const inACentury = `${Number(compact.slice(0, 4)) + 100}${compact.slice(4)}`
     expect(cards.body).toEqual(
       expect.objectContaining({ OB: 'PossibleDateStart ASC', PS: 200, PG: 1 }),

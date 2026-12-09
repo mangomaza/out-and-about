@@ -35,3 +35,7 @@ public/weather.json
 
 # The raw pull, the same file as on the data branch. npm run build-places trims it into public/places.json
 data
+
+# Playwright output
+test-results/
+playwright-report/

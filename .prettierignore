@@ -7,3 +7,6 @@ data
 scripts/fixtures
 # Written by npm run map-styles
 src/map/*.json
+
+test-results/
+playwright-report/
