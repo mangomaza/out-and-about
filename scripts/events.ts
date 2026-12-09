@@ -79,6 +79,9 @@ export const outOfCapitals = (name: string) =>
 const hasPosition = ({ lat, lon }: Event) =>
   Number.isFinite(lat) && Number.isFinite(lon)
 
+const byStart = (a: Event, b: Event) =>
+  Date.parse(a.start) - Date.parse(b.start)
+
 // Drops what's ended, starts too far out or has nowhere to pin, soonest first
 export function upcomingEvents(events: Event[], now: Date): Event[] {
   const until = now.getTime() + WINDOW_DAYS * DAY_MS
@@ -89,7 +92,7 @@ export function upcomingEvents(events: Event[], now: Date): Event[] {
         Date.parse(event.end) > now.getTime() &&
         Date.parse(event.start) < until,
     )
-    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+    .sort(byStart)
 }
 
 interface Failure {
@@ -102,29 +105,38 @@ export async function collectEvents(
   sources: EventSource[],
   fetcher: Fetcher,
   now: Date,
-): Promise<{ events: Event[]; failures: Failure[] }> {
+): Promise<{
+  events: Event[]
+  failures: Failure[]
+  counts: Record<string, number>
+}> {
   const results = await Promise.allSettled(
-    sources.map((source) => source.fetchEvents(fetcher)),
+    sources.map(async (source) => source.fetchEvents(fetcher)),
   )
   const events: Event[] = []
   const failures: Failure[] = []
+  const counts = new Map(sources.map(({ name }) => [name, 0]))
   results.forEach((result, index) => {
+    const { name } = sources[index]
     if (result.status === 'fulfilled') {
-      events.push(
-        ...result.value.map((event) => ({
-          ...event,
-          name: outOfCapitals(event.name),
-        })),
-      )
+      const upcoming = upcomingEvents(result.value, now)
+      counts.set(name, upcoming.length)
+      for (const event of upcoming) {
+        events.push({ ...event, name: outOfCapitals(event.name) })
+      }
     } else {
       const reason =
         result.reason instanceof Error
           ? result.reason.message
           : String(result.reason)
-      failures.push({ source: sources[index].name, reason })
+      failures.push({ source: name, reason })
     }
   })
-  return { events: upcomingEvents(events, now), failures }
+  return {
+    events: events.sort(byStart),
+    failures,
+    counts: Object.fromEntries(counts),
+  }
 }
 
 // About the size of a park or a square, so one market doesn't match the next street's
