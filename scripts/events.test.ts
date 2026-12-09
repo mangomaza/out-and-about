@@ -113,6 +113,13 @@ describe('collectEvents', () => {
     ])
   })
 
+  it('counts by reader even when event IDs differ and a reader is empty', async () => {
+    const empty: EventSource = { name: 'Empty', fetchEvents: async () => [] }
+    const result = await collectEvents([working, empty, broken], fetch, now)
+    expect(result.events[0].source).not.toBe(working.name)
+    expect(result.counts).toEqual({ Working: 1, Empty: 0, Broken: 0 })
+  })
+
   it('gives an empty list when every source fails', async () => {
     const result = await collectEvents([broken], fetch, now)
     expect(result.events).toEqual([])

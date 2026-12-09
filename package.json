@@ -16,7 +16,7 @@
     "fetch-photos": "node scripts/fetch-photos.ts data/places.json",
     "photo-sheet": "node scripts/photo-sheet.ts data/places.json data/photo-sheets",
     "build-places": "TZ=Australia/Perth node scripts/build-places.ts data/places.json public/places.json",
-    "fetch-events": "node scripts/fetch-events.ts public/events.json",
+    "fetch-events": "node scripts/fetch-events.ts public/events.json data/source-counts.json",
     "fetch-weather": "node scripts/fetch-weather.ts public/weather.json",
     "map-styles": "node scripts/map-styles.ts src/map"
   },

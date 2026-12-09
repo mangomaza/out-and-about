@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import type { SourceCounts } from './source-health.ts'
 import type { EventsFile } from '../src/event.ts'
 import type { Place, Suburb } from '../src/place.ts'
 import { armadaleEvents } from './armadale.ts'
@@ -117,7 +118,7 @@ function sourcesToFetch(places: Place[], suburbs: Suburb[]): EventSource[] {
 }
 
 // Runs in every deploy and writes straight into the site, never onto a branch (ADR-014)
-async function main(outputPath: string) {
+async function main(outputPath: string, countsPath: string) {
   const now = new Date()
   const { places, suburbs } = await shippedPlaces(
     join(dirname(outputPath), 'places.json'),
@@ -139,6 +140,20 @@ async function main(outputPath: string) {
   const text = JSON.stringify(file)
   await mkdir(dirname(outputPath), { recursive: true })
   await writeFile(outputPath, text)
+
+  const sourceCounts: SourceCounts = {
+    generated: file.generated,
+    counts: collected.counts,
+    failures: Object.fromEntries(
+      collected.failures.map(({ source, reason }) => [source, reason]),
+    ),
+  }
+  try {
+    await mkdir(dirname(countsPath), { recursive: true })
+    await writeFile(countsPath, JSON.stringify(sourceCounts))
+  } catch (error) {
+    console.log(`::warning::Could not write source counts: ${error}`)
+  }
 
   for (const event of events) {
     console.log(`  ${event.start.slice(0, 16)}  ${event.name} (${event.venue})`)
@@ -165,7 +180,12 @@ async function main(outputPath: string) {
 
 const outputPath = process.argv[2]
 if (!outputPath) {
-  console.error('Usage: node scripts/fetch-events.ts <events.json>')
+  console.error(
+    'Usage: node scripts/fetch-events.ts <events.json> [source-counts.json]',
+  )
   process.exit(1)
 }
-await main(outputPath)
+await main(
+  outputPath,
+  process.argv[3] ?? join(dirname(outputPath), 'source-counts.json'),
+)
