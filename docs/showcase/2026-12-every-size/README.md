@@ -1,8 +1,8 @@
 # Out and About at every size, December 2026
 
-The [after set](../2026-12-after-redesign/README.md) shows the app on 7 December 2026, the evening the redesign was built. Over the next two days it changed in ways that set doesn't show. The Look switch got its own home, a few things moved to where they belong, and on a laptop the app stopped being a phone column in the middle of the window. These are the screens that changed, taken on 9 December.
+The [after set](../2026-12-after-redesign/README.md) shows the app on 7 December 2026, the evening the redesign was built. Over the next two days it changed in ways that set doesn't show. The Look switch got its own home, a few things moved to where they belong, and on a laptop the app stopped being a phone column in the middle of the window. These are the screens that changed, first taken on 9 December and taken again on 12 December, after the next card's buttons stopped peeking out from under the top one and the app started opening on Northbridge outside Perth.
 
-This time a script took them, `npm run showcase -- docs/showcase/2026-12-every-size` (ADR-060), so the next set is one command instead of an afternoon. It opens the live site with real data in Chromium, sets the location to Northbridge and the clock to the coming Saturday at 6:40 pm, which was 12 December, and saves the screen at the sizes the size test uses (ADR-057). Phones and the iPad are at twice their size, like a real screen, and the laptops are at their own size.
+This time a script took them, `npm run showcase -- docs/showcase/2026-12-every-size` (ADR-060), so the next set is one command instead of an afternoon. It opens the live site with real data in Chromium, sets the location to Northbridge and the clock to the coming Saturday at 6:40 pm, which was 12 December both times, and saves the screen at the sizes the size test uses (ADR-057). Phones and the iPad are at twice their size, like a real screen, and the laptops are at their own size.
 
 ## The deck beside the map
 
@@ -35,3 +35,9 @@ An iPad gets the phone layout with a bigger card, since 820 px is under the 64re
 <img src="11-how-and-when.webp" width="250" alt="The How and when sheet with How far to go, When, Price and a new Who row with With kids"> <img src="12-about.webp" width="250" alt="The About sheet in the night look, with Look set to Night, how picks are chosen and what happens to your location"> <img src="13-pin-card.webp" width="250" alt="The Map tab at iPhone size with a pin's card open, matching the deck's card">
 
 On 8 Dec the Look switch landed in the filter sheet under Price, which is a filter it isn't. That made me ask for the screen to grow on purpose, so now every kind of thing has a home, written down in DESIGN.md's "Where things go" (ADR-056). The How and when sheet is for what you want to find, and With kids moved off the front of the chip row into a Who row there. About, behind the round (i) by the title, is for how the app itself works: the Look switch with Auto, Day and Night (ADR-055), how picks are chosen and what happens to your location. My phone is always in dark mode, so under the old rule I never saw the day look at all. Auto goes by Perth's sun now, whatever the phone's set to. The Map tab's pin card used to be its own smaller design, and it's built from the deck card's pieces now, with the same Or by row, a pill Let's go and a round heart.
+
+## Opening it from Sydney
+
+<img src="14-far-away.webp" width="760" alt="A 1470 by 956 window opened from Sydney, starting on Northbridge with a line over the deck saying it's 3,290 km from Perth, and the map full of Northbridge's pins">
+
+Until 12 Dec, anywhere more than 60 km from Perth got a card saying how far away it was with four suburbs to tap, and on a laptop the rest of the window was empty map. That's what a recruiter in Sydney would get from the link on my CV. Now it opens straight on Northbridge, and the line over the deck says why, "You're 3,290 km from Perth, so here's Northbridge.", so it's still clear the app knows where you are (ADR-061). Change picks another suburb. This shot is opened with `?at=` set to Sydney.
