@@ -94,6 +94,7 @@ interface PicksProps {
   // Null when weather.json didn't load (ADR-019)
   weather: WeatherFile | null
   forecast?: Forecast
+  farAway?: string
   choose: (choices: Choices) => void
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
@@ -110,6 +111,7 @@ function Picks({
   now,
   weather,
   forecast,
+  farAway,
   choose,
   savedIds,
   toggleSaved,
@@ -157,7 +159,9 @@ function Picks({
     ? describeTop(top.name, placeLabel(top), position, total)
     : total > 0
       ? describeEnd(choices, total, now)
-      : describeNothing(choices, widenings.length > 0, now)
+      : [farAway, describeNothing(choices, widenings.length > 0, now)]
+          .filter(Boolean)
+          .join(' ')
   // When the deck first shows and each time a new card comes up
   useEffect(() => announce(spoken), [spoken])
 
@@ -245,6 +249,8 @@ function Picks({
       sunset,
     )
 
+  const explanation = [farAway, why].filter(Boolean).join(' ')
+
   return (
     <section
       ref={deck}
@@ -252,7 +258,7 @@ function Picks({
       aria-label="Picks, swipe or use the arrow keys"
       onKeyDown={onKeyDown}
     >
-      {why && <p className="picks-why">{why}</p>}
+      {explanation && <p className="picks-why">{explanation}</p>}
       <div className="deck-stack">
         {/* Behind the top card and drawn first, so its photo's in by the time it comes up. Keyed by
             the pick, so it's the same element that moves up and the step up can be animated. */}

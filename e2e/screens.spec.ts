@@ -91,6 +91,17 @@ const screens: {
     },
   },
   {
+    name: 'Far away',
+    path: './?at=-33.8688,151.2093',
+    open: async (page) => {
+      await expect(page.locator('.deck-top .pick-picture')).toBeVisible()
+      await expect(page.locator('.deck-actions .deck-go')).toBeVisible()
+      await expect(page.locator('.picks-why')).toContainText(
+        "You're 3,290 km from Perth, so here's Northbridge.",
+      )
+    },
+  },
+  {
     name: 'How and when',
     open: async (page, activate) => {
       await activate(page.locator('.switch-line'))
@@ -222,10 +233,14 @@ for (const look of ['day', 'night']) {
           await expect(page.locator('.tabs')).toHaveCount(0)
           const map = page.getByRole('region', { name: 'Map' })
           await expect(map).toBeInViewport({ ratio: 0.99 })
-          if (screen.name === 'Picks' || screen.name === 'Shared list') {
-            if ((await mapReady(page, map)) && screen.name === 'Shared list') {
-              await expect(map.locator('.map-list button')).toHaveCount(2)
-            }
+          if (
+            ['Picks', 'Shared list', 'Far away'].includes(screen.name) &&
+            (await mapReady(page, map))
+          ) {
+            const pins = map.locator('.map-list button')
+            if (screen.name === 'Shared list') await expect(pins).toHaveCount(2)
+            if (screen.name === 'Far away')
+              await expect.poll(() => pins.count()).toBeGreaterThan(0)
           }
         }
         await screen.open(page, (locator) =>
@@ -248,7 +263,12 @@ for (const look of ['day', 'night']) {
           .toBe(hasTouch)
         if (input.hasMoods)
           expect.soft(input.wraps, `${label}: mood wrapping`).toBe(!hasTouch)
-        await checkLayout(page, label, hasTouch, screen.name === 'Picks')
+        await checkLayout(
+          page,
+          label,
+          hasTouch,
+          ['Picks', 'Far away'].includes(screen.name),
+        )
       } finally {
         await page.screenshot({
           path: `test-results/sizes/${browserName}/${slug(size)}-${look}-${slug(screen.name)}.png`,

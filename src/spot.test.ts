@@ -132,14 +132,20 @@ describe('kmFromPerth', () => {
 
 describe('describeFarAway', () => {
   it('rounds a long way to the nearest 10 km, with a comma in the thousands', () => {
+    expect(describeFarAway(3287.4, 'Northbridge')).toBe(
+      "You're 3,290 km from Perth, so here's Northbridge.",
+    )
+  })
+
+  it('says the app only covers Perth when there is no suburb to start from', () => {
     expect(describeFarAway(3287.4)).toBe(
       "You're 3,290 km from Perth, and Out and About only covers Perth for now.",
     )
   })
 
   it('gives the closer ones to the kilometre', () => {
-    expect(describeFarAway(64.6)).toBe(
-      "You're 65 km from Perth, and Out and About only covers Perth for now.",
+    expect(describeFarAway(64.6, 'Fremantle')).toBe(
+      "You're 65 km from Perth, so here's Fremantle.",
     )
   })
 })

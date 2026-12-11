@@ -2,7 +2,7 @@
 
 A web app for your phone that answers "what can we do near here right now?" It works out where you are and deals you a deck of good parks, lookouts, walks, beaches and bits of public art nearby in Perth, plus the cafés, sweet treats like ice cream, bubble tea and doughnuts, bars, museums, galleries, markets, the zoo and the aquarium when they're open, and restaurants once it's dinner time, one card at a time. Swipe right to save, left to skip, or tap Let's go for directions.
 
-Try it at https://mangomaza.github.io/out-and-about/ on your phone. Outside Perth it'll offer a few suburbs to look around instead, and there's a [72 second tour](docs/showcase/2026-12-after-redesign/out-and-about-dec-2026-redesign.mp4) of the whole thing.
+Try it at https://mangomaza.github.io/out-and-about/ on your phone. Outside Perth it opens on Northbridge instead, and there's a [72 second tour](docs/showcase/2026-12-after-redesign/out-and-about-dec-2026-redesign.mp4) of the whole thing.
 
 <img src="docs/showcase/2026-12-every-size/01-desktop-day.webp" width="760" alt="The app in a desktop window, the deck of picks on the left and a map of the city with a pin for every pick filling the rest">
 
