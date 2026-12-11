@@ -107,6 +107,7 @@ type Shot = readonly [
   size: (typeof sizes)[number]['name'],
   look: 'day' | 'night',
   open: (page: Page) => Promise<void>,
+  query?: string,
 ]
 
 const shots: Shot[] = [
@@ -123,6 +124,7 @@ const shots: Shot[] = [
   ['11-how-and-when', 'iPhone', 'day', howAndWhen],
   ['12-about', 'iPhone', 'night', about],
   ['13-pin-card', 'iPhone', 'day', pinCard],
+  ['14-far-away', 'MacBook', 'day', widePicks, '?at=-33.8688,151.2093'],
 ]
 
 async function capture(
@@ -156,7 +158,7 @@ async function writeShot(
   url: string,
   at: Date,
 ) {
-  const [file, size, look, open] = shot
+  const [file, size, look, open, query] = shot
   try {
     const preset = sizes.find(({ name }) => name === size)
     if (!preset) throw new Error(`Unknown size ${size}`)
@@ -178,7 +180,8 @@ async function writeShot(
     deadline.addEventListener('abort', onTimeout)
     let png: Buffer
     try {
-      png = await capture(await context.newPage(), url, at, look, open)
+      const shotUrl = query ? new URL(query, url).href : url
+      png = await capture(await context.newPage(), shotUrl, at, look, open)
     } finally {
       deadline.removeEventListener('abort', onTimeout)
       await context.close()

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (7 Dec 2026)
+Accepted (7 Dec 2026). Opening outside Perth is superseded by ADR-061.
 
 ## Context
 

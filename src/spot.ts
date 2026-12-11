@@ -58,9 +58,12 @@ export function kmFromPerth(here: LatLon): number | undefined {
   return km > PERTH_KM ? km : undefined
 }
 
-export function describeFarAway(km: number): string {
+export function describeFarAway(km: number, suburb?: string): string {
   const rounded = km >= 100 ? Math.round(km / 10) * 10 : Math.round(km)
-  return `You're ${rounded.toLocaleString('en-AU')} km from Perth, and Out and About only covers Perth for now.`
+  const distance = `You're ${rounded.toLocaleString('en-AU')} km from Perth`
+  return suburb
+    ? `${distance}, so here's ${suburb}.`
+    : `${distance}, and Out and About only covers Perth for now.`
 }
 
 // Somewhere with plenty on at most times of day, for a tap to start from without a location

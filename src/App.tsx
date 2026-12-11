@@ -504,6 +504,7 @@ interface BodyProps {
   now: Date
   choose: (choices: Choices) => void
   starters?: Starters
+  farAway?: string
   savedIds: ReadonlySet<string>
   toggleSaved: (pick: Place | Event) => void
   onTop: (pick: MapPick | undefined) => void
@@ -539,6 +540,7 @@ function Body({
   now,
   choose,
   starters,
+  farAway,
   savedIds,
   toggleSaved,
   onTop,
@@ -582,9 +584,9 @@ function Body({
 
   const { here } = location
   // Somewhere the app has nothing for, so a deck that could only ever be empty
-  const farAway = kmFromPerth(here)
-  if (farAway !== undefined) {
-    return <Problem text={describeFarAway(farAway)} starters={starters} />
+  const distance = kmFromPerth(here)
+  if (distance !== undefined) {
+    return <Problem text={describeFarAway(distance)} starters={starters} />
   }
   const { mode, when, freeOnly, mood, withKids } = choices
   if (shared) {
@@ -625,6 +627,7 @@ function Body({
           now={now}
           weather={weather}
           forecast={forecast}
+          farAway={farAway}
           choose={choose}
           savedIds={savedIds}
           toggleSaved={toggleSaved}
@@ -794,9 +797,19 @@ function App() {
   const switches = useRef<HTMLButtonElement>(null)
   const about = useRef<HTMLButtonElement>(null)
   const opener = useRef<HTMLElement>(null)
-  const start = measuredFrom(shared?.at ?? picked, location)
   // Until a weekly pull has saved the suburbs there's nothing to pick, so the line stays plain text
   const suburbs = places.status === 'ready' ? places.suburbs : []
+  const starters = starterSpots(suburbs)
+  const distance =
+    location.status === 'found' && !shared && !picked
+      ? kmFromPerth(location.here)
+      : undefined
+  const standIn = distance === undefined ? undefined : starters[0]
+  const start = measuredFrom(shared?.at ?? picked ?? standIn, location)
+  const farAway =
+    standIn && distance !== undefined
+      ? describeFarAway(distance, standIn.name)
+      : undefined
   const canPick = suburbs.length > 0
   const shown = shared ? sharedChoices(shared) : choices
 
@@ -884,7 +897,7 @@ function App() {
   // A shared round's point is a suburb's, so the line goes by that suburb's name like a picked one
   const pickedName = shared
     ? closestSuburb(suburbs, shared.at)?.name
-    : picked?.name
+    : (picked ?? standIn)?.name
   // The nearest of the five forecast points to wherever the picks are measured from (ADR-019)
   const forecast = useMemo(
     () => (weather && here ? forecastNear(weather, here) : undefined),
@@ -1016,12 +1029,13 @@ function App() {
               starters={
                 canPick
                   ? {
-                      spots: starterSpots(suburbs),
+                      spots: starters,
                       pick: pickStarter,
                       open: startPicking,
                     }
                   : undefined
               }
+              farAway={farAway}
               savedIds={savedIds}
               toggleSaved={toggleSaved}
               onTop={setTopPick}
