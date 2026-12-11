@@ -63,6 +63,21 @@ export async function checkLayout(
             "Deck leaves room unused under Let's go",
             room - actions.getBoundingClientRect().bottom - 48,
           )
+        // Only the next card's plain edge should show under the top card, not its words or buttons
+        for (const element of Array.from(
+          document.querySelectorAll('.deck-next .pick *'),
+        )) {
+          const box = element.getBoundingClientRect()
+          if (
+            box.height === 0 ||
+            getComputedStyle(element).visibility !== 'visible'
+          )
+            continue
+          report(
+            `The next card's ${element.className || element.tagName} shows under the top card`,
+            box.bottom - card.bottom,
+          )
+        }
         if (innerHeight >= 664) {
           report(`Top card ends below ${edgeName}`, card.bottom - bottomEdge())
           report(

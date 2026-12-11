@@ -944,6 +944,13 @@ a.pick-main:active .pick-photo img {
   height: 100%;
 }
 
+/* Only its plain edge shows under the top card. The words and buttons wait till it steps up, or the
+   Or by row at the bottom peeks out as outlines. The picture stays, so it's drawn by then. */
+.deck-next .pick > :not(.pick-main),
+.deck-next .pick-main > :not(.pick-picture) {
+  visibility: hidden;
+}
+
 .deck-top {
   display: grid;
 }
