@@ -64,9 +64,10 @@ export function compareSourceHealth(
         failedSince: before?.failedSince ?? date,
       }
     } else {
+      // A small council with one or two events in the window hits zero whenever they end.
       const isQuiet =
         count === 0
-          ? Boolean(before?.lastSeen)
+          ? Boolean(before?.lastSeen) && lastGood >= 3
           : lastGood >= 10 && count * 5 < lastGood * 2
       current = { count, lastSeen: count > 0 ? date : before?.lastSeen }
       if (isQuiet) {

@@ -39,6 +39,17 @@ describe('source health', () => {
     expect(next.body).toContain('| Trust | 0 | 9 | 2026-12-10 |')
   })
 
+  it('leaves a reader alone when its one or two events end', () => {
+    const first = compare({ Kwinana: 1, SouthPerth: 2, Gosnells: 3 })
+    const next = compare(
+      { Kwinana: 0, SouthPerth: 0, Gosnells: 0 },
+      first.memory,
+      '2026-12-10',
+    )
+    expect(next.quiet).toEqual(['Gosnells'])
+    expect(next.body).not.toContain('| Kwinana |')
+  })
+
   it('flags a drop below forty percent only from a baseline of at least ten', () => {
     const first = compare({ Big: 93, Small: 8, Boundary: 10 })
     const next = compare({ Big: 20, Small: 2, Boundary: 4 }, first.memory)
