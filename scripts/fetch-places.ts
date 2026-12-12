@@ -1,6 +1,8 @@
-import { mkdir, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
-import type { Place } from '../src/place.ts'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import type { Place, Suburb } from '../src/place.ts'
+import { fetchChains, withChainHours } from './all-the-places.ts'
+import { overturePlaces, type OvertureRow } from './overture.ts'
 import { OVERPASS_URLS, fetchFromAny } from './overpass.ts'
 import {
   type OverpassElement,
@@ -16,21 +18,50 @@ import {
 // Well under the ~2,500 a full pull gets, so a cut-short response never replaces good data
 const MIN_PLACES = 1000
 
+async function addSources(osm: Place[], suburbs: Suburb[], directory: string) {
+  let places = osm
+  try {
+    const rows = JSON.parse(
+      await readFile(join(directory, 'overture-perth.json'), 'utf8'),
+    ) as OvertureRow[]
+    const extra = overturePlaces(rows, osm, suburbs)
+    console.log(`Overture added ${extra.length} places`)
+    places = [...osm, ...extra]
+  } catch (error) {
+    console.warn(`::warning::Going without Overture: ${error}`)
+  }
+  try {
+    const branches = await fetchChains(fetch, suburbs)
+    const merged = withChainHours(places, branches)
+    const filled = places.filter(
+      (place, index) => !place.openingHours && merged[index].openingHours,
+    )
+    console.log(
+      `All the Places added ${merged.length - places.length} places and filled in ${filled.length} sets of hours`,
+    )
+    return merged
+  } catch (error) {
+    console.warn(`::warning::Going without All the Places: ${error}`)
+    return places
+  }
+}
+
 async function main(outputPath: string) {
   const elements = await fetchFromAny(
     buildQuery(PERTH_BBOX),
     OVERPASS_URLS,
     fetch,
   )
-  const places = toPlaces(elements)
-  if (places.length < MIN_PLACES) {
+  const osm = toPlaces(elements)
+  if (osm.length < MIN_PLACES) {
     throw new Error(
-      `Only ${places.length} places came back, so nothing was written`,
+      `Only ${osm.length} places came back, so nothing was written`,
     )
   }
 
   // The suburbs go in as Overpass gives them, and the trim tidies them for the picker (ADR-016)
   const suburbs = suburbsIn(elements)
+  const places = await addSources(osm, suburbs, dirname(outputPath))
   const facilities = facilitiesIn(elements)
   await mkdir(dirname(outputPath), { recursive: true })
   await writeFile(
@@ -51,7 +82,7 @@ async function main(outputPath: string) {
       '::warning::No playgrounds, toilets, taps or the rest came back, so check that part of the query',
     )
   }
-  logCoastChecks(elements, places)
+  logCoastChecks(elements, osm)
   logWalks(places)
 }
 
@@ -88,7 +119,9 @@ function logCoastChecks(elements: OverpassElement[], places: Place[]) {
       (island) => island.tags?.name ?? `${island.type}/${island.id}`,
     ),
   )
-  const unnamedBeaches = places.filter((place) => place.unnamed).length
+  const unnamedBeaches = places.filter(
+    (place) => place.kind === 'beach' && place.unnamed,
+  ).length
   const seaBeaches = places.filter((place) => place.sea && !place.unnamed)
   console.log(`Sea islands: ${[...islandNames].join(', ')}`)
   console.log(`Unnamed coastal beaches: ${unnamedBeaches}`)
