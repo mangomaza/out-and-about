@@ -13,7 +13,13 @@ import { slug } from './sizes.ts'
 
 const here = { lat: -31.947, lon: 115.857 }
 const now = new Date('2026-12-09T17:30:00+08:00')
-const saved = [places.places[0], events.events[0]] as [Place, Event]
+// The Corner Bar has no listed hours, so its card says "Hours not listed" (ADR-062)
+const cornerBar = places.places.find(({ id }) => id === 'node/20')
+const saved = [places.places[0], events.events[0], cornerBar] as [
+  Place,
+  Event,
+  Place,
+]
 const fixtures = {
   'places.json': places as { places: Place[]; suburbs: Suburb[] },
   'events.json': events as EventsFile,
@@ -28,7 +34,11 @@ storeSaved(
       savedStorage[key] = value
     },
   }),
-  [{ id: saved[0].id }, { id: keyOf(saved[1]), ends: saved[1].end }],
+  [
+    { id: saved[0].id },
+    { id: keyOf(saved[1]), ends: saved[1].end },
+    { id: saved[2].id },
+  ],
 )
 
 const shared = savedToShare('./', places.suburbs, here, saved, {
@@ -132,7 +142,7 @@ const screens: {
     saved: true,
     open: async (page, activate) => {
       await activate(page.getByRole('tab', { name: 'Saved' }))
-      await expect(page.locator('.saved-row')).toHaveCount(2)
+      await expect(page.locator('.saved-row')).toHaveCount(saved.length)
     },
   },
   {
@@ -141,7 +151,7 @@ const screens: {
     saved: true,
     open: async (page, activate) => {
       await activate(page.getByRole('tab', { name: 'Saved' }))
-      await expect(page.locator('.saved-row')).toHaveCount(2)
+      await expect(page.locator('.saved-row')).toHaveCount(saved.length)
       const map = page.getByRole('region', { name: 'Map' })
       if (await mapReady(page, map)) {
         await expect(map.locator('.map-list button')).toHaveCount(saved.length)
@@ -155,7 +165,10 @@ const screens: {
     path: shared.url,
     open: async (page) => {
       await expect(page.locator('.shared')).toBeVisible()
-      await expect(page.locator('.picks li')).toHaveCount(2)
+      await expect(page.locator('.picks li')).toHaveCount(saved.length)
+      await expect(
+        page.locator('.picks').getByText('Hours not listed'),
+      ).toBeVisible()
     },
   },
 ]
@@ -238,7 +251,8 @@ for (const look of ['day', 'night']) {
             (await mapReady(page, map))
           ) {
             const pins = map.locator('.map-list button')
-            if (screen.name === 'Shared list') await expect(pins).toHaveCount(2)
+            if (screen.name === 'Shared list')
+              await expect(pins).toHaveCount(saved.length)
             if (screen.name === 'Far away')
               await expect.poll(() => pins.count()).toBeGreaterThan(0)
           }

@@ -686,3 +686,63 @@ describe('eventsFor', () => {
     expect(kept.map(({ id }) => id)).toEqual([lunch.id, elsewhere.id])
   })
 })
+
+describe('places with no listed hours', () => {
+  it.each([
+    ['cafe', '08T10:00', true],
+    ['cafe', '08T15:00', false],
+    ['cafe', '12T09:30', true],
+    ['cafe', '12T08:30', false],
+    ['restaurant', '11T20:30', true],
+    ['restaurant', '08T20:30', false],
+    ['restaurant', '08T12:30', false],
+    ['market', '12T09:30', true],
+    ['market', '08T09:30', false],
+    ['bar', '11T22:30', true],
+    ['bar', '13T22:30', false],
+    ['dessert', '11T11:30', false],
+    ['gallery', '11T16:30', false],
+    ['museum', '11T09:30', false],
+    ['zoo', '11T09:30', true],
+    ['aquarium', '11T08:30', false],
+  ] as const)('uses the usual window for %s on Dec %s', (kind, time, open) => {
+    const result = placesFor(
+      [place(kind)],
+      { when: 'now', freeOnly: false },
+      perth('2026-12-' + time),
+      sun,
+    )
+    expect(result).toHaveLength(open ? 1 : 0)
+  })
+
+  it.each(['now', 'tonight', 'weekend'] as const)(
+    'never quotes guessed hours for %s',
+    (when) => {
+      expect(describeOpening(place('cafe'), when, mondayMorning)).toBe(
+        'Hours not listed',
+      )
+    },
+  )
+
+  it('uses the window for Tonight and This weekend without overriding real hours', () => {
+    const market = place('market')
+    const bar = place('bar')
+    const picks = [market, bar, cafe]
+    expect(
+      placesFor(
+        picks,
+        { when: 'tonight', freeOnly: false },
+        mondayMorning,
+        sun,
+      ),
+    ).toEqual([bar])
+    expect(
+      placesFor(
+        picks,
+        { when: 'weekend', freeOnly: false },
+        mondayMorning,
+        sun,
+      ),
+    ).toEqual([market, bar])
+  })
+})

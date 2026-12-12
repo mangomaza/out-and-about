@@ -1,9 +1,40 @@
+import type { Kind } from './place.ts'
 import { perthTime, WEEKDAYS } from './perth-time.ts'
 
 // Each day's openings as [open, close] in minutes from that day's midnight, Monday first. An
 // evening that runs past midnight closes after 1440, so 5 pm to 2 am is [1020, 1560], and a place
 // that's open all day has [0, 1440] (ADR-012).
 export type WeeklyHours = [number, number][][]
+
+type Openings = WeeklyHours[number]
+const fromTo = (open: number, close: number): Openings => [
+  [open * 60, close * 60],
+]
+const week = (
+  weekday: Openings,
+  friday = weekday,
+  saturday = weekday,
+  sunday = saturday,
+): WeeklyHours => [weekday, weekday, weekday, weekday, friday, saturday, sunday]
+const meals = (close: number): Openings => [
+  ...fromTo(12, 14),
+  ...fromTo(17, close),
+]
+
+// Only used to choose picks. A guessed closing time never goes on a card (ADR-062).
+export const USUAL_HOURS: Partial<Record<Kind, WeeklyHours>> = {
+  cafe: week(fromTo(8, 14), fromTo(8, 14), fromTo(9, 14)),
+  restaurant: week(meals(20), meals(21), meals(21), meals(20)),
+  bar: week(fromTo(12, 21), fromTo(12, 23), fromTo(12, 23), fromTo(12, 21)),
+  dessert: week(fromTo(12, 21)),
+  museum: week(fromTo(10, 16)),
+  gallery: week(fromTo(10, 16)),
+  zoo: week(fromTo(9, 16)),
+  aquarium: week(fromTo(9, 16)),
+  market: week([], [], fromTo(8, 12)),
+}
+
+export const NEEDS_HOURS = Object.keys(USUAL_HOURS) as Kind[]
 
 const DAY = 1440
 const WEEK = 7 * DAY
