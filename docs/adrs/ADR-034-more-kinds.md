@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (7 Dec 2026)
+Accepted (7 Dec 2026). Art needing a type is superseded by ADR-062.
 
 ## Context
 

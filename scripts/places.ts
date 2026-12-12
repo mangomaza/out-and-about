@@ -1,3 +1,4 @@
+import { NEEDS_HOURS } from '../src/hours.ts'
 import { distanceKm, type LatLon } from '../src/distance.ts'
 import {
   FACILITIES,
@@ -174,12 +175,10 @@ export function buildQuery(bbox: typeof PERTH_BBOX): string {
   // river or a lake (ADR-028). Walking trails come with their ways for the length, shape and start,
   // and the car parks near them for the start (ADR-027). The suburbs and towns name the unnamed
   // beaches and go on every place for its maps links, along with Perth itself, which OpenStreetMap
-  // maps as a city. Cafés, bars, restaurants, markets and the rest only count with opening hours
-  // (ADR-012, ADR-034), and the zoos with them come from the first statement, so only a zoo mapped
-  // as a point needs asking for again. Playgrounds, dog parks, toilets, barbecues, shelters, taps
-  // and showers are for the trim to give to the park they're in or the beach they're by (ADR-024,
-  // ADR-033). Everything else just needs a point. A takeaway only counts when its first cuisine is a
-  // sweet one (ADR-039).
+  // maps as a city. Zoos with outlines come from the first statement, so only a zoo mapped as
+  // a point needs asking for again. Playgrounds, dog parks, toilets, barbecues, shelters, taps
+  // and showers go to the park they're in or the beach they're by (ADR-024, ADR-033). Everything
+  // else just needs a point. A takeaway only counts when its first cuisine is sweet (ADR-039).
   const sweet = [...SWEET_CUISINES.keys()].join('|')
   return `[out:json][timeout:180][bbox:${box}];
 (way[leisure=park][name];relation[leisure=park][name];
@@ -202,25 +201,28 @@ nwr[amenity=parking](around.routeWays:150);
 out center;
 node[place~"^(city|suburb|town)$"][name];
 out;
-(node[tourism=viewpoint][name];
+(node[tourism=viewpoint];
 node[natural=beach][name];way[natural=beach][name];relation[natural=beach][name];
-nwr[amenity~"^(cafe|ice_cream|bar|pub|restaurant|marketplace)$"][name][opening_hours];
-nwr[shop~"^(ice_cream|pastry|chocolate)$"][name][opening_hours];
-nwr[amenity=fast_food][cuisine~"^(${sweet})(;|$)"][name][opening_hours];
-nwr[tourism~"^(museum|gallery|aquarium)$"][name][opening_hours];
-node[tourism=zoo][name][opening_hours];
+nwr[amenity~"^(cafe|ice_cream|bar|pub|restaurant|marketplace)$"][name];
+nwr[shop~"^(ice_cream|pastry|chocolate)$"][name];
+nwr[amenity=fast_food][cuisine~"^(${sweet})(;|$)"][name];
+nwr[tourism~"^(museum|gallery|aquarium)$"][name];
+node[tourism=zoo][name];
 nwr[tourism=artwork][name];
 nwr[leisure~"^(playground|dog_park)$"];
 nwr[amenity~"^(toilets|bbq|shelter|drinking_water|shower)$"];);
 out center;`
 }
 
-// The public art worth going to see. Plaques and memorial stones aren't, and neither is art with no
-// type, which on 7 Dec was mostly shops and galleries tagged by mistake, at the cost of the odd
-// statue nobody gave a type, like Bon Scott's in Fremantle (ADR-034).
-const ART_TYPES = ['sculpture', 'statue', 'mural', 'installation']
+const EXCLUDED_ART = ['plaque', 'memorial', 'stone', 'bust_plaque']
 
 function kindOf(tags: Record<string, string>): Kind | undefined {
+  if (tags.tourism === 'artwork') {
+    const type = tags.artwork_type ?? ''
+    if ('shop' in tags || 'amenity' in tags || EXCLUDED_ART.includes(type))
+      return undefined
+    return tags.name?.trim() ? 'art' : undefined
+  }
   if (tags.leisure === 'park') return 'park'
   // Bushland reserves like Bold Park are where people go for a walk (ADR-003)
   if (tags.leisure === 'nature_reserve') return 'walk'
@@ -236,25 +238,10 @@ function kindOf(tags: Record<string, string>): Kind | undefined {
   if (tags.amenity === 'marketplace') return 'market'
   if (tags.tourism === 'zoo') return 'zoo'
   if (tags.tourism === 'aquarium') return 'aquarium'
-  if (tags.tourism === 'artwork' && ART_TYPES.includes(tags.artwork_type ?? ''))
-    return 'art'
   return undefined
 }
 
-// The kinds that are only worth showing when they're open, so they need opening hours (ADR-012)
-export const NEEDS_HOURS: Kind[] = [
-  'cafe',
-  'dessert',
-  'bar',
-  'museum',
-  'gallery',
-  'restaurant',
-  'market',
-  'zoo',
-  'aquarium',
-]
-
-const round = (value: number) => Math.round(value * 1e5) / 1e5
+export const round = (value: number) => Math.round(value * 1e5) / 1e5
 
 const toPoint = ({ lat, lon }: LatLon): Point => [round(lat), round(lon)]
 
@@ -321,7 +308,7 @@ export const suburbsIn = (elements: OverpassElement[]): Suburb[] =>
       : [],
   )
 
-function nearestSuburb(position: LatLon, suburbs: Suburb[]) {
+export function nearestSuburb(position: LatLon, suburbs: Suburb[]) {
   if (suburbs.length === 0) return undefined
   return suburbs.reduce((nearest, suburb) =>
     distanceKm(position, suburb) < distanceKm(position, nearest)
@@ -337,6 +324,7 @@ const beachNameNear = (suburb: string) =>
 // What the rest of the pull says about a place
 interface Around {
   suburbs: Suburb[]
+  parks: { name: string; rings: Point[][] }[]
   // Named beaches on the coast, by id (ADR-028)
   seaBeaches: Set<string>
   // Near the walking trails (ADR-027)
@@ -373,11 +361,15 @@ function toPlace(element: OverpassElement, around: Around): Place | undefined {
   const position = positionOf(element)
   if (!kind || !position || isClosed(tags)) return undefined
   const needsHours = NEEDS_HOURS.includes(kind)
-  if (needsHours && !tags.opening_hours) return undefined
   const suburb = nearestSuburb(position, around.suburbs)
-  // The query only asks for unnamed beaches on the coast (ADR-003)
-  const unnamed = kind === 'beach' && !tags.name
-  const name = unnamed && suburb ? beachNameNear(suburb) : tags.name
+  let name = tags.name
+  if (!name && kind === 'beach' && suburb) name = beachNameNear(suburb)
+  if (!name && kind === 'lookout') {
+    const pin = toPoint(position)
+    const park = around.parks.find(({ rings }) => isInsideAny(pin, rings))
+    if (park) name = `Lookout in ${park.name}`
+    else if (suburb) name = `Lookout near ${suburb}`
+  }
   if (!name) return undefined
 
   const place: Place = {
@@ -390,7 +382,7 @@ function toPlace(element: OverpassElement, around: Around): Place | undefined {
   if (tags.wikipedia) place.wikipedia = tags.wikipedia
   if (tags.wikidata) place.wikidata = tags.wikidata
   if (suburb) place.suburb = suburb
-  if (needsHours) place.openingHours = tags.opening_hours
+  if (needsHours && tags.opening_hours) place.openingHours = tags.opening_hours
   if (needsHours && tags.fee) place.fee = tags.fee
   // Ice cream's what the label says already
   const treat = kind === 'dessert' ? sweetTreatOf(tags) : undefined
@@ -399,12 +391,16 @@ function toPlace(element: OverpassElement, around: Around): Place | undefined {
   if (cuisine) place.cuisine = cuisine
   // A pub's still a bar for the rounds and the chips, but its label says Pub (ADR-003)
   if (tags.amenity === 'pub') place.pub = true
-  if (tags.leisure === 'park' || tags.leisure === 'nature_reserve' || unnamed) {
+  if (
+    tags.leisure === 'park' ||
+    tags.leisure === 'nature_reserve' ||
+    (kind === 'beach' && !tags.name)
+  ) {
     place.outline = outlineOf(element)
   }
-  if (unnamed) place.unnamed = true
+  if (!tags.name) place.unnamed = true
   // The query only finds unnamed beaches on the coast, so they're all on the sea
-  if (kind === 'beach' && (unnamed || around.seaBeaches.has(place.id))) {
+  if (kind === 'beach' && (!tags.name || around.seaBeaches.has(place.id))) {
     place.sea = true
   }
   if (tags.route) {
@@ -479,6 +475,12 @@ export function toPlaces(elements: OverpassElement[]): Place[] {
 
   const around: Around = {
     suburbs: suburbsIn(elements),
+    parks: elements.flatMap((element) => {
+      const { leisure, name } = element.tags ?? {}
+      return name && (leisure === 'park' || leisure === 'nature_reserve')
+        ? [{ name, rings: outlineOf(element) }]
+        : []
+    }),
     seaBeaches: seaBeachesIn(elements),
     carParks: carParksIn(elements),
   }
@@ -532,13 +534,14 @@ export const facilitiesIn = (elements: OverpassElement[]): FacilityPoint[] =>
     })
     .sort((a, b) => a.id.localeCompare(b.id))
 
-const isInPerth = ({ lat, lon }: Place) =>
+export const isInPerth = ({ lat, lon }: LatLon) =>
   lat >= PERTH_BBOX.south &&
   lat <= PERTH_BBOX.north &&
   lon >= PERTH_BBOX.west &&
   lon <= PERTH_BBOX.east
 
 const SAME_PLACE_KM = 4
+const SAME_UNNAMED_LOOKOUT_KM = 1
 const TOUCHING_KM = 0.05
 // A café can be mapped as a point and as its building, but chains have branches a kilometre apart,
 // and two statues across town can have the same name
@@ -569,12 +572,21 @@ function outlineGapKm(a: Place, b: Place): number {
   return gap
 }
 
-const isSamePlace = (a: Place, b: Place) =>
-  a.name === b.name &&
-  isSameSort(a, b) &&
-  (isOneSpot(a.kind)
-    ? distanceKm(a, b) <= SAME_VENUE_KM
-    : distanceKm(a, b) <= SAME_PLACE_KM || outlineGapKm(a, b) <= TOUCHING_KM)
+// Overture points have already been matched at their own distance (ADR-062).
+function isSamePlace(a: Place, b: Place): boolean {
+  if (
+    !isSameSort(a, b) ||
+    a.id.startsWith('overture/') ||
+    b.id.startsWith('overture/')
+  )
+    return false
+  const km = distanceKm(a, b)
+  // The same park or suburb can give several viewpoints the same label.
+  if (a.kind === 'lookout' && (a.unnamed || b.unnamed))
+    return km <= SAME_UNNAMED_LOOKOUT_KM
+  if (isOneSpot(a.kind)) return km <= SAME_VENUE_KM
+  return km <= SAME_PLACE_KM || outlineGapKm(a, b) <= TOUCHING_KM
+}
 
 const hectaresOf = (place: Place) =>
   place.outline ? parkHectares(place.outline) : 0
@@ -588,18 +600,20 @@ const hectaresOf = (place: Place) =>
 // (ADR-011), so Yanchep National Park gets the reserve's, and it takes every piece's outline for
 // the facilities (ADR-024).
 export function mergeDoubles(places: Place[]): Place[] {
-  let groups: Place[][] = []
+  const byName = new Map<string, Place[][]>()
   for (const place of places) {
+    const groups = byName.get(place.name) ?? []
     const joined = groups.filter((group) =>
       group.some((other) => isSamePlace(other, place)),
     )
-    groups = [
+    byName.set(place.name, [
       ...groups.filter((group) => !joined.includes(group)),
       [...joined.flat(), place],
-    ]
+    ])
   }
   const keepers = new Map(
-    groups.map((group): [Place, Place] => {
+    [...byName.values()].flat().map((group): [Place, Place] => {
+      if (group.length === 1) return [group[0], group[0]]
       const inIdOrder = places.filter((place) => group.includes(place))
       const parks = inIdOrder.filter((place) => place.kind === 'park')
       const named = inIdOrder.filter((place) => !place.unnamed)
@@ -607,6 +621,9 @@ export function mergeDoubles(places: Place[]): Place[] {
         parks.length > 0 ? parks : named.length > 0 ? named : inIdOrder
       const kept = candidates.reduce((kept, place) =>
         hectaresOf(place) > hectaresOf(kept) ? place : kept,
+      )
+      const listed = inIdOrder.find(
+        (place) => place.hours || place.openingHours,
       )
       const wikidata =
         kept.wikidata || inIdOrder.find((place) => place.wikidata)?.wikidata
@@ -617,6 +634,8 @@ export function mergeDoubles(places: Place[]): Place[] {
         kept,
         {
           ...kept,
+          ...(listed?.hours && { hours: listed.hours }),
+          ...(listed?.openingHours && { openingHours: listed.openingHours }),
           ...(wikidata && { wikidata }),
           ...(outline.length > 0 && { outline }),
         },
@@ -692,9 +711,10 @@ function pinInside(place: Place): Place {
   return { ...place, lat, lon }
 }
 
-// Parks always get it, and so do nature reserves, which come in as walks with an outline
+// Overture parks are just points. OpenStreetMap parks and reserves have outlines to measure.
 const needsSizeCheck = (place: Place) =>
-  place.kind === 'park' || isReserve(place)
+  (place.kind === 'park' && !place.id.startsWith('overture/')) ||
+  isReserve(place)
 
 // ADR-003
 const MIN_BEACH_HECTARES = 1
@@ -704,6 +724,7 @@ const NAMED_BEACH_KM = 1.5
 // second Cottesloe Beach a few hundred metres from the real one. A small one is a strip of sand
 // by a groyne.
 const isSpareBeach = (place: Place, namedBeaches: Place[]) =>
+  place.kind === 'beach' &&
   place.unnamed === true &&
   (hectaresOf(place) < MIN_BEACH_HECTARES ||
     namedBeaches.some((named) => distanceKm(named, place) <= NAMED_BEACH_KM))
@@ -834,5 +855,49 @@ export function toJsonLines(
   facilities: FacilityPoint[],
   generated: string,
 ): string {
-  return `{"generated":"${generated}","attribution":"© OpenStreetMap contributors, ODbL","places":[\n${jsonLines(places)}\n],"suburbs":[\n${jsonLines(suburbs)}\n],"facilities":[\n${jsonLines(facilities)}\n]}\n`
+  return `{"generated":"${generated}","attribution":"© OpenStreetMap contributors, ODbL · Overture Maps Foundation, CDLA Permissive 2.0 · All the Places, CC0","places":[\n${jsonLines(places)}\n],"suburbs":[\n${jsonLines(suburbs)}\n],"facilities":[\n${jsonLines(facilities)}\n]}\n`
+}
+
+// Chain brands and takeaway prefixes keep words like "coffee" in the name.
+export const normalisedName = (name: string) =>
+  name
+    .trim()
+    .toLowerCase()
+    .replace(/^the\b/, '')
+    .replace(/[^\p{L}\p{N}]/gu, '')
+
+const COMMON_WORDS = new Set([
+  'the',
+  'and',
+  'cafe',
+  'coffee',
+  'bar',
+  'pub',
+  'hotel',
+  'tavern',
+  'inn',
+  'bistro',
+  'restaurant',
+  'kitchen',
+])
+
+const distinctiveName = (name: string) =>
+  name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .split(/[^\p{L}\p{Nd}]+/u)
+    .filter((word) => !COMMON_WORDS.has(word))
+    .join('')
+
+// Compare only nearby places of the same kind. A short name like the C in
+// C Restaurant would otherwise match almost anything.
+export function isSameName(first: string, second: string): boolean {
+  const left = distinctiveName(first)
+  const right = distinctiveName(second)
+  return (
+    left.length >= 4 &&
+    right.length >= 4 &&
+    (left.includes(right) || right.includes(left))
+  )
 }

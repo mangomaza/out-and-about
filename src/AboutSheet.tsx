@@ -33,9 +33,13 @@ function AboutSheet({ lookChoice, changeLook, ...sheet }: AboutSheetProps) {
       <div className="sheet-row">
         <h3 className="sheet-label">How picks are chosen</h3>
         <p>
-          Closest first, taking turns between kinds when there's a mix, and
-          things you can go to sooner before ones that start later. Sunset,
-          rain, heat or the dark can shift the order.
+          Kinds take turns, closest first. Places with listed hours come before
+          others of their kind that usually open then. Later starts, sunset,
+          rain, heat and the dark can shift the order.
+        </p>
+        <p className="about-note">
+          Places come from © OpenStreetMap contributors (ODbL), Overture Maps
+          Foundation (CDLA Permissive 2.0) and All the Places (CC0).
         </p>
       </div>
       <div className="sheet-row">

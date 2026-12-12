@@ -63,3 +63,33 @@ Write these before the code, see them fail, then make them pass.
 ## Not in this job
 
 New kinds, the Play chip, the minutes control, pin icons and the new scenes (the redesign), Wikidata history (it comes with the History kind), council lists, and running the check or the showcase. Claude does the check after this is built, and it has to show at least 85% real and open in each group before it merges. A group that misses gets a tighter rule and that group gets checked again.
+
+## Changes from the spec
+
+The list above and `src/place.ts` have 14 place kinds, even though the introduction says 13. Coverage counts all 14 and leaves out events. There are no new kinds.
+
+**Named art only.** Asad's call on 12 Dec 2026 was to keep `[name]` on the artwork query. The old pull never shipped unnamed art, and made-up labels like "Sculpture near East Perth" repeated up to 15 times in one suburb. Named art counts with any type or no type, apart from plaques, memorials, stones, `bust_plaque` and anything tagged as a shop or amenity.
+
+**Unnamed lookouts.** The spare beach check now runs only on beaches. It had dropped every unnamed lookout and artwork because a point measures 0 ha. Lookouts with a made-up label use the pin for directions. Two with the same label within 1 km merge into one, since Herdsman Lake had seven called "Lookout in Herdsman Lake Regional Park". Named lookouts keep the old rule.
+
+**Matching across sources.** Of the 1,883 places Overture added, 249 matched OpenStreetMap places with different spellings. All 25 of the sampled matches were real doubles. "The Wild Fig Cafe" was 33 m from "The Wild Fig", "Balmoral Hotel" was 14 m from "The Balmoral" and "Canning River Cafe" was 7 m from "Canning River Café". About 15 pubs from ALH and Australian Venue Co doubled up too.
+
+`isSameName` lowercases the names, strips accents, splits on anything except letters and digits, and joins the remaining words after dropping `the`, `and`, `cafe`, `coffee`, `bar`, `pub`, `hotel`, `tavern`, `inn`, `bistro`, `restaurant` and `kitchen`. Each side needs at least four characters and either can contain the other. Overture checks every OpenStreetMap place of the same kind within 150 m, or 250 m for parks and beaches.
+
+**Chain hours.** `branchOf` now uses the spider's chain name for food and coffee, and the venue name for both pub groups. ALH's brand is "ALH Hotels", which doesn't appear in the pubs' names. The pubs use `isSameName` within 120 m. Food and coffee still need the place's normalised name to contain the chain's. Takeaway prefixes still use `normalisedName`.
+
+About had no line for place sources, so the credit goes under "How picks are chosen". The after line already required real hours. It got a regression test.
+
+A chain match with hours already listed keeps those hours and gets no second card. When OpenStreetMap has the same café twice, the merged card keeps the hours even if only the second copy had them. Overture points use the match distances above. Running them through the old 4 km merge as well would lose separate places, and the park area test would drop every Overture park for lack of an outline.
+
+The places branch here is called `data`. DuckDB writes a candidate extract outside it so a failed refresh can't overwrite the last one. A separate job saves the deploy's coverage there, keeping write access out of the job that installs packages. The comparison stays in `coverage.json` until the next successful pull so the four daily events runs keep it on the issue.
+
+Three tests expected missing hours or untyped art to get a place dropped. Those expectations changed to match ADR-062. The other exclusions in those tests still apply.
+
+Overture and All the Places pins get rounded to five decimal places like OpenStreetMap's, which took places.json from 216 to 201 KB gzipped. The size test's fixtures now have a bar with no listed hours, saved with the other two, so the Shared list shows "Hours not listed" at every size.
+
+## Handoff
+
+The review pull on 12 Dec, with the fixes in, shipped 5,384 places, up from 1,732 live. Overture gave 1,591 of them and All the Places 60, and All the Places filled in hours for 92 more. Morley has 16 cafés within a walk, 50 suburbs have no café in a walk (192 before), and the median suburb has 6 kinds within 2 km (3 before). places.json is 201 KB gzipped, up from 84 KB. 3,133 of the 3,960 places in the kinds that need hours run on the usual window. Tests, lint, the build and the size test (204 screens) all pass. The Actions jobs first run on the next pull after merge.
+
+Before merging, check the sample on Google Maps. The worktree's `public/places.json` is that build, and `checks/2026-12-12.csv` there has the draw: 100 food, 100 outdoor and all 58 new culture places. Fill in the verdict column and run `npm run check-sample -- --tally checks/2026-12-12.csv`. Each group needs at least 85% real and open.

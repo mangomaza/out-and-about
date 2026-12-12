@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest'
 import type { Facility, Kind, Place, Point } from '../src/place.ts'
 import { placesWithHours } from './opening-hours.ts'
 import {
+  buildQuery,
+  PERTH_BBOX,
   type FacilityPoint,
   facilitiesIn,
   isInsideRing,
+  isSameName,
   joinRings,
   mergeDoubles,
+  placesThatShip,
   shippedPlaces,
   shippedSuburbs,
   suburbsIn,
@@ -22,6 +26,38 @@ const square: Point[] = [
   [-31.91, 115.8],
   [-31.9, 115.8],
 ]
+
+it('asks for unnamed lookouts, named art and venues without hours', () => {
+  const query = buildQuery(PERTH_BBOX)
+  expect(query).toContain('node[tourism=viewpoint];')
+  expect(query).not.toContain('[opening_hours]')
+  expect(query).toContain('nwr[tourism=artwork][name];')
+})
+
+describe('isSameName', () => {
+  it.each([
+    ['The Wild Fig Cafe', 'The Wild Fig'],
+    ['Balmoral Hotel', 'The Balmoral'],
+    ['Canning River Cafe', 'Canning River Café'],
+    ['Dôme', 'Dome Coffee Morley'],
+    ['Tavern and Kitchen at Séa-View', 'Sea View Inn'],
+  ])('matches %s with %s in either order', (first, second) => {
+    expect(isSameName(first, second)).toBe(true)
+    expect(isSameName(second, first)).toBe(true)
+  })
+
+  it.each([
+    ['C Restaurant', 'Brookfield Place Food Court'],
+    ['Cafe', 'Bar Cafe'],
+    ['Fig Bistro', 'The Wild Fig Pub'],
+  ])(
+    'keeps %s and %s apart when too little of the name remains',
+    (first, second) => {
+      expect(isSameName(first, second)).toBe(false)
+      expect(isSameName(second, first)).toBe(false)
+    },
+  )
+})
 
 describe('toPlaces', () => {
   it('turns a named viewpoint into a lookout at its own position', () => {
@@ -199,7 +235,7 @@ describe('toPlaces', () => {
     expect(park.outline).toEqual([square])
   })
 
-  it('drops a lookout inside a zoo, and a zoo with no opening hours', () => {
+  it('drops a lookout inside a zoo even when the fence has no centre', () => {
     const places = toPlaces([
       {
         type: 'way',
@@ -426,7 +462,7 @@ describe('toPlaces', () => {
     expect(places.map((place) => place.name)).toEqual(['Open Beach'])
   })
 
-  it('leaves out a café with no opening hours and anything it does not count', () => {
+  it('keeps a café with no hours but leaves out unrelated shops and an unplaceable beach', () => {
     const elements: OverpassElement[] = [
       {
         type: 'node',
@@ -455,7 +491,9 @@ describe('toPlaces', () => {
       },
       { type: 'node', id: 7, lat: 0, lon: 0, tags: { natural: 'beach' } },
     ]
-    expect(toPlaces(elements)).toEqual([])
+    expect(toPlaces(elements)).toStrictEqual([
+      { id: 'node/5', name: 'Cafe', kind: 'cafe', lat: 0, lon: 0 },
+    ])
   })
 
   const suburbNode = (
@@ -469,6 +507,37 @@ describe('toPlaces', () => {
     lon: 115.8,
     tags: { place: 'suburb', name },
   })
+
+  it.each(['park', 'nature_reserve'])(
+    'names an unnamed lookout after the %s around it, otherwise the nearest suburb',
+    (leisure) => {
+      const viewpoint = (id: number, lat: number): OverpassElement => ({
+        type: 'node',
+        id,
+        lat,
+        lon: 115.805,
+        tags: { tourism: 'viewpoint' },
+      })
+      const places = toPlaces([
+        viewpoint(1, -31.905),
+        viewpoint(2, -31.95),
+        suburbNode(3, 'Subiaco', -31.95),
+        suburbNode(4, 'Morley', -31.88),
+        {
+          type: 'way',
+          id: 5,
+          tags: { leisure, name: 'Kings Park' },
+          geometry: square.map(([lat, lon]) => ({ lat, lon })),
+        },
+      ])
+      expect(
+        placesThatShip(places).filter((place) => place.kind === 'lookout'),
+      ).toMatchObject([
+        { name: 'Lookout in Kings Park', unnamed: true },
+        { name: 'Lookout near Subiaco', unnamed: true },
+      ])
+    },
+  )
 
   it('turns a café with opening hours into a café with its hours and suburb', () => {
     const places = toPlaces([
@@ -739,12 +808,27 @@ describe('toPlaces', () => {
     })
   })
 
-  it('leaves out plaques, memorial stones and art with no type', () => {
+  it('ships named art without a type and leaves out an unnamed mural', () => {
+    const places = toPlaces([
+      artwork(1, {}),
+      artwork(2, { name: '', artwork_type: 'mural' }),
+      suburbNode(3, 'Perth', -31.95),
+    ])
+    expect(placesThatShip(places)).toMatchObject([
+      { id: 'node/1', kind: 'art', name: 'Artwork 1' },
+    ])
+  })
+
+  it('leaves out plaques, memorials, stones, shops and amenities', () => {
     expect(
       toPlaces([
         artwork(5, { artwork_type: 'plaque' }),
         artwork(6, { artwork_type: 'stone' }),
-        artwork(7, {}),
+        artwork(7, { artwork_type: 'memorial' }),
+        artwork(8, { artwork_type: 'bust_plaque' }),
+        artwork(9, { shop: 'art' }),
+        artwork(10, { amenity: 'cafe', artwork_type: 'mural' }),
+        artwork(11, { name: '' }),
       ]),
     ).toEqual([])
   })
@@ -1525,7 +1609,7 @@ describe('shippedPlaces with opening hours', () => {
     expect(bubbleTea).toMatchObject({ kind: 'dessert', treat: 'bubble tea' })
   })
 
-  it('drops a place whose hours cannot be read, are shut all week or are missing', () => {
+  it('drops unreadable and shut hours but keeps a museum with no hours', () => {
     const shipped = shippedPlaces(
       placesWithHours(
         [
@@ -1537,7 +1621,7 @@ describe('shippedPlaces with opening hours', () => {
         monday,
       ),
     )
-    expect(shipped.map((place) => place.id)).toEqual(['node/5'])
+    expect(shipped.map((place) => place.id)).toEqual(['node/4', 'node/5'])
   })
 
   it('marks a museum or gallery tagged fee=no as free, and never a café', () => {
@@ -1663,6 +1747,47 @@ describe('shippedPlaces with opening hours', () => {
       'node/23',
       'node/24',
     ])
+  })
+})
+
+describe('lookouts through the trim', () => {
+  const lookout: Place = {
+    id: 'node/1',
+    kind: 'lookout',
+    name: 'Lookout in Kings Park',
+    lat: -31.96,
+    lon: 115.84,
+    unnamed: true,
+  }
+  const north = (metres: number) => ({
+    ...lookout,
+    id: 'node/2',
+    lat: lookout.lat + metres / 111195,
+  })
+
+  it('keeps a single unnamed lookout even though it has no beach area', () => {
+    expect(placesThatShip([lookout])).toEqual([lookout])
+  })
+
+  it('merges the same made-up label 500 m apart but keeps both pins 1.5 km apart', () => {
+    expect(placesThatShip([lookout, north(500)])).toEqual([lookout])
+    expect(placesThatShip([lookout, north(1500)])).toEqual([
+      lookout,
+      north(1500),
+    ])
+  })
+
+  it('still merges named lookouts 1.5 km apart and requires the same label', () => {
+    const named = { ...lookout, name: 'River View', unnamed: false }
+    expect(
+      placesThatShip([
+        named,
+        { ...north(1500), name: named.name, unnamed: false },
+      ]),
+    ).toEqual([named])
+    expect(
+      placesThatShip([lookout, { ...north(500), name: 'Lookout near Perth' }]),
+    ).toHaveLength(2)
   })
 })
 
@@ -1836,6 +1961,9 @@ describe('toJsonLines', () => {
       { id: 'node/3', facility: 'toilets', lat: 1, lon: 1 },
     ]
     const text = toJsonLines(places, suburbs, facilities, '2026-12-02')
+    expect(JSON.parse(text).attribution).toBe(
+      '© OpenStreetMap contributors, ODbL · Overture Maps Foundation, CDLA Permissive 2.0 · All the Places, CC0',
+    )
     expect(JSON.parse(text).places).toEqual(places)
     expect(JSON.parse(text).suburbs).toEqual(suburbs)
     expect(JSON.parse(text).facilities).toEqual(facilities)
@@ -2049,4 +2177,20 @@ describe('shippedSuburbs', () => {
       { name: 'Mount Lawley', lat: -31.9282, lon: 115.87677 },
     ])
   })
+})
+
+it('keeps listed hours when the same café is also mapped without them', () => {
+  const cafe: Place = {
+    id: 'node/123',
+    name: 'Elm',
+    kind: 'cafe',
+    lat: -31.92,
+    lon: 115.81,
+  }
+  const listed = { ...cafe, id: 'way/123', openingHours: 'Mo 08:00-14:00' }
+  const shipped = shippedPlaces(
+    placesWithHours([cafe, listed], new Date(2026, 11, 7)),
+  )
+  expect(shipped).toHaveLength(1)
+  expect(shipped[0].hours?.[0]).toEqual([[480, 840]])
 })

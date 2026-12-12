@@ -24,8 +24,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 18 * * 0'
     runs-on: ubuntu-latest
     # Room for two goes at two Overpass servers, 4 minutes each, and the pause between (ADR-009),
-    # plus the photos' 20
-    timeout-minutes: 40
+    # plus 10 for a new Overture release, 2 for the chains and 20 for photos
+    timeout-minutes: 55
+    env:
+      OVERTURE_RELEASE: '2026-11-18.0'
     permissions:
       contents: write
     steps:
@@ -39,6 +41,26 @@ jobs:
         with:
           ref: data
           path: data
+
+      # A failed refresh leaves the last extract and its release in place.
+      - name: Refresh the Perth extract when the Overture release changes
+        id: overture
+        continue-on-error: true
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          if [[ -s data/overture-perth.json && -f data/overture-release.txt && "$(cat data/overture-release.txt)" == "$OVERTURE_RELEASE" ]]; then
+            echo "Using the saved Overture $OVERTURE_RELEASE extract"
+            exit 0
+          fi
+          curl -fsSL --max-time 90 https://github.com/duckdb/duckdb/releases/download/v1.4.3/duckdb_cli-linux-amd64.zip -o "$RUNNER_TEMP/duckdb.zip"
+          unzip -q "$RUNNER_TEMP/duckdb.zip" duckdb -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/duckdb" -batch -bail -cmd "SET VARIABLE overture_release = '$OVERTURE_RELEASE';" < scripts/overture.sql
+          node -e "const rows = require('./overture-perth.json'); if (!Array.isArray(rows) || !rows.some(row => row.category)) throw Error('No Overture categories')"
+          mv overture-perth.json data/overture-perth.json
+          echo "$OVERTURE_RELEASE" > data/overture-release.txt
+      - if: steps.overture.outcome == 'failure'
+        run: echo "::warning::Overture refresh failed. Keeping the last Perth extract if available."
 
       - run: node scripts/fetch-places.ts data/places.json
 
@@ -54,7 +76,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 20
 
-      - name: Save places.json, the photos and the photo lookups
+      - name: Save places.json, the Overture extract, photos and photo lookups
         working-directory: data
         run: |
           git config user.name "github-actions[bot]"
@@ -96,6 +118,10 @@ jobs:
           git archive FETCH_HEAD | tar -x -C data
 
       - run: npm run build-places
+      # Compare shipped places once per pull. Event-only deploys keep that
+      # comparison on the issue until the next pull.
+      - run: node scripts/coverage.ts public/places.json data/coverage.json
+        if: needs.pull-places.result == 'success'
       # Straight into the site and never committed. A source that's down or turns the login away
       # ships no events and leaves a warning on the run instead of failing the deploy (ADR-014).
       # Eventfinda's login only comes from the repo's secrets, and until they're added both are
@@ -110,7 +136,9 @@ jobs:
         continue-on-error: true
         with:
           name: source-counts
-          path: data/source-counts.json
+          path: |
+            data/source-counts.json
+            data/coverage.json
           if-no-files-found: ignore
       # The forecast for five spots across Perth, straight into the site the same way (ADR-019).
       # When Open-Meteo's down or takes over 20 seconds the site ships with no weather.json and a
@@ -133,6 +161,32 @@ jobs:
       - id: retry
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
+
+  save-coverage:
+    needs: [pull-places, deploy]
+    if: ${{ !cancelled() && needs.pull-places.result == 'success' && needs.deploy.outputs.source-counts-artifact != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # The job that installs npm packages never gets a token that can push.
+      - uses: actions/checkout@v7
+        with:
+          ref: data
+          path: data
+      - uses: actions/download-artifact@v8
+        with:
+          name: source-counts
+          path: reports
+      - working-directory: data
+        run: |
+          cp ../reports/coverage.json coverage.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage.json
+          git diff --cached --quiet || git commit -q -m "chore: place coverage $(date -u +%F)"
+          git push -q
 
   source-health:
     needs: deploy

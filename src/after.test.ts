@@ -454,3 +454,12 @@ describe('describeAfter', () => {
     ).toBe('café')
   })
 })
+
+it('never recommends a bar on its usual hours alone', () => {
+  const unlisted = metresAway(50, 'bar', 'Unlisted')
+  for (const switches of [now, tonight, weekend]) {
+    expect(
+      afterFor(beach, [unlisted, pub], [], switches, fridayEvening)?.place,
+    ).toBe(pub)
+  }
+})
