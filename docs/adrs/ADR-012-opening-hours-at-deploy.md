@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (6 Dec 2026). Leaving out places with no hours is superseded by ADR-062.
+Accepted (6 Dec 2026). Leaving out places with no hours is superseded by ADR-062, with the limits in ADR-063.
 
 ## Context
 
