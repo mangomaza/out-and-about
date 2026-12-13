@@ -122,7 +122,7 @@ export interface Place {
   // Parks, nature reserves and unnamed beaches only, so the size filters can work them out. Outer
   // rings, holes ignored.
   outline?: Point[][]
-  // A beach or lookout given a name in the pull, so maps links use its pin
+  // A beach given a name in the pull, so maps links use its pin
   unnamed?: boolean
   // The raw opening_hours and fee tags, with chain hours filled in by All the Places. The trim turns
   // them into hours and free (ADR-012).

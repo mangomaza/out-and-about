@@ -24,10 +24,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 18 * * 0'
     runs-on: ubuntu-latest
     # Room for two goes at two Overpass servers, 4 minutes each, and the pause between (ADR-009),
-    # plus 10 for a new Overture release, 2 for the chains and 20 for photos
-    timeout-minutes: 55
-    env:
-      OVERTURE_RELEASE: '2026-11-18.0'
+    # plus 5 for the chains and 20 for photos
+    timeout-minutes: 45
     permissions:
       contents: write
     steps:
@@ -41,26 +39,6 @@ jobs:
         with:
           ref: data
           path: data
-
-      # A failed refresh leaves the last extract and its release in place.
-      - name: Refresh the Perth extract when the Overture release changes
-        id: overture
-        continue-on-error: true
-        timeout-minutes: 10
-        shell: bash
-        run: |
-          if [[ -s data/overture-perth.json && -f data/overture-release.txt && "$(cat data/overture-release.txt)" == "$OVERTURE_RELEASE" ]]; then
-            echo "Using the saved Overture $OVERTURE_RELEASE extract"
-            exit 0
-          fi
-          curl -fsSL --max-time 90 https://github.com/duckdb/duckdb/releases/download/v1.4.3/duckdb_cli-linux-amd64.zip -o "$RUNNER_TEMP/duckdb.zip"
-          unzip -q "$RUNNER_TEMP/duckdb.zip" duckdb -d "$RUNNER_TEMP"
-          "$RUNNER_TEMP/duckdb" -batch -bail -cmd "SET VARIABLE overture_release = '$OVERTURE_RELEASE';" < scripts/overture.sql
-          node -e "const rows = require('./overture-perth.json'); if (!Array.isArray(rows) || !rows.some(row => row.category)) throw Error('No Overture categories')"
-          mv overture-perth.json data/overture-perth.json
-          echo "$OVERTURE_RELEASE" > data/overture-release.txt
-      - if: steps.overture.outcome == 'failure'
-        run: echo "::warning::Overture refresh failed. Keeping the last Perth extract if available."
 
       - run: node scripts/fetch-places.ts data/places.json
 
@@ -76,7 +54,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 20
 
-      - name: Save places.json, the Overture extract, photos and photo lookups
+      - name: Save places.json, photos and photo lookups
         working-directory: data
         run: |
           git config user.name "github-actions[bot]"

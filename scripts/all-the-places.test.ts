@@ -177,7 +177,7 @@ it('fills missing hours on a Jamaica Blue 80 m away, keeps existing hours and ad
   expect(withChainHours([cafe], [branch])).toEqual([
     { ...cafe, openingHours: hours },
   ])
-  const listed = { ...cafe, id: 'overture/2', openingHours: 'Mo 08:00-15:00' }
+  const listed = { ...cafe, id: 'way/2', openingHours: 'Mo 08:00-15:00' }
   expect(withChainHours([listed], [branch])).toEqual([listed])
   const far = { ...cafe, lat: -31.9 + 130 / 111195 }
   expect(withChainHours([far], [branch]).map((place) => place.id)).toEqual([

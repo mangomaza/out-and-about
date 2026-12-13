@@ -2,6 +2,7 @@ import { NEEDS_HOURS } from '../src/hours.ts'
 import { distanceKm, type LatLon } from '../src/distance.ts'
 import {
   FACILITIES,
+  GROUP_OF,
   type Facility,
   type Kind,
   type Place,
@@ -31,6 +32,7 @@ export interface OverpassElement {
   // sea_beach is one the query makes up to mark a named beach on the coast (ADR-028)
   type: 'node' | 'way' | 'relation' | 'sea_beach'
   id: number
+  timestamp?: string
   lat?: number
   lon?: number
   center?: LatLon
@@ -175,16 +177,17 @@ export function buildQuery(bbox: typeof PERTH_BBOX): string {
   // river or a lake (ADR-028). Walking trails come with their ways for the length, shape and start,
   // and the car parks near them for the start (ADR-027). The suburbs and towns name the unnamed
   // beaches and go on every place for its maps links, along with Perth itself, which OpenStreetMap
-  // maps as a city. Zoos with outlines come from the first statement, so only a zoo mapped as
-  // a point needs asking for again. Playgrounds, dog parks, toilets, barbecues, shelters, taps
+  // maps as a city. Zoo outlines get their own statement for edit dates
+  // like the venues below (ADR-063). Playgrounds, dog parks, toilets, barbecues, shelters, taps
   // and showers go to the park they're in or the beach they're by (ADR-024, ADR-033). Everything
   // else just needs a point. A takeaway only counts when its first cuisine is sweet (ADR-039).
   const sweet = [...SWEET_CUISINES.keys()].join('|')
   return `[out:json][timeout:180][bbox:${box}];
 (way[leisure=park][name];relation[leisure=park][name];
-way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];
-way[tourism=zoo];relation[tourism=zoo];);
+way[leisure=nature_reserve][name];relation[leisure=nature_reserve][name];);
 out geom;
+(way[tourism=zoo];relation[tourism=zoo];);
+out geom meta;
 way[natural=coastline]->.coast;
 (way[place~"^(island|islet)$"](around.coast:10);
 relation[place~"^(island|islet)$"](around.coast:10);
@@ -201,25 +204,26 @@ nwr[amenity=parking](around.routeWays:150);
 out center;
 node[place~"^(city|suburb|town)$"][name];
 out;
-(node[tourism=viewpoint];
+(node[tourism=viewpoint][name];
 node[natural=beach][name];way[natural=beach][name];relation[natural=beach][name];
 nwr[amenity~"^(cafe|ice_cream|bar|pub|restaurant|marketplace)$"][name];
 nwr[shop~"^(ice_cream|pastry|chocolate)$"][name];
 nwr[amenity=fast_food][cuisine~"^(${sweet})(;|$)"][name];
 nwr[tourism~"^(museum|gallery|aquarium)$"][name];
 node[tourism=zoo][name];
-nwr[tourism=artwork][name];
-nwr[leisure~"^(playground|dog_park)$"];
+nwr[tourism=artwork][name];);
+out center meta;
+(nwr[leisure~"^(playground|dog_park)$"];
 nwr[amenity~"^(toilets|bbq|shelter|drinking_water|shower)$"];);
 out center;`
 }
 
-const EXCLUDED_ART = ['plaque', 'memorial', 'stone', 'bust_plaque']
+const ART_TYPES = ['sculpture', 'statue', 'mural', 'installation']
 
 function kindOf(tags: Record<string, string>): Kind | undefined {
   if (tags.tourism === 'artwork') {
     const type = tags.artwork_type ?? ''
-    if ('shop' in tags || 'amenity' in tags || EXCLUDED_ART.includes(type))
+    if ('shop' in tags || 'amenity' in tags || !ART_TYPES.includes(type))
       return undefined
     return tags.name?.trim() ? 'art' : undefined
   }
@@ -324,7 +328,6 @@ const beachNameNear = (suburb: string) =>
 // What the rest of the pull says about a place
 interface Around {
   suburbs: Suburb[]
-  parks: { name: string; rings: Point[][] }[]
   // Named beaches on the coast, by id (ADR-028)
   seaBeaches: Set<string>
   // Near the walking trails (ADR-027)
@@ -364,12 +367,6 @@ function toPlace(element: OverpassElement, around: Around): Place | undefined {
   const suburb = nearestSuburb(position, around.suburbs)
   let name = tags.name
   if (!name && kind === 'beach' && suburb) name = beachNameNear(suburb)
-  if (!name && kind === 'lookout') {
-    const pin = toPoint(position)
-    const park = around.parks.find(({ rings }) => isInsideAny(pin, rings))
-    if (park) name = `Lookout in ${park.name}`
-    else if (suburb) name = `Lookout near ${suburb}`
-  }
   if (!name) return undefined
 
   const place: Place = {
@@ -475,12 +472,6 @@ export function toPlaces(elements: OverpassElement[]): Place[] {
 
   const around: Around = {
     suburbs: suburbsIn(elements),
-    parks: elements.flatMap((element) => {
-      const { leisure, name } = element.tags ?? {}
-      return name && (leisure === 'park' || leisure === 'nature_reserve')
-        ? [{ name, rings: outlineOf(element) }]
-        : []
-    }),
     seaBeaches: seaBeachesIn(elements),
     carParks: carParksIn(elements),
   }
@@ -490,6 +481,55 @@ export function toPlaces(elements: OverpassElement[]): Place[] {
     .filter((place) => place !== undefined)
     .filter((place) => !isOffLimits(place))
     .sort((a, b) => a.id.localeCompare(b.id))
+}
+
+const CONTACT_TAGS = [
+  'website',
+  'contact:website',
+  'phone',
+  'contact:phone',
+  'contact:facebook',
+  'contact:instagram',
+  'wikidata',
+]
+
+// Run after All the Places has filled in hours. Keep the edit dates and contact
+// details in the Overpass response, out of the saved places (ADR-063).
+export function filterUnlisted(
+  places: Place[],
+  elements: OverpassElement[],
+  pullDate: string,
+) {
+  const byId = new Map<string, OverpassElement>()
+  for (const element of elements) {
+    // An element can also come back in a statement without metadata.
+    const id = keyOf(element)
+    if (element.timestamp || !byId.has(id)) byId.set(id, element)
+  }
+  // Compare ISO calendar dates so an edit anywhere on the cutoff day counts.
+  const yearsAgo = (years: number) =>
+    `${Number(pullDate.slice(0, 4)) - years}${pullDate.slice(4)}`
+  const food = yearsAgo(7)
+  const culture = yearsAgo(4)
+  const kept: Place[] = []
+  const dropped: Place[] = []
+  for (const place of places) {
+    const { kind, id, openingHours } = place
+    const element = byId.get(id)
+    const cutoff = GROUP_OF[kind] === 'food and drink' ? food : culture
+    if (
+      !NEEDS_HOURS.includes(kind) ||
+      openingHours ||
+      id.startsWith('atp/') ||
+      CONTACT_TAGS.some((tag) => element?.tags?.[tag]?.trim()) ||
+      (element?.timestamp && element.timestamp >= cutoff)
+    ) {
+      kept.push(place)
+    } else {
+      dropped.push(place)
+    }
+  }
+  return { kept, dropped }
 }
 
 // A playground, dog park, toilet, barbecue, shelter, tap or shower from the pull, which the trim
@@ -541,7 +581,6 @@ export const isInPerth = ({ lat, lon }: LatLon) =>
   lon <= PERTH_BBOX.east
 
 const SAME_PLACE_KM = 4
-const SAME_UNNAMED_LOOKOUT_KM = 1
 const TOUCHING_KM = 0.05
 // A café can be mapped as a point and as its building, but chains have branches a kilometre apart,
 // and two statues across town can have the same name
@@ -572,18 +611,9 @@ function outlineGapKm(a: Place, b: Place): number {
   return gap
 }
 
-// Overture points have already been matched at their own distance (ADR-062).
 function isSamePlace(a: Place, b: Place): boolean {
-  if (
-    !isSameSort(a, b) ||
-    a.id.startsWith('overture/') ||
-    b.id.startsWith('overture/')
-  )
-    return false
+  if (!isSameSort(a, b)) return false
   const km = distanceKm(a, b)
-  // The same park or suburb can give several viewpoints the same label.
-  if (a.kind === 'lookout' && (a.unnamed || b.unnamed))
-    return km <= SAME_UNNAMED_LOOKOUT_KM
   if (isOneSpot(a.kind)) return km <= SAME_VENUE_KM
   return km <= SAME_PLACE_KM || outlineGapKm(a, b) <= TOUCHING_KM
 }
@@ -711,10 +741,8 @@ function pinInside(place: Place): Place {
   return { ...place, lat, lon }
 }
 
-// Overture parks are just points. OpenStreetMap parks and reserves have outlines to measure.
 const needsSizeCheck = (place: Place) =>
-  (place.kind === 'park' && !place.id.startsWith('overture/')) ||
-  isReserve(place)
+  place.kind === 'park' || isReserve(place)
 
 // ADR-003
 const MIN_BEACH_HECTARES = 1
@@ -855,10 +883,10 @@ export function toJsonLines(
   facilities: FacilityPoint[],
   generated: string,
 ): string {
-  return `{"generated":"${generated}","attribution":"© OpenStreetMap contributors, ODbL · Overture Maps Foundation, CDLA Permissive 2.0 · All the Places, CC0","places":[\n${jsonLines(places)}\n],"suburbs":[\n${jsonLines(suburbs)}\n],"facilities":[\n${jsonLines(facilities)}\n]}\n`
+  return `{"generated":"${generated}","attribution":"© OpenStreetMap contributors, ODbL · All the Places, CC0","places":[\n${jsonLines(places)}\n],"suburbs":[\n${jsonLines(suburbs)}\n],"facilities":[\n${jsonLines(facilities)}\n]}\n`
 }
 
-// Chain brands and takeaway prefixes keep words like "coffee" in the name.
+// Chain brands keep words like "coffee" in the name.
 export const normalisedName = (name: string) =>
   name
     .trim()

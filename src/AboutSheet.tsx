@@ -38,8 +38,8 @@ function AboutSheet({ lookChoice, changeLook, ...sheet }: AboutSheetProps) {
           rain, heat and the dark can shift the order.
         </p>
         <p className="about-note">
-          Places come from © OpenStreetMap contributors (ODbL), Overture Maps
-          Foundation (CDLA Permissive 2.0) and All the Places (CC0).
+          Places come from © OpenStreetMap contributors (ODbL) and All the
+          Places (CC0).
         </p>
       </div>
       <div className="sheet-row">

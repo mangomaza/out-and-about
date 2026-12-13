@@ -1,14 +1,15 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { dirname } from 'node:path'
+import { toPerthIso } from '../src/perth-time.ts'
 import type { Place, Suburb } from '../src/place.ts'
 import { fetchChains, withChainHours } from './all-the-places.ts'
-import { overturePlaces, type OvertureRow } from './overture.ts'
 import { OVERPASS_URLS, fetchFromAny } from './overpass.ts'
 import {
   type OverpassElement,
   PERTH_BBOX,
   buildQuery,
   facilitiesIn,
+  filterUnlisted,
   seaIslandsIn,
   suburbsIn,
   toJsonLines,
@@ -18,18 +19,7 @@ import {
 // Well under the ~2,500 a full pull gets, so a cut-short response never replaces good data
 const MIN_PLACES = 1000
 
-async function addSources(osm: Place[], suburbs: Suburb[], directory: string) {
-  let places = osm
-  try {
-    const rows = JSON.parse(
-      await readFile(join(directory, 'overture-perth.json'), 'utf8'),
-    ) as OvertureRow[]
-    const extra = overturePlaces(rows, osm, suburbs)
-    console.log(`Overture added ${extra.length} places`)
-    places = [...osm, ...extra]
-  } catch (error) {
-    console.warn(`::warning::Going without Overture: ${error}`)
-  }
+async function addChains(places: Place[], suburbs: Suburb[]) {
   try {
     const branches = await fetchChains(fetch, suburbs)
     const merged = withChainHours(places, branches)
@@ -61,12 +51,21 @@ async function main(outputPath: string) {
 
   // The suburbs go in as Overpass gives them, and the trim tidies them for the picker (ADR-016)
   const suburbs = suburbsIn(elements)
-  const places = await addSources(osm, suburbs, dirname(outputPath))
+  const merged = await addChains(osm, suburbs)
+  const now = new Date()
+  const { kept: places, dropped } = filterUnlisted(
+    merged,
+    elements,
+    toPerthIso(now).slice(0, 10),
+  )
+  console.log(
+    `Dropped ${dropped.length} places without hours, contact details or a recent edit (${countBy(dropped, 'kind')})`,
+  )
   const facilities = facilitiesIn(elements)
   await mkdir(dirname(outputPath), { recursive: true })
   await writeFile(
     outputPath,
-    toJsonLines(places, suburbs, facilities, new Date().toISOString()),
+    toJsonLines(places, suburbs, facilities, now.toISOString()),
   )
 
   console.log(
