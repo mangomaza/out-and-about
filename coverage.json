@@ -1,0 +1,62 @@
+{
+  "byKind": {
+    "park": {
+      "walk": 58,
+      "drive": 3
+    },
+    "walk": {
+      "walk": 182,
+      "drive": 0
+    },
+    "lookout": {
+      "walk": 307,
+      "drive": 4
+    },
+    "beach": {
+      "walk": 293,
+      "drive": 36
+    },
+    "cafe": {
+      "walk": 93,
+      "drive": 0
+    },
+    "dessert": {
+      "walk": 213,
+      "drive": 8
+    },
+    "bar": {
+      "walk": 169,
+      "drive": 1
+    },
+    "museum": {
+      "walk": 284,
+      "drive": 45
+    },
+    "gallery": {
+      "walk": 298,
+      "drive": 104
+    },
+    "restaurant": {
+      "walk": 118,
+      "drive": 2
+    },
+    "art": {
+      "walk": 248,
+      "drive": 6
+    },
+    "zoo": {
+      "walk": 327,
+      "drive": 80
+    },
+    "aquarium": {
+      "walk": 335,
+      "drive": 263
+    },
+    "market": {
+      "walk": 305,
+      "drive": 74
+    }
+  },
+  "medianKinds": 4,
+  "drops": []
+}
