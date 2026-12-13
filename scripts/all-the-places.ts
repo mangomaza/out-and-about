@@ -70,8 +70,10 @@ function branchOf(
   if (!source) return
   const [kind, chain] = source
   // The two pub operators list individually named venues, and their brand is the operator's
-  // ("ALH Hotels"), which no pub's name has, so they match on the venue's name
-  const name = properties.name || properties.brand || chain
+  // ("ALH Hotels"), which no pub's name has, so they match on the venue's name. A chain
+  // branch takes the brand, like OSM names them, since some spiders name a branch by its
+  // suburb ("Canning Vale" for a Zarraffa's)
+  const name = chain || properties.name || properties.brand
   if (!name) return
   const branch: Branch = {
     id: `atp/${spider}/${ref}`,

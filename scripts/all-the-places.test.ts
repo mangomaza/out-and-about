@@ -27,7 +27,7 @@ function archive(zip64: boolean) {
       'jamaica_blue_au',
       0,
       [
-        branch('1', { name: 'Jamaica Blue', brand: 'Jamaica Blue Australia' }),
+        branch('1', { name: 'Morley', brand: 'Jamaica Blue Australia' }),
         branch('2', { amenity: 'fast_food' }),
         branch('3', { name: 'Jamaica Blue BP Service Station' }),
         branch('4', {}, 130),
@@ -125,7 +125,7 @@ function ranges(zip: Buffer): Fetcher {
 }
 
 it.each([true, false])(
-  'reads stored and deflated branches by range (Zip64 %s), skipping other spiders, servos, fast food and points outside Perth',
+  'reads stored and deflated branches by range (Zip64 %s), named by brand, skipping other spiders, servos, fast food and points outside Perth',
   async (zip64) => {
     const branches = await fetchChains(ranges(archive(zip64)), suburbs)
     expect(branches).toMatchObject([
@@ -138,7 +138,12 @@ it.each([true, false])(
         openingHours: hours,
       },
       { id: 'atp/chatime_au/6', kind: 'dessert', treat: 'bubble tea' },
-      { id: 'atp/alh_hotels_au/9', kind: 'bar', brand: 'Balmoral Hotel' },
+      {
+        id: 'atp/alh_hotels_au/9',
+        kind: 'bar',
+        name: 'Balmoral Hotel',
+        brand: 'Balmoral Hotel',
+      },
       {
         id: 'atp/australian_venue_company_au/10',
         kind: 'bar',
