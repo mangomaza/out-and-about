@@ -6,7 +6,7 @@ import { FREE_ANY_TIME, GROUP_OF, type Place } from '../src/place.ts'
 const LIVE = 'https://mangomaza.github.io/out-and-about/places.json'
 const GROUPS = ['food', 'outdoor', 'culture'] as const
 type Group = (typeof GROUPS)[number]
-type Source = 'osm' | 'overture' | 'atp'
+type Source = 'osm' | 'atp'
 interface SampleRow extends Pick<
   Place,
   'id' | 'kind' | 'name' | 'lat' | 'lon'
@@ -19,22 +19,24 @@ function groupOf({ kind }: Place): Group {
   if (FREE_ANY_TIME.includes(kind)) return 'outdoor'
   return GROUP_OF[kind] === 'food and drink' ? 'food' : 'culture'
 }
-const sourceOf = (id: string): Source =>
-  id.startsWith('atp/')
-    ? 'atp'
-    : id.startsWith('overture/')
-      ? 'overture'
-      : 'osm'
+const sourceOf = (id: string): Source => (id.startsWith('atp/') ? 'atp' : 'osm')
 
 // A seeded shuffle by id gives the same sample even if the pull changes order.
 export function checkSample(
   places: Place[],
   live: Place[],
-  seed = '2026-12-12',
+  seed: string,
+  previousCsv?: string,
 ): SampleRow[] {
   const seen = new Set(live.map((place) => place.id))
+  // The food windows were fitted on the first draw. Outdoor and culture
+  // still need every new place, including ones already checked (ADR-063).
+  const previous = new Set(
+    previousCsv === undefined ? [] : sampleRows(previousCsv).map(([id]) => id),
+  )
   const fresh = places.filter((place) => {
     if (place.kind === 'event' || seen.has(place.id)) return false
+    if (previous.has(place.id) && groupOf(place) === 'food') return false
     seen.add(place.id)
     return true
   })
@@ -99,26 +101,35 @@ function csvRows(text: string) {
   return rows
 }
 
-export function tally(csv: string) {
+function sampleRows(csv: string) {
   const [columns, ...rows] = csvRows(csv.replace(/^\uFEFF/, ''))
   if (columns?.join(',') !== header)
     throw new Error('Expected a check-sample CSV')
+  if (rows.some((row) => row.length !== columns.length || !row[0]))
+    throw new Error('Invalid sample row')
+  return rows
+}
+
+export function tally(csv: string) {
+  const rows = sampleRows(csv)
   const counts: Record<string, { realOpen: number; total: number }> = {}
+  let checked = 0
   for (const row of rows) {
     const [, group, , , source, , , verdict] = row
     if (
-      row.length !== columns.length ||
       !GROUPS.some((name) => name === group) ||
-      !['osm', 'overture', 'atp'].includes(source)
+      !['osm', 'atp'].includes(source)
     )
       throw new Error('Invalid sample row')
+    if (!verdict.trim()) continue
+    checked++
     for (const key of [group, source]) {
       const count = (counts[key] ??= { realOpen: 0, total: 0 })
       count.total++
       if (verdict.trim() === 'real_open') count.realOpen++
     }
   }
-  return counts
+  return { counts, checked, drawn: rows.length }
 }
 
 function placesOf(file: unknown): Place[] {
@@ -138,7 +149,8 @@ async function main(args: string[]) {
       throw new Error(
         'Usage: npm run check-sample -- --tally checks/<date>.csv',
       )
-    const counts = tally(await readFile(args[1], 'utf8'))
+    const { counts, checked, drawn } = tally(await readFile(args[1], 'utf8'))
+    console.log(`Checked ${checked} of ${drawn} drawn`)
     for (const [name, { realOpen, total }] of Object.entries(counts)) {
       console.log(
         `${name}: ${realOpen}/${total} real_open (${((100 * realOpen) / total).toFixed(1)}%)`,
@@ -146,14 +158,29 @@ async function main(args: string[]) {
     }
     return
   }
+  let previousCsv: string | undefined
+  if (args[0] === '--exclude-food') {
+    if (!args[1])
+      throw new Error(
+        'Usage: npm run check-sample -- --exclude-food checks/<date>.csv',
+      )
+    previousCsv = await readFile(args[1], 'utf8')
+    args = args.slice(2)
+  }
   const places = placesOf(
     JSON.parse(await readFile(args[0] ?? 'public/places.json', 'utf8')),
   )
   const response = await fetch(LIVE, { signal: AbortSignal.timeout(30000) })
   if (!response.ok)
     throw new Error('Live places returned HTTP ' + response.status)
-  const sample = checkSample(places, placesOf(await response.json()))
-  const path = 'checks/' + toPerthIso(new Date()).slice(0, 10) + '.csv'
+  const date = toPerthIso(new Date()).slice(0, 10)
+  const sample = checkSample(
+    places,
+    placesOf(await response.json()),
+    date,
+    previousCsv,
+  )
+  const path = 'checks/' + date + '.csv'
   await mkdir('checks', { recursive: true })
   await writeFile(path, sampleCsv(sample), { flag: 'wx' })
   console.log(`Wrote ${sample.length} places to ${path}`)
