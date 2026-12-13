@@ -92,6 +92,10 @@ Overture and All the Places pins get rounded to five decimal places like OpenStr
 
 **ADR-063 food recheck.** A different seed can still draw some of the same places. For the recheck, `npm run check-sample -- --exclude-food checks/2026-12-12.csv` leaves IDs from the 13 Dec check out of the food draw before taking 100. Outdoor and culture still include previously checked places so their verdicts can carry over. The option reads only IDs from the earlier draw, so its old source labels don't affect the new tally.
 
+**A second go at a zip range.** The first real pull on 13 Dec logged "Zip range returned HTTP 200" and went without All the Places, then curl and Node got 206s every time after. So `zip.ts` asks once more when a range comes back as the whole file, cancelling the body both times, before it gives up.
+
+**Chains named by brand.** The recheck found Zarraffa's branches named "Canning Vale", "Clarkson", "Currambine" and "Ellenbrook", TGI Fridays as "Joondalup" and The Coffee Club as "TCC - Butler". Asad's call on 13 Dec was the brand name always, so a branch from a chain spider takes the chain's name from `SPIDERS`, and the two pub operators' venues keep their own.
+
 ## Handoff
 
 The review pull on 12 Dec, with the fixes in, shipped 5,384 places, up from 1,732 live. Overture gave 1,591 of them and All the Places 60, and All the Places filled in hours for 92 more. Morley has 16 cafés within a walk, 50 suburbs have no café in a walk (192 before), and the median suburb has 6 kinds within 2 km (3 before). places.json is 201 KB gzipped, up from 84 KB. 3,133 of the 3,960 places in the kinds that need hours run on the usual window. Tests, lint, the build and the size test (204 screens) all pass. The Actions jobs first run on the next pull after merge.
@@ -101,6 +105,8 @@ Before merging, check the sample on Google Maps. The worktree's `public/places.j
 **The check on 13 Dec failed in every group.** Claude looked up all 258 places on Google Maps. Food was 75 of 100, outdoor 57 of 100 and culture 45 of 58. By source, Overture was 70 of 111, OpenStreetMap 105 of 145 and All the Places 2 of 2. Asad picked a tighter rule for each group, and ADR-063 has them with the numbers behind them. The verdicts are in `checks/2026-12-12.csv` in this worktree, which git ignores (ADR-062).
 
 **Next, build ADR-063 on this branch, pull again and check again.** The pull drops Overture and DuckDB, and goes back to named lookouts and typed art. An OpenStreetMap café, restaurant, bar or sweet treat with no hours stays only when it has a website, phone, social link or Wikidata id, or its last edit is within seven years of the pull. Museums, galleries, markets, the zoo and the aquarium with no hours get the same rule with four years. The edit dates need `out meta` in the Overpass query. `check-sample` should seed its draw with the run's date, the same as its file name, so the recheck draws new places. Run over the 12 Dec build, these rules leave 1,660 new food places, 15 new outdoor places and 47 new culture places. Food gets a fresh 100, and since the sample put it at 90%, a fresh draw could still land under the line. Outdoor gets all 15, and 11 of them haven't been looked up yet. Culture's 47 were all in the 13 Dec check, and they're the whole group rather than a sample, so their 42 of 47 (89%) carries over with no new lookups as long as the new pull gives the same 47.
+
+**Built, pulled and rechecked on 13 Dec, then merged.** The real pull dropped 248 places with no hours and wrote 5,474, and the trim ships 3,497 in 116 KB gzipped before photos. The draw had 100 food, 11 outdoor and the same 47 culture places. Food got 44 of its first 50, which by Asad's rule meant the other 50 as well, and it finished on 86 of 100. Outdoor was 11 of 11 and culture 42 of 47. The verdicts are in `checks/2026-12-13.csv` in the worktree. Morley has 5 cafés within a walk and 93 suburbs have none, against 0 and 192 live.
 
 ## The ADR-063 build
 
