@@ -85,17 +85,21 @@ export async function* zipMembers(
   fetcher: Fetcher,
   signal: AbortSignal,
 ) {
+  // On 13 Dec Cloudflare answered one range with a 200 and the next run was fine, so a range
+  // gets a second go
   async function range(bytes: string) {
-    const response = await fetcher(url, {
-      headers: { Range: 'bytes=' + bytes, 'Accept-Encoding': 'identity' },
-      signal,
-    })
-    // A server ignoring Range would otherwise send us several gigabytes.
-    if (response.status !== 206) {
+    for (let go = 1; ; go++) {
+      const response = await fetcher(url, {
+        headers: { Range: 'bytes=' + bytes, 'Accept-Encoding': 'identity' },
+        signal,
+      })
+      if (response.status === 206)
+        return Buffer.from(await response.arrayBuffer())
+      // A server ignoring Range would otherwise send us several gigabytes.
       await response.body?.cancel()
-      throw new Error('Zip range returned HTTP ' + response.status)
+      if (go === 2)
+        throw new Error('Zip range returned HTTP ' + response.status)
     }
-    return Buffer.from(await response.arrayBuffer())
   }
   const read: ReadRange = async (start, length) => {
     const data = await range(start + '-' + (start + length - 1))

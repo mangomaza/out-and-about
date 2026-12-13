@@ -148,21 +148,33 @@ it.each([true, false])(
   },
 )
 
-it('rejects a full archive response before reading its body', async () => {
+it('gives up on a full archive response the second time, without reading its body', async () => {
   const cancel = vi.fn()
-  const full = new Response(new ReadableStream({ cancel }))
-  const read = vi.spyOn(full, 'arrayBuffer')
+  const read = vi.fn()
   await expect(
-    fetchChains(
-      async (url) =>
-        url.endsWith('.json')
-          ? Response.json({ output_url: 'https://example.org/latest.zip' })
-          : full,
-      suburbs,
-    ),
-  ).rejects.toThrow()
+    fetchChains(async (url) => {
+      if (url.endsWith('.json'))
+        return Response.json({ output_url: 'https://example.org/latest.zip' })
+      const full = new Response(new ReadableStream({ cancel }))
+      full.arrayBuffer = read
+      return full
+    }, suburbs),
+  ).rejects.toThrow('HTTP 200')
   expect(read).not.toHaveBeenCalled()
-  expect(cancel).toHaveBeenCalledOnce()
+  expect(cancel).toHaveBeenCalledTimes(2)
+})
+
+it('asks again when a range comes back as the full archive once', async () => {
+  const byRange = ranges(archive(true))
+  let first = true
+  const branches = await fetchChains(async (url, init) => {
+    if (url.endsWith('.zip') && first) {
+      first = false
+      return new Response(new ReadableStream())
+    }
+    return byRange(url, init)
+  }, suburbs)
+  expect(branches).toHaveLength(4)
 })
 
 it('fills missing hours on a Jamaica Blue 80 m away, keeps existing hours and adds unmatched branches', async () => {
