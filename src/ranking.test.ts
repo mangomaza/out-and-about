@@ -494,3 +494,17 @@ describe('roundsOf', () => {
     })
   })
 })
+
+it('takes cafés with real hours before closer ones with only the usual window, closest first in each set', () => {
+  const listed: Place = {
+    ...place('cafe', 1.5),
+    hours: [[[420, 900]], [], [], [], [], [], []],
+  }
+  const near = place('cafe', 0.2)
+  const far = place('cafe', 0.5)
+  for (const oneGroup of [true, false]) {
+    expect(
+      roundsOf([far, near, listed], here, 'walk', 'usual', oneGroup).flat(),
+    ).toEqual([listed, near, far])
+  }
+})

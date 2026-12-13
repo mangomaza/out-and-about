@@ -142,7 +142,7 @@ describe('source health', () => {
       GITHUB_SERVER_URL: 'https://github.com',
       GITHUB_RUN_ID: '12',
     }
-    const report = (count: number) =>
+    const report = (count: number, drops?: string[]) =>
       reportSourceHealth(
         {
           generated: '2026-12-09T22:17:00Z',
@@ -151,6 +151,7 @@ describe('source health', () => {
         },
         env,
         fake,
+        drops,
       )
 
     await report(9)
@@ -161,7 +162,12 @@ describe('source health', () => {
     expect(comments).toEqual([
       '- Trust went quiet\n\n[Deploy run](https://github.com/owner/repo/actions/runs/12)',
     ])
-    await report(3)
+    await report(3, ['cafe within 2 km: 20 to 43'])
+    expect(issue?.body).toContain('## Places')
+    expect(issue?.body).toContain('cafe within 2 km: 20 to 43')
+    expect(readSourceMemory(issue?.body ?? '')?.Trust.count).toBe(3)
+    await report(3, [])
+    expect(issue?.body).not.toContain('cafe within 2 km')
     expect(issue?.body).toContain('No sources went quiet or failed.')
     expect(comments).toHaveLength(1)
   })

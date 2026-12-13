@@ -6,6 +6,7 @@ import {
   SUNSET_KINDS,
   type Group,
   type Kind,
+  type Place,
 } from './place.ts'
 
 export type Mode = 'walk' | 'drive'
@@ -19,7 +20,7 @@ export const ROUND_SIZE = 4
 const MAX_OF_A_KIND = 2
 
 // A place or an event, since an event has a kind and a position too (ADR-013)
-type Rankable = LatLon & { kind: Kind; start?: string }
+type Rankable = LatLon & Pick<Place, 'kind' | 'hours'> & { start?: string }
 
 interface Nearby<T extends Rankable> {
   place: T
@@ -95,12 +96,16 @@ function groupLine<T extends Rankable>(
 ): Nearby<T>[] {
   const byKind = new Map<Kind, Nearby<T>[]>()
   for (const candidate of nearby) {
-    byKind.set(candidate.place.kind, [
-      ...(byKind.get(candidate.place.kind) ?? []),
-      candidate,
-    ])
+    const kind = candidate.place.kind
+    const line = byKind.get(kind) ?? []
+    line.push(candidate)
+    byKind.set(kind, line)
   }
   const kindLines = [...byKind.values()]
+  // Already closest first. Keep that order within each set (ADR-062).
+  for (const line of kindLines) {
+    line.sort((a, b) => Number(!!b.place.hours) - Number(!!a.place.hours))
+  }
   const line: Nearby<T>[] = []
   for (let turn = 0; line.length < nearby.length; turn++) {
     const next = kindLines.flatMap((kindLine) => kindLine.slice(turn, turn + 1))
@@ -150,7 +155,12 @@ function nextRound<T extends Rankable>(
   for (const line of fillUp ? lines : []) {
     picks.push(...line.splice(0, ROUND_SIZE - picks.length))
   }
-  return picks.sort(order)
+  // Sort the slots as before, but fill each kind's slots in the order it
+  // earned them. Otherwise a closer café could jump back ahead of a listed one.
+  return [...picks].sort(order).map(({ place }) => {
+    const index = picks.findIndex((pick) => pick.place.kind === place.kind)
+    return picks.splice(index, 1)[0]
+  })
 }
 
 export function roundsOf<T extends Rankable>(

@@ -1,4 +1,6 @@
 import { readFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { readCoverage } from './coverage.ts'
 import { toPerthIso } from '../src/perth-time.ts'
 import type { Fetcher } from './events.ts'
 import {
@@ -21,6 +23,7 @@ export async function reportSourceHealth(
   report: SourceCounts,
   env: NodeJS.ProcessEnv,
   fetcher: Fetcher = fetch,
+  drops?: string[],
 ) {
   const { GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_RUN_ID } =
     env
@@ -70,6 +73,12 @@ export async function reportSourceHealth(
     report,
     date,
   )
+  if (drops) {
+    const places = drops.length
+      ? drops.map((drop) => '- ' + drop).join('\n')
+      : 'No kind lost coverage in more than 20 suburbs.'
+    result.body += '\n\n## Places\n\n' + places
+  }
   const changes = [
     ...result.newlyQuiet.map((source) => `- ${source} went quiet`),
     ...result.newlyFailed.map((source) => `- ${source} failed`),
@@ -108,7 +117,13 @@ async function main(path: string) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
     throw error
   }
-  await reportSourceHealth(JSON.parse(text) as SourceCounts, process.env)
+  const coverage = await readCoverage(join(dirname(path), 'coverage.json'))
+  await reportSourceHealth(
+    JSON.parse(text) as SourceCounts,
+    process.env,
+    fetch,
+    coverage?.drops,
+  )
 }
 
 if (import.meta.main) await main(process.argv[2] ?? 'data/source-counts.json')

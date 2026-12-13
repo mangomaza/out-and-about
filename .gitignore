@@ -39,3 +39,6 @@ data
 # Playwright output
 test-results/
 playwright-report/
+
+# Local Google Maps verdicts (ADR-062)
+checks/

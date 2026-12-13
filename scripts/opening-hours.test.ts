@@ -130,3 +130,19 @@ describe('placesWithHours', () => {
     ).toHaveLength(1)
   })
 })
+
+it('keeps a café with no hours as it is but drops one shut all week', () => {
+  const cafe: Place = {
+    id: 'node/1',
+    kind: 'cafe',
+    name: 'Corner',
+    lat: -31.9,
+    lon: 115.8,
+  }
+  expect(
+    placesWithHours(
+      [cafe, { ...cafe, id: 'node/2', openingHours: 'off' }],
+      monday,
+    ),
+  ).toStrictEqual([cafe])
+})

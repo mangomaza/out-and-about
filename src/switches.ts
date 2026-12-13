@@ -1,4 +1,5 @@
 import {
+  USUAL_HOURS,
   describeClosing,
   describeShut,
   describeTonight,
@@ -112,19 +113,20 @@ const lookingFrom = (when: When, now: Date) =>
     ? 0
     : perthWeekMinute(lookingAt(when, now))
 
-// A place with no hours is an outdoor one or public art, which is always there. A restaurant is for
+// A place with no listed hours follows its usual window (ADR-062). A restaurant is for
 // dinner, so Now leaves it out before 5 pm even when it's open for lunch, and Tonight starts after
 // that anyway (ADR-034).
 function isOn(place: Place, when: When, at: number): boolean {
-  if (!place.hours) return true
+  const hours = place.hours ?? USUAL_HOURS[place.kind]
+  if (!hours)
+    return FREE_ANY_TIME.includes(place.kind) || place.kind === 'event'
   if (when === 'now')
     return (
       (place.kind !== 'restaurant' || isDinnerTime(at)) &&
-      minutesLeftOpen(place.hours, at) >= OPEN_FOR_AT_LEAST
+      minutesLeftOpen(hours, at) >= OPEN_FOR_AT_LEAST
     )
-  if (when === 'tonight')
-    return isOpenTonight(place.hours, at, OPEN_TONIGHT_FOR)
-  return isOpenThisWeekend(place.hours, at, OPEN_FOR_AT_LEAST)
+  if (when === 'tonight') return isOpenTonight(hours, at, OPEN_TONIGHT_FOR)
+  return isOpenThisWeekend(hours, at, OPEN_FOR_AT_LEAST)
 }
 
 // After dark a walking trail goes for Now the way a shut café does, and parks, beaches and lookouts
@@ -172,7 +174,7 @@ export function eventsFor(
 }
 
 // "open till 10 pm" for Now, "till 9 pm" or "from 4 pm, till 2 am" for Tonight and "Sat 8 am to
-// 4 pm" for This weekend, or nothing for a place without hours. The rounds only ever have open
+// 4 pm" for This weekend, or "Hours not listed" for a usual window. The rounds only ever have open
 // places, but the Saved view can have a shut one, which says so, "shut now, opens 7 am", "shut
 // tonight" or "shut this weekend" (ADR-021).
 export function describeOpening(
@@ -180,7 +182,8 @@ export function describeOpening(
   when: When,
   now: Date,
 ): string | undefined {
-  if (!place.hours) return undefined
+  if (!place.hours)
+    return USUAL_HOURS[place.kind] ? 'Hours not listed' : undefined
   const at = lookingFrom(when, now)
   if (when === 'now') {
     return describeClosing(place.hours, at) ?? describeShut(place.hours, at)

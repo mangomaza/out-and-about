@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (12 Dec 2026)
+Accepted (12 Dec 2026). The Overture places, unnamed lookouts and untyped art are superseded by ADR-063.
 
 ## Context
 

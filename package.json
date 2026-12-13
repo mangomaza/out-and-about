@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:sizes": "playwright test",
     "fetch-places": "node scripts/fetch-places.ts data/places.json",
+    "check-sample": "node scripts/check-sample.ts",
     "fetch-photos": "node scripts/fetch-photos.ts data/places.json",
     "photo-sheet": "node scripts/photo-sheet.ts data/places.json data/photo-sheets",
     "build-places": "TZ=Australia/Perth node scripts/build-places.ts data/places.json public/places.json",

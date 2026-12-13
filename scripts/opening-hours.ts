@@ -1,7 +1,6 @@
 import opening_hours from 'opening_hours'
-import type { WeeklyHours } from '../src/hours.ts'
+import { NEEDS_HOURS, type WeeklyHours } from '../src/hours.ts'
 import type { Kind, Place } from '../src/place.ts'
-import { NEEDS_HOURS } from './places.ts'
 
 // opening_hours.js needs a country and state for PH rules, and it knows WA's public holidays
 const PERTH = {
@@ -118,10 +117,8 @@ const CAN_BE_FREE: Kind[] = ['museum', 'gallery']
 // whose hours can't be read, that's shut all week or that says it never shuts (ADR-012), and a
 // restaurant that's never open for dinner or a market that's on every day (ADR-034)
 function withHours(place: Place, today: Date): Place | undefined {
-  if (!NEEDS_HOURS.includes(place.kind)) return place
-  const hours = place.openingHours
-    ? weeklyHours(place.openingHours, today)
-    : undefined
+  if (!NEEDS_HOURS.includes(place.kind) || !place.openingHours) return place
+  const hours = weeklyHours(place.openingHours, today)
   if (!hours || isNeverOpen(hours) || isOpenRoundTheClock(hours))
     return undefined
   if (isLunchOnly(place, hours) || isEveryDay(place, hours)) return undefined
