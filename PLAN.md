@@ -190,7 +190,7 @@ The automatic size test covers layout. These hand checks cover things the test c
 
 ## Up next
 
-First, I check Morley myself now the new places are live, and the deploy after the merge should show All the Places in its log. If it says "Going without All the Places", the chains didn't come through that week.
+First, I check Morley myself once the new places are live. The merge's deploy only rebuilt the old places, since a push doesn't pull them, so they arrive with the weekly pull at 2 am on Monday 14 Dec, or sooner if I run the deploy workflow by hand. That run's log should show All the Places, and if it says "Going without All the Places", the chains didn't come through that week.
 
 Then the redesign, as its own package, since I don't think the front end can hold all of this as it is. It starts from the right persona, and has options on boards at every size in `DESIGN.md`. It has to fit nine new kinds (playgrounds, skate parks and dog parks under Fresh air, history, libraries and cinemas and stages under Culture, breweries and wineries under A drink, and play and pools under a new Play chip), with nine new scenes and a night version of each. It also needs an icon on each map pin so kinds show at a glance, and a way to set walking and driving in steps of units. That last one reopens the minutes chips from board 9 (10, 20, 30 and 45 min), since I asked for steps, so the boards should show chips beside a stepper in minutes or km. The kinds' sources are in the summary on board 11: OpenStreetMap for most, Wikidata's 297 heritage places with a Wikipedia article for history, and none of them from Overture, whose indoor places failed the check.
 
