@@ -16,10 +16,10 @@ Park and beach cards say what's there, like "Playground · toilets · BBQ" or "S
 
 ## How it works
 
-There's no server (ADR-001). Once a week a GitHub Action pulls Perth's places from OpenStreetMap, Overture and All the Places (ADR-062), finds photos for them on Wikimedia Commons and commits the lot to the `data` branch (ADR-002). Every deploy trims the places (ADR-005), fetches the events and the weather, builds the React app and puts it on GitHub Pages, and four extra deploys a day keep the events fresh (ADR-014). The ranking runs on the phone, so your location never leaves it.
+There's no server (ADR-001). Once a week a GitHub Action pulls Perth's places from OpenStreetMap and All the Places (ADR-062, ADR-063), finds photos for them on Wikimedia Commons and commits the lot to the `data` branch (ADR-002). Every deploy trims the places (ADR-005), fetches the events and the weather, builds the React app and puts it on GitHub Pages, and four extra deploys a day keep the events fresh (ADR-014). The ranking runs on the phone, so your location never leaves it.
 
 ```
-weekly Action   Overpass + Overture + All the Places -> scripts/fetch-places.ts -> places.json on the data branch
+weekly Action   Overpass + All the Places -> scripts/fetch-places.ts -> places.json on the data branch
                 Wikidata + Commons -> scripts/fetch-photos.ts -> photos.json, photo-lookups.json and photos/ on the data branch
 deploy          places.json + the photos -> scripts/build-places.ts -> vite build -> GitHub Pages
                 the event sources below -> scripts/fetch-events.ts -> events.json in the site
@@ -30,7 +30,9 @@ phone           places.json + events.json + your location -> ranking -> a deck o
 
 ### Places and photos
 
-OpenStreetMap comes first, from Two Rocks to Singleton. Its Overpass API gives us the parks, reserves, trails, beaches, lookouts, art and venues, plus things like playgrounds and toilets. Overture fills gaps for cafés, restaurants, bars, sweet treats, parks and beaches. It has to be at least 90% sure, and Foursquare on its own doesn't count. All the Places reads chains' own branch lists. It fills in missing hours and adds branches we haven't got (ADR-062).
+OpenStreetMap comes first, from Two Rocks to Singleton. Its Overpass API gives us the parks, reserves, trails, beaches, lookouts, art and venues, plus things like playgrounds and toilets. Lookouts need a name. Public art needs a name and a type (sculpture, statue, mural or installation). All the Places reads chains' own branch lists. It fills in missing hours and adds branches we haven't got (ADR-062).
+
+Once the chains have filled in hours, an OpenStreetMap café, restaurant, bar or sweet treat still missing hours needs a website, phone number, Facebook or Instagram account, Wikidata id or an edit in the last seven years. Museums, galleries, markets, zoos and aquariums get the same rule with four years (ADR-063).
 
 At deploy, `scripts/build-places.ts` trims that with the rules in `scripts/places.ts`. It drops small OpenStreetMap parks with no Wikipedia or Wikidata link, merges places mapped twice and gives each playground or toilet to the park or beach it's at (ADR-024). It reads listed hours into a weekly timetable and drops ones it can't read (ADR-012).
 
@@ -93,9 +95,11 @@ npm run dev
 
 That takes the last weekly pull from the `data` branch, photos and all, the same way the deploy does. `npm run fetch-events` writes `public/events.json` from the live sources in about 35 seconds, most of it the pauses between Visit Perth's, Fremantle's and the councils' pages, which all run side by side, and during FRINGE WORLD its pages can take it to a minute or two. It skips Eventfinda unless `EVENTFINDA_USERNAME` and `EVENTFINDA_PASSWORD` are set, and only the deploy has those.
 
-`npm run fetch-places` runs a fresh pull. It reads the saved `data/overture-perth.json` if it's there and fetches just the chain files it needs from All the Places by HTTP range. The weekly job runs DuckDB when `OVERTURE_RELEASE` in `.github/workflows/deploy.yml` changes. The [data flow](docs/design.md#how-the-data-gets-to-the-phone) covers the extract and coverage checks. `npm run fetch-photos` does the same for the photos. It only downloads the ones `data/photos` doesn't already have, but the first time that's about 180 of them and takes a few minutes, and then the search runs for 15 minutes, so you'll rarely want it. `npm run map-styles` fetches OpenFreeMap's Positron again and rewrites the map's two styles in `src/map/`, which you only need when changing the colours in `scripts/restyle-map.ts`.
+`npm run fetch-places` runs a fresh pull. It queries Overpass and fetches just the chain files it needs from All the Places by HTTP range. The [data flow](docs/design.md#how-the-data-gets-to-the-phone) covers the pull and coverage checks. `npm run fetch-photos` does the same for the photos. It only downloads the ones `data/photos` doesn't already have, but the first time that's about 180 of them and takes a few minutes, and then the search runs for 15 minutes, so you'll rarely want it. `npm run map-styles` fetches OpenFreeMap's Positron again and rewrites the map's two styles in `src/map/`, which you only need when changing the colours in `scripts/restyle-map.ts`.
 
-Before merging a big change to the pull, run `npm run check-sample` after `npm run build-places`. It compares `public/places.json` with the live site and writes up to 100 new places each for food, outdoor and culture to `checks/<date>.csv`. Mark the verdict `real_open` for a place that's real and open. `npm run check-sample -- --tally checks/<date>.csv` gives the share by group and source, counting blanks in the total. Each group needs 85% before merging. The CSV stays local and a second run on the same Perth date won't overwrite it.
+Before merging a big change to the pull, run `npm run check-sample` after `npm run build-places`. It compares `public/places.json` with the live site and writes up to 100 new places each for food, outdoor and culture to `checks/<date>.csv`. The Perth date in the file name seeds the draw. For a fresh food sample, `npm run check-sample -- --exclude-food checks/<previous-date>.csv` excludes the previous draw's IDs from food only.
+
+Mark the verdict `real_open` for a place that's real and open and leave unchecked rows blank. `npm run check-sample -- --tally checks/<date>.csv` shows how many places were checked out of the draw and gives the share by group and source among those checked. The target is 85% per group. The [ADR-063 recheck](docs/specs/better-places.md#the-adr-063-build) gives the stopping rules for food after the first 50. The CSV stays local and a second run on the same Perth date won't overwrite it.
 
 The search's photos wait for a look before they ship. After a weekly pull, get the data as above and run `npm run photo-sheet`. It makes contact sheets of the found photos that aren't checked or skipped in `data/photo-sheets`, with the place, its kind and the file name under each, and prints a line for each one. The right ones' lines go in `scripts/checked-photos.ts`, and the wrong ones' file names go in `scripts/skipped-photos.ts`, which also makes the next pull look for a different one.
 
@@ -109,7 +113,7 @@ Please go easy on Overpass. It's a free shared service, so pull the data once an
 
 ## Data and licence
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database Licence (ODbL). Places also come from the [Overture Maps Foundation](https://overturemaps.org/) under CDLA Permissive 2.0 and [All the Places](https://www.alltheplaces.xyz/) under CC0. Photos come from [Wikimedia Commons](https://commons.wikimedia.org) under their own licences, credited on each card.
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database Licence (ODbL). Places also come from [All the Places](https://www.alltheplaces.xyz/) under CC0. Photos come from [Wikimedia Commons](https://commons.wikimedia.org) under their own licences, credited on each card.
 
 Events from City of Perth event permits, the [XB Events in the City App](https://catalogue.data.wa.gov.au/dataset/perth-xb-events-in-the-city-app) dataset on data.wa.gov.au, published by the City of Perth under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app filters them to public events and reformats the names, places and dates. Each event in `events.json` carries that credit for the screen to show.
 
