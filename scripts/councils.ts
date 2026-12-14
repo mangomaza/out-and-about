@@ -1040,13 +1040,14 @@ export function venueFromPlaces(
   venue: string,
   places: Place[],
   suburbs: Set<string>,
+  eligible = isOpenSpace,
 ): Venue | undefined {
   const comma = venue.lastIndexOf(',')
   const name = nameKey(comma < 0 ? venue : venue.slice(0, comma))
   const suburb = comma < 0 ? undefined : nameKey(venue.slice(comma + 1))
   const matches = places.filter(
     (place) =>
-      isOpenSpace(place) &&
+      eligible(place) &&
       suburbs.has(place.suburb ?? '') &&
       nameKey(place.name) === name &&
       (suburb === undefined || nameKey(place.suburb ?? '') === suburb),
