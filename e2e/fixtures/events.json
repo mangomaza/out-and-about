@@ -48,6 +48,36 @@
       "credit": "Powered by Eventfinda"
     },
     {
+      "id": "test:near",
+      "kind": "event",
+      "name": "Story time",
+      "type": "kids",
+      "start": "2026-12-09T18:00:00+08:00",
+      "end": "2026-12-09T19:00:00+08:00",
+      "allDay": false,
+      "venue": "Library",
+      "lat": -32.001,
+      "lon": 115.857,
+      "price": "free",
+      "source": "test",
+      "credit": "Test data"
+    },
+    {
+      "id": "test:far",
+      "kind": "event",
+      "name": "Family film night",
+      "type": "kids",
+      "start": "2026-12-09T19:00:00+08:00",
+      "end": "2026-12-09T21:00:00+08:00",
+      "allDay": false,
+      "venue": "Community hall",
+      "lat": -32.115,
+      "lon": 115.857,
+      "price": "free",
+      "source": "test",
+      "credit": "Test data"
+    },
+    {
       "id": "visit-rockingham:TU2185421281:2026-12-19T16:00",
       "kind": "event",
       "name": "TLFM Rockingham Twilight Market",

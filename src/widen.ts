@@ -1,47 +1,45 @@
 import { weekendName } from './event-filters.ts'
 import { isDinnerTime, perthWeekMinute } from './hours.ts'
 import type { Mood, MoodChoice } from './mood.ts'
-import { RANGE_KM, type Mode } from './ranking.ts'
+import { RANGE_KM, reachFor, type TravelChoice } from './ranking.ts'
 import type { Switches, When } from './switches.ts'
 
 // Everything the switches and the mood chips decide
-export interface Choices extends Switches, MoodChoice {
-  mode: Mode
-}
+export interface Choices extends Switches, MoodChoice, TravelChoice {}
 
 export type Widening =
-  'drive' | 'tonight' | 'weekend' | 'paid too' | 'all kinds'
+  'drive' | '25 km' | 'tonight' | 'weekend' | 'paid too' | 'all kinds'
 
-// In the order they sit on the screen, the switch line first and then the chips under it
-const WIDENINGS: Record<Widening, (choices: Choices) => Choices | undefined> = {
-  drive: (choices) =>
-    choices.mode === 'walk' ? { ...choices, mode: 'drive' } : undefined,
-  tonight: (choices) =>
-    choices.when === 'now' ? { ...choices, when: 'tonight' } : undefined,
-  weekend: (choices) =>
-    choices.when !== 'weekend' ? { ...choices, when: 'weekend' } : undefined,
-  'paid too': (choices) =>
-    choices.freeOnly ? { ...choices, freeOnly: false } : undefined,
-  'all kinds': (choices) =>
-    choices.mood !== 'all' || choices.withKids
-      ? { ...choices, mood: 'all', withKids: false }
-      : undefined,
+export interface WidenButton {
+  widening: Widening
+  choices: Choices
+  count: number
 }
 
-// The one-tap changes that would find something, so the empty screen and the end of the deck are
-// never a dead end and a button never leads to another empty screen. Each says how many it finds,
-// so it's easy to see which is worth the tap.
+// Count only the picks the current deck didn't have. On the empty card that's all of them.
 export function wideningsFor(
   choices: Choices,
-  countPicks: (choices: Choices) => number,
-): { widening: Widening; choices: Choices; count: number }[] {
-  return Object.entries(WIDENINGS).flatMap(([widening, widen]) => {
-    const wider = widen(choices)
-    const count = wider ? countPicks(wider) : 0
-    return wider && count > 0
-      ? [{ widening: widening as Widening, choices: wider, count }]
-      : []
-  })
+  countNew: (choices: Choices) => number,
+): WidenButton[] {
+  const buttons: WidenButton[] = []
+  function offer(widening: Widening, change: Partial<Choices>, minimum = 0) {
+    const wider = { ...choices, ...change }
+    const count = countNew(wider)
+    if (count > minimum) buttons.push({ widening, choices: wider, count })
+    return count
+  }
+
+  // On Drive the 15 km deck is already on screen, so anything new beats it.
+  const driveCount =
+    choices.mode === 'walk' ? offer('drive', { mode: 'drive' }) : 0
+  if (!choices.extendedDrive)
+    offer('25 km', { mode: 'drive', extendedDrive: true }, driveCount)
+  if (choices.when === 'now') offer('tonight', { when: 'tonight' })
+  if (choices.when !== 'weekend') offer('weekend', { when: 'weekend' })
+  if (choices.freeOnly) offer('paid too', { freeOnly: false })
+  if (choices.mood !== 'all' || choices.withKids)
+    offer('all kinds', { mood: 'all', withKids: false })
+  return buttons
 }
 
 // "12 picks" on the empty screen, and "12 more" at the end of the deck, where they're the ones
@@ -71,8 +69,8 @@ function timeWords(when: When, now: Date): string {
   return weekendName(now).toLowerCase()
 }
 
-const withinWords = ({ mode, when }: Choices, now: Date) =>
-  `within ${RANGE_KM[mode]} km ${timeWords(when, now)}.`
+const withinWords = (choices: Choices, now: Date) =>
+  `within ${RANGE_KM[reachFor(choices)]} km ${timeWords(choices.when, now)}.`
 
 // "Nothing free within 2 km right now.", or "No free events for kids within 2 km tonight." with a
 // mood chosen. When no switch would help, it's somewhere outside Perth.

@@ -412,6 +412,11 @@ describe('isInRange', () => {
     expect(isInRange(away(5), kingsPark, 'drive')).toBe(true)
     expect(isInRange(away(20), kingsPark, 'drive')).toBe(false)
   })
+
+  it('takes events out to 25 km on the longer drive', () => {
+    expect(isInRange(away(20), kingsPark, 'long drive')).toBe(true)
+    expect(isInRange(away(26), kingsPark, 'long drive')).toBe(false)
+  })
 })
 
 describe('isFree', () => {

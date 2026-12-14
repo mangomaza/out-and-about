@@ -12,6 +12,8 @@ It also shows what's on, from the City of Perth's event permits, Eventfinda, Vis
 
 When you already know you want coffee, mood chips narrow the deck to Fresh air, Coffee, Sweet treat, A drink, Dinner, Culture or What's on, and With kids keeps the playgrounds, beaches, ice cream, museums, the zoo and aquarium, markets, public art and kids' events, but never an 18+ one. Saving puts a card on the Saved tab, a list kept on the phone, which sends the whole list as one link for "which of these?" in a group chat.
 
+When the deck's empty or you've got to the end, the buttons say how many picks each change would find. Try Drive looks within 15 km. If going further finds more, there's also Try 25 km, even when Drive's already on. So if the nearest gig is 18 km away, you can keep What's on and try a longer drive. It lasts until you change Walk/Drive or open the app again.
+
 Park and beach cards say what's there, like "Playground · toilets · BBQ" or "Shade · drinking water · showers", so it's easy to pick one with kids or a dog or on a hot day. Walking trails say how long they are and whether they loop back, and beaches on the sea say how warm the water is and when the sea breeze is due. The Or by row on a pick card has Train or bus and Apple Maps. A Map tab shows the same picks as pins, so it's easy to see which ones are close to each other. It's all built, and what's left is a few checks only my iPhone can do (see [PLAN.md](PLAN.md)).
 
 ## How it works
@@ -70,7 +72,7 @@ Each reader gives its events one of 14 types, like live music or comedy (ADR-026
 
 ### On the phone
 
-`src/ranking.ts` deals what's within 2 km for Walk or 15 km for Drive into rounds of four. Each round goes round outdoors, food and drink, culture and events so you get a mix, and no round repeats an earlier one (ADR-008, ADR-013). `src/deck.ts` turns the rounds into the deck, `src/use-swipe.ts` does the swipe with plain pointer events (ADR-031), and `src/switches.ts` works out what's open for Now, Tonight (ADR-023) or This weekend on Perth's clock.
+`src/ranking.ts` deals nearby picks into rounds of four. Walk reaches 2 km and Drive reaches 15 km, or 25 km after Try 25 km (ADR-065). Each round goes round outdoors, food and drink, culture and events so you get a mix, and no round repeats an earlier one (ADR-008, ADR-013). `src/deck.ts` turns the rounds into the deck, `src/use-swipe.ts` does the swipe with plain pointer events (ADR-031), and `src/switches.ts` works out what's open for Now, Tonight (ADR-023) or This weekend on Perth's clock.
 
 The order shifts with the light and the weather. Before sunset the beaches and lookouts go on top, and after dark the walks drop out and outdoor spots go last (ADR-017, ADR-041). The deploy saves an hourly Open-Meteo forecast for five spots into `weather.json`, so the phone never sends its location for it, and rain or a 35° afternoon reorders the deck too (ADR-019). A line above the deck says why.
 

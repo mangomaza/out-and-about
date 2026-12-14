@@ -426,6 +426,22 @@ describe("a shared round's switches", () => {
     expect(afterSwitch(own, { mode: 'drive' }).mode).toBe('drive')
   })
 
+  it('keeps 25 km through other changes until Walk is chosen', () => {
+    const longer: Choices = { ...own, mode: 'drive', extendedDrive: true }
+    const tonight = afterSwitch(longer, { when: 'tonight' })
+    expect(tonight.extendedDrive).toBe(true)
+    const walk = afterSwitch(tonight, { mode: 'walk' })
+    expect(walk.extendedDrive).toBeFalsy()
+    expect(afterSwitch(walk, { mode: 'drive' }).extendedDrive).toBeFalsy()
+  })
+
+  it('shares the same link for both driving distances', () => {
+    const longer: Choices = { ...own, mode: 'drive', extendedDrive: true }
+    expect(savedToShare(SITE, suburbs, phone, [bathers], longer)?.url).toBe(
+      linkFor([bathers.id], 'drive')?.url,
+    )
+  })
+
   it("never remember a shared round's mode", () => {
     const stored = new Map([['out-and-about:mode', 'walk']])
     const storage = () => ({

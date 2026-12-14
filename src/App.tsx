@@ -11,6 +11,7 @@ import Picks from './Picks.tsx'
 import SavedPicks from './SavedPicks.tsx'
 import type { Place, Suburb } from './place.ts'
 import type { LookChoice } from './look.ts'
+import { reachFor } from './ranking.ts'
 import {
   loadFreeOnly,
   loadLook,
@@ -624,7 +625,7 @@ function Body({
         hidden={tab !== 'picks'}
       >
         <Picks
-          key={`${mode}:${when}:${freeOnly}:${mood}:${withKids}:${here.lat},${here.lon}`}
+          key={`${reachFor(choices)}:${when}:${freeOnly}:${mood}:${withKids}:${here.lat},${here.lon}`}
           places={places.places}
           events={events}
           here={here}
@@ -883,7 +884,7 @@ function App() {
 
   const choose = (next: Choices) => {
     setChoices(next)
-    saveMode(() => localStorage, next.mode)
+    if (!next.extendedDrive) saveMode(() => localStorage, next.mode)
     saveFreeOnly(() => localStorage, next.freeOnly)
   }
   const changeLook = (choice: LookChoice) => {

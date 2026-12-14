@@ -25,7 +25,7 @@ import {
 } from '../PickCard.tsx'
 import { keyOf } from '../pick-key.ts'
 import type { Place } from '../place.ts'
-import { RANGE_KM, type Mode } from '../ranking.ts'
+import type { Mode } from '../ranking.ts'
 import type { When } from '../switches.ts'
 import { LookContext } from '../use-look.ts'
 import day from './day.json'
@@ -59,7 +59,7 @@ export interface KeptMap {
   camera?: { center: [number, number]; zoom: number; range: string }
 }
 
-const rangeOf = ({ lat, lon }: LatLon, mode: Mode) => `${lat},${lon},${mode}`
+const rangeOf = ({ lat, lon }: LatLon, km: number) => `${lat},${lon},${km}`
 
 export interface MapViewProps {
   picks: MapPick[]
@@ -68,6 +68,7 @@ export interface MapViewProps {
   // Where the picks are measured from, the phone or a picked suburb
   here: LatLon
   mode: Mode
+  rangeKm: number
   when: When
   now: Date
   savedIds: ReadonlySet<string>
@@ -139,6 +140,7 @@ function MapView({
   top,
   here,
   mode,
+  rangeKm,
   when,
   now,
   savedIds,
@@ -183,13 +185,13 @@ function MapView({
 
   // Back where it was if the range is the same as when the tab closed, and otherwise the whole walk
   // or drive in view
-  const range = rangeOf(here, mode)
+  const range = rangeOf(here, rangeKm)
   const startAt = useEffectEvent(() => {
     const { camera } = kept
     return camera?.range === range
       ? { center: camera.center, zoom: camera.zoom }
       : {
-          bounds: rangeBounds(here, RANGE_KM[mode]),
+          bounds: rangeBounds(here, rangeKm),
           fitBoundsOptions: { padding: EDGE },
         }
   })
@@ -276,11 +278,17 @@ function MapView({
 
   // Gliding to the whole walk or drive after a change while it's open
   const shownRange = useRef(range)
-  const fitRange = useEffectEvent(() =>
-    map.current?.fitBounds(rangeBounds(here, RANGE_KM[mode]), {
-      padding: EDGE,
-    }),
-  )
+  const fittingRange = useRef(false)
+  const fitRange = useEffectEvent(() => {
+    const made = map.current
+    if (!made) return
+    made.fitBounds(rangeBounds(here, rangeKm), { padding: EDGE })
+    fittingRange.current = made.isMoving()
+    if (fittingRange.current)
+      made.once('moveend', () => {
+        fittingRange.current = false
+      })
+  })
   useEffect(() => {
     if (shownRange.current === range) return
     shownRange.current = range
@@ -303,6 +311,8 @@ function MapView({
     if (center) made.easeTo({ center })
   }
   const followTop = useEffectEvent(() => {
+    // The new top card is inside the new range. Panning to it now would stop the zoom out.
+    if (fittingRange.current) return
     map.current?.resize()
     bringIntoView(topId ? top : undefined)
   })

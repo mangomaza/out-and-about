@@ -6,7 +6,7 @@ import {
   startOfPerthDay,
   type PerthTime,
 } from './perth-time.ts'
-import { RANGE_KM, type Mode } from './ranking.ts'
+import { RANGE_KM, type Reach } from './ranking.ts'
 
 // Something about to finish isn't worth heading to, so an event needs half an hour left, the
 // same as a place's opening hours (OPEN_FOR_AT_LEAST in switches.ts). That also lets the next
@@ -115,8 +115,8 @@ export function isOnTonight(event: Event, now: Date): boolean {
   return overlaps(event, start, end) && !tooLateToJoin(event, now)
 }
 
-export function isInRange(event: Event, here: LatLon, mode: Mode): boolean {
-  return distanceKm(here, event) <= RANGE_KM[mode]
+export function isInRange(event: Event, here: LatLon, reach: Reach): boolean {
+  return distanceKm(here, event) <= RANGE_KM[reach]
 }
 
 // Not sure doesn't count, so Free only never sends anyone to something that charges

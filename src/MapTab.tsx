@@ -16,6 +16,7 @@ import { canDrawMaps } from './map/can-draw.ts'
 import { mapPicks, type MapList, type MapPick } from './map/map-picks.ts'
 import type { KeptMap } from './map/MapView.tsx'
 import type { Place } from './place.ts'
+import { RANGE_KM, reachFor } from './ranking.ts'
 import { sunTimes } from './sun.ts'
 import type { Forecast } from './weather.ts'
 import type { Choices } from './widen.ts'
@@ -139,6 +140,7 @@ function MapTab({
           scope={wide ? list : undefined}
           here={here}
           mode={choices.mode}
+          rangeKm={RANGE_KM[reachFor(choices)]}
           when={choices.when}
           now={now}
           savedIds={savedIds}
