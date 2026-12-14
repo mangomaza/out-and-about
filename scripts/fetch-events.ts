@@ -41,6 +41,7 @@ import { rosemountEvents } from './rosemount.ts'
 import { stateLibrary } from './state-library.ts'
 import { subiacoEvents } from './subiaco.ts'
 import { visitPerth } from './visit-perth.ts'
+import { visitRockingham } from './visit-rockingham.ts'
 import { waMuseum } from './wa-museum.ts'
 import { waso } from './waso.ts'
 
@@ -77,7 +78,11 @@ function sourcesToFetch(places: Place[], suburbs: Suburb[]): EventSource[] {
     fremantle(),
     fringeWorld(),
     perthFestival(),
-    ...COUNCILS.map((council) => councilEvents(council, { places })),
+    // Rockingham's bot check has blocked the City's search since 14 Dec 2026 (ADR-040).
+    ...COUNCILS.filter(({ id }) => id !== 'rockingham').map((council) =>
+      councilEvents(council, { places }),
+    ),
+    visitRockingham({ places }),
     canningEvents({ places }),
     subiacoEvents({ places }),
     armadaleEvents({ places }),

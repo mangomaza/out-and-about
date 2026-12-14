@@ -69,6 +69,11 @@ const THANKED = [
     href: 'https://www.visitperth.com/',
   },
   {
+    source: 'visit-rockingham',
+    name: 'Visit Rockingham',
+    href: 'https://www.visitrockingham.com.au/events',
+  },
+  {
     source: 'fremantle',
     the: true,
     name: 'City of Fremantle',

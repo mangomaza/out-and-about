@@ -97,6 +97,9 @@ const screens: {
     name: 'Picks',
     open: async (page) => {
       await expect(page.locator('.deck-top .pick-picture')).toBeVisible()
+      await expect(
+        page.locator('footer').getByRole('link', { name: 'Visit Rockingham' }),
+      ).toHaveAttribute('href', 'https://www.visitrockingham.com.au/events')
       await expect(page.locator('.deck-actions .deck-go')).toBeVisible()
     },
   },

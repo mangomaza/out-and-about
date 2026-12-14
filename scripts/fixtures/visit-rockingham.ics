@@ -1,0 +1,127 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:TU2195359243
+SUMMARY:Bojagi - 'it's all about seams'  with Philomena Hali (City of Rocki
+ ngham)
+LOCATION:Rockingham Arts Centre\, 11 Kent Street
+CATEGORIES:Workshops & Classes
+DTSTART;TZID=Australia/Perth:20261127T100000
+DTEND;TZID=Australia/Perth:20261127T140000
+URL;VALUE=URI:https://teamup.com/ks7csrj576w6hiq4kn/events/2195359243
+END:VEVENT
+BEGIN:VEVENT
+UID:TU2222426340
+SUMMARY:Christmas Wreath Workshop
+LOCATION:Fathom Brewing\, 181 Safety Bay Road\, Shoalwater
+CATEGORIES:Arts & Culture
+DTSTART;TZID=Australia/Perth:20261215T173000
+DTEND;TZID=Australia/Perth:20261215T203000
+URL;VALUE=URI:https://teamup.com/ks7csrj576w6hiq4kn/events/2222426340
+END:VEVENT
+BEGIN:VEVENT
+UID:TU2222426672
+SUMMARY:Sea-Doo Christmas Light Cruise
+LOCATION:42 Bakewell Drive\, Port Kennedy
+CATEGORIES:Events & Shows
+DTSTART;TZID=Australia/Perth:20261216T183000
+DTEND;TZID=Australia/Perth:20261216T193000
+URL;VALUE=URI:https://teamup.com/ks7csrj576w6hiq4kn/events/2222426672
+END:VEVENT
+BEGIN:VEVENT
+UID:TU2222426801
+SUMMARY:Christmas Carols with @therealsing (Rockingham Centre)
+LOCATION:Rockingham Centre
+CATEGORIES:Music & Concerts
+DTSTART;TZID=Australia/Perth:20261217T180000
+DTEND;TZID=Australia/Perth:20261217T190000
+URL;VALUE=URI:https://teamup.com/ks7csrj576w6hiq4kn/events/2222426801
+END:VEVENT
+BEGIN:VEVENT
+UID:TU2215248188
+SUMMARY:Motanka Dolls with Kamila Waleszkiewicz (Rockingham Arts Centre)
+DESCRIPTION:To register for any of our workshops\, contact the Rockingham
+  Arts Centre
+LOCATION:Rockingham Arts Centre
+CATEGORIES:Arts & Culture
+DTSTART;TZID=Australia/Perth:20261218T100000
+DTEND;TZID=Australia/Perth:20261218T130000
+URL;VALUE=URI:https://teamup.com/ks7csrj576w6hiq4kn/events/2215248188
+END:VEVENT
+BEGIN:VEVENT
+UID:TU2215246340
+SUMMARY:Heatwave Awareness Pop Up: Rockingham Library (City of Rockingham)
+LOCATION:Rockingham Library
+CATEGORIES:Family Friendly
+DTSTART;VALUE=DATE:20261207
+DTEND;VALUE=DATE:20261219
+URL;VALUE=URI:https://teamup.com/ks7csrj576w6hiq4kn/events/2215246340
+END:VEVENT
+BEGIN:VEVENT
+UID:TU2185421281
+SUMMARY:TLFM Rockingham Twilight Market
+LOCATION:Bell Park Reserve
+CATEGORIES:Markets & Festivals
+DTSTART;TZID=Australia/Perth:20261219T160000
+DTEND;TZID=Australia/Perth:20261219T200000
+URL;VALUE=URI:https://teamup.com/ks7csrj576w6hiq4kn/events/2185421281
+END:VEVENT
+BEGIN:VEVENT
+UID:TU2222427663
+SUMMARY:Santa Kite Fest WA Surf x RedKite Fundraiser (WA Surf x RedKite)
+LOCATION:Corner of Safety Bay Road and Arcadia Drive\, Safety Bay
+CATEGORIES:Sports
+DTSTART;TZID=Australia/Perth:20261220T160000
+DTEND;TZID=Australia/Perth:20261220T170000
+URL;VALUE=URI:https://teamup.com/ks7csrj576w6hiq4kn/events/2222427663
+END:VEVENT
+BEGIN:VEVENT
+UID:TU2207213856
+SUMMARY:Sunset Sessions at the Cruising Yacht Club (The Cruising Yacht Club
+  of WA)
+DESCRIPTION:$5 visitor sign-in fee.
+LOCATION:The Cruising Yacht Club of WA\, 2 Val Street\, Rockingham WA 6168
+CATEGORIES:Music & Concerts
+DTSTART;TZID=Australia/Perth:20261220T150000
+DTEND;TZID=Australia/Perth:20261220T180000
+URL;VALUE=URI:https://teamup.com/ks7csrj576w6hiq4kn/events/2207213856
+END:VEVENT
+BEGIN:VEVENT
+UID:TU2215245778
+SUMMARY:Tethered Narratives by Mandana Eizadi and Kamila Waleszkiewicz (Roc
+ kingham Arts Centre)
+LOCATION:Rockingham Arts Centre
+CATEGORIES:Arts & Culture
+DTSTART;VALUE=DATE:20261202
+DTEND;VALUE=DATE:20261221
+URL;VALUE=URI:https://teamup.com/ks7csrj576w6hiq4kn/events/2215245778
+END:VEVENT
+BEGIN:VEVENT
+UID:TU2190435211
+SUMMARY:Pilates (City of Rockingham)
+LOCATION:32°16'31.1"S 115°43'43.0"E
+CATEGORIES:Workshops & Classes
+DTSTART;TZID=Australia/Perth:20261105T180000
+DTEND;TZID=Australia/Perth:20261105T190000
+RRULE:FREQ=WEEKLY;UNTIL=20270325T155959Z
+EXDATE;TZID=Australia/Perth:20261224T180000,20261231T180000
+END:VEVENT
+BEGIN:VEVENT
+UID:TU1936483842
+SUMMARY:Rockingham Rotary Sunday Markets (Rotary)
+LOCATION:Kent Street Car Park\,
+CATEGORIES:Markets & Festivals
+DTSTART;TZID=Australia/Perth:20250817T070000
+DTEND;TZID=Australia/Perth:20250817T120000
+RRULE:FREQ=WEEKLY
+END:VEVENT
+BEGIN:VEVENT
+UID:TU2185422038
+SUMMARY:TLFM Foodies Market
+LOCATION:Peel Estate Wines 290 Fletcher Road\, karnup\, Perth\, WA 6167
+CATEGORIES:Markets & Festivals
+DTSTART;TZID=Australia/Perth:20270110T100000
+DTEND;TZID=Australia/Perth:20270110T140000
+URL;VALUE=URI:https://teamup.com/ks7csrj576w6hiq4kn/events/2185422038
+END:VEVENT
+END:VCALENDAR
