@@ -5,7 +5,6 @@ import type { EventsFile } from '../src/event.ts'
 import type { Place, Suburb } from '../src/place.ts'
 import { armadaleEvents } from './armadale.ts'
 import { artGallery } from './art-gallery.ts'
-import { artsCultureTrust } from './arts-culture-trust.ts'
 import { bamboozled } from './bamboozled.ts'
 import { bayswaterEvents } from './bayswater.ts'
 import { belmontEvents } from './belmont.ts'
@@ -105,7 +104,8 @@ function sourcesToFetch(places: Place[], suburbs: Suburb[]): EventSource[] {
     waso(),
     artGallery(),
     stateLibrary(),
-    artsCultureTrust(),
+    // The Arts and Culture Trust is off, since its new site's robots.txt shut out every bot on
+    // 13 Dec 2026 (ADR-049). It comes back on the CMS API and the box office if that opens up.
     duxNuts({ places, suburbs }),
     quizmeisters({ places, suburbs }),
     bamboozled({ places, suburbs }),
