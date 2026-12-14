@@ -39,11 +39,13 @@ import {
   wideningsFor,
   widenCount,
   type Choices,
+  type WidenButton,
   type Widening,
 } from './widen.ts'
 
 const WIDEN_LABELS: Record<Widening, (now: Date) => string> = {
   drive: () => 'Try Drive',
+  '25 km': () => 'Try 25 km',
   tonight: () => 'Try tonight',
   weekend: (now) => `Try ${weekendName(now).toLowerCase()}`,
   'paid too': () => 'Show paid ones too',
@@ -51,7 +53,7 @@ const WIDEN_LABELS: Record<Widening, (now: Date) => string> = {
 }
 
 interface WidenButtonsProps {
-  widenings: { widening: Widening; choices: Choices; count: number }[]
+  widenings: WidenButton[]
   where: 'nothing yet' | 'end of deck'
   now: Date
   choose: (choices: Choices) => void
@@ -66,6 +68,9 @@ function WidenButtons({ widenings, where, now, choose }: WidenButtonsProps) {
       onClick={() => choose(wider)}
     >
       {WIDEN_LABELS[widening](now)}, {widenCount(count, where)}
+      {widening === '25 km' && (
+        <span className="visually-hidden">, by car</span>
+      )}
     </button>
   ))
 }

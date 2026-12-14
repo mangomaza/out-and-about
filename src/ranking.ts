@@ -15,7 +15,22 @@ export type Mode = 'walk' | 'drive'
 // conditionsFor in switches.ts picks which (ADR-017, ADR-019, ADR-041).
 export type Conditions = 'usual' | 'sunset' | 'wet' | 'dark' | 'hot'
 
-export const RANGE_KM: Record<Mode, number> = { walk: 2, drive: 15 }
+export type Reach = Mode | 'long drive'
+export const RANGE_KM: Record<Reach, number> = {
+  walk: 2,
+  drive: 15,
+  'long drive': 25,
+}
+
+// Try 25 km changes how far Drive looks, but directions and minutes still use Drive (ADR-065).
+export interface TravelChoice {
+  mode: Mode
+  extendedDrive?: boolean
+}
+
+export const reachFor = ({ mode, extendedDrive }: TravelChoice): Reach =>
+  mode === 'drive' && extendedDrive ? 'long drive' : mode
+
 export const ROUND_SIZE = 4
 const MAX_OF_A_KIND = 2
 
@@ -30,11 +45,11 @@ interface Nearby<T extends Rankable> {
 function nearbyPlaces<T extends Rankable>(
   places: T[],
   here: LatLon,
-  mode: Mode,
+  reach: Reach,
 ): Nearby<T>[] {
   return places
     .map((place) => ({ place, km: distanceKm(here, place) }))
-    .filter(({ km }) => km <= RANGE_KM[mode])
+    .filter(({ km }) => km <= RANGE_KM[reach])
     .sort((a, b) => a.km - b.km)
 }
 
@@ -166,7 +181,7 @@ function nextRound<T extends Rankable>(
 export function roundsOf<T extends Rankable>(
   places: T[],
   here: LatLon,
-  mode: Mode,
+  reach: Reach,
   conditions: Conditions = 'usual',
   oneGroup = false,
   isLater: (pick: Rankable) => boolean = () => false,
@@ -177,7 +192,7 @@ export function roundsOf<T extends Rankable>(
     ORDERS[conditions](a, b)
   const groups =
     ORDERS[conditions] === outdoorsLast ? ROOF_FIRST_GROUPS : GROUPS
-  const nearby = nearbyPlaces(places, here, mode).sort(order)
+  const nearby = nearbyPlaces(places, here, reach).sort(order)
   const lines = linesByGroup(nearby, order, groups)
   const rounds: T[][] = []
   while (lines.some((line) => line.length > 0)) {

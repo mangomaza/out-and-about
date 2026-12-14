@@ -32,6 +32,7 @@ describe('describePick', () => {
 
   it('rounds a long drive to whole kilometres', () => {
     expect(describePick(12.3, 'drive')).toBe('12 km · ~24 min drive')
+    expect(describePick(20, 'drive')).toBe('20 km · ~39 min drive')
   })
 
   it('never says less than a minute', () => {

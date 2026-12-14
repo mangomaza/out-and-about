@@ -3,7 +3,7 @@ import type { Event } from './event.ts'
 import { startsLater } from './event-filters.ts'
 import { inMood } from './mood.ts'
 import type { Place } from './place.ts'
-import { roundsOf } from './ranking.ts'
+import { reachFor, roundsOf } from './ranking.ts'
 import type { SunTimes } from './sun.ts'
 import { conditionsFor, eventsFor, placesFor } from './switches.ts'
 import type { Forecast } from './weather.ts'
@@ -35,7 +35,7 @@ export function roundsToDeal(
       wanted,
     ),
     here,
-    wanted.mode,
+    reachFor(wanted),
     conditions,
     wanted.mood !== 'all',
     (pick) => wanted.when === 'now' && startsLater(pick, now),

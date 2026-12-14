@@ -86,6 +86,22 @@ async function openPin(map: Locator) {
   await expect(map.locator('.map-card')).toBeVisible()
 }
 
+// The two free kids' events are about 6 km and 18.7 km from Northbridge.
+const emptyWalk: OpenScreen = async (page, activate) => {
+  await activate(page.getByRole('button', { name: "What's on", exact: true }))
+  await activate(page.locator('.switch-line'))
+  const sheet = page.getByRole('dialog', { name: 'How and when' })
+  for (const name of ['Free only', 'With kids', 'Done'])
+    await activate(sheet.getByRole('button', { name, exact: true }))
+  await expect(page.locator('.nothing')).toContainText('within 2 km')
+  await expect(page.locator('.widen button').first()).toHaveText(
+    'Try Drive, 1 pick',
+  )
+  await expect(page.locator('.widen button').nth(1)).toHaveAccessibleName(
+    /Try 25 km, 2 picks.*by car/,
+  )
+}
+
 const screens: {
   name: string
   path?: string
@@ -101,6 +117,40 @@ const screens: {
         page.locator('footer').getByRole('link', { name: 'Visit Rockingham' }),
       ).toHaveAttribute('href', 'https://www.visitrockingham.com.au/events')
       await expect(page.locator('.deck-actions .deck-go')).toBeVisible()
+    },
+  },
+  {
+    name: 'Try 25 km',
+    open: emptyWalk,
+  },
+  {
+    name: 'End of Drive',
+    open: async (page, activate) => {
+      await emptyWalk(page, activate)
+      await activate(page.getByRole('button', { name: 'Try Drive, 1 pick' }))
+      await activate(page.getByRole('button', { name: 'Skip Story time' }))
+      await expect(page.locator('.deck-end')).toContainText('within 15 km')
+      await expect(page.locator('.widen button').first()).toHaveAccessibleName(
+        /Try 25 km, 1 more.*by car/,
+      )
+    },
+  },
+  {
+    name: 'Driving 25 km',
+    open: async (page, activate) => {
+      await emptyWalk(page, activate)
+      await activate(page.getByRole('button', { name: /Try 25 km, 2 picks/ }))
+      await expect(page.locator('.switch-line')).toHaveAccessibleName(
+        /Driving 25 km\s*, Now\s*, Free only\s*, With kids/,
+      )
+      await expect(page.locator('.deck-top')).toContainText('Story time')
+      await expect(page.locator('.deck-actions .deck-go')).toBeVisible()
+      expect(
+        await page.evaluate(() => localStorage.getItem('out-and-about:mode')),
+      ).toBe('walk')
+      const map = page.getByRole('region', { name: 'Map', exact: true })
+      if ((await map.isVisible()) && (await mapReady(page, map)))
+        await expect(map.locator('.map-list button')).toHaveCount(2)
     },
   },
   {
@@ -284,7 +334,7 @@ for (const look of ['day', 'night']) {
           page,
           label,
           hasTouch,
-          ['Picks', 'Far away'].includes(screen.name),
+          ['Picks', 'Far away', 'Driving 25 km'].includes(screen.name),
         )
       } finally {
         await page.screenshot({

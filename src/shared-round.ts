@@ -198,7 +198,11 @@ export const sharedChoices = ({ mode, when }: SharedRound): Choices => ({
 export const afterSwitch = (
   own: Choices,
   change: Partial<Choices>,
-): Choices => ({ ...own, ...change })
+): Choices => {
+  const next = { ...own, ...change }
+  if (change.mode) delete next.extendedDrive
+  return next
+}
 
 // The share sheet where there is one, and the clipboard where there isn't, like desktop Chrome.
 // Gives back what VoiceOver should hear, which is nothing for the share sheet, since the sheet

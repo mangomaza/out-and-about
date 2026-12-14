@@ -14,6 +14,11 @@ const narrowest: Choices = {
   mood: 'all',
   withKids: false,
 }
+const longerDrive: Choices = {
+  ...narrowest,
+  mode: 'drive',
+  extendedDrive: true,
+}
 const wednesday = new Date('2026-12-09T18:00:00+08:00')
 const sundayNight = new Date('2026-12-13T19:00:00+08:00')
 
@@ -30,15 +35,51 @@ describe('wideningsFor', () => {
     ])
   })
 
-  it('leaves out a switch that would still find nothing', () => {
+  it('leaves out 25 km when it finds exactly the same picks as Drive', () => {
     const onlyFurtherAway = (wider: Choices) => (wider.mode === 'drive' ? 4 : 0)
     expect(offered(narrowest, onlyFurtherAway)).toEqual(['drive'])
+  })
+
+  it('puts 25 km after Drive and counts every pick new to the current deck', () => {
+    const choices = { ...narrowest, mood: 'whats on', withKids: true } as const
+    const byCar = { ...choices, mode: 'drive' } as const
+    expect(
+      wideningsFor(choices, (wider) =>
+        wider.extendedDrive ? 5 : wider.mode === 'drive' ? 2 : 0,
+      ),
+    ).toEqual([
+      { widening: 'drive', choices: byCar, count: 2 },
+      {
+        widening: '25 km',
+        choices: { ...byCar, extendedDrive: true },
+        count: 5,
+      },
+    ])
+  })
+
+  it('skips both distances when neither adds a pick', () => {
+    expect(offered(narrowest, () => 0)).toEqual([])
+  })
+
+  it('offers only 25 km for distance on Drive and keeps it for other changes', () => {
+    expect(
+      wideningsFor({ ...narrowest, mode: 'drive' }, (wider) =>
+        wider.extendedDrive ? 3 : 0,
+      ),
+    ).toEqual([{ widening: '25 km', choices: longerDrive, count: 3 }])
+    const wider = wideningsFor(longerDrive, () => 1)
+    expect(wider.map(({ widening }) => widening)).toEqual([
+      'tonight',
+      'weekend',
+      'paid too',
+    ])
+    for (const { choices } of wider) expect(choices.extendedDrive).toBe(true)
   })
 
   it('changes just the one switch', () => {
     const [weekend] = wideningsFor(
       { ...narrowest, mode: 'drive', when: 'tonight', freeOnly: false },
-      () => 3,
+      (wider) => (wider.when === 'weekend' ? 3 : 0),
     )
     expect(weekend.choices).toEqual({
       mode: 'drive',
@@ -54,6 +95,7 @@ describe('wideningsFor', () => {
       offered(
         {
           mode: 'drive',
+          extendedDrive: true,
           when: 'weekend',
           freeOnly: false,
           mood: 'all',
@@ -116,6 +158,16 @@ describe('widenCount', () => {
   it('says how many more at the end of the deck', () => {
     expect(widenCount(12, 'end of deck')).toBe('12 more')
   })
+})
+
+it('names the longer drive on the empty card and the end card', () => {
+  const events = { ...longerDrive, freeOnly: false, mood: 'whats on' } as const
+  expect(describeNothing(events, true, wednesday)).toBe(
+    'No events or markets within 25 km right now.',
+  )
+  expect(describeEnd(events, 8, wednesday)).toBe(
+    "That's all 8 events or markets within 25 km right now.",
+  )
 })
 
 describe('describeNothing', () => {

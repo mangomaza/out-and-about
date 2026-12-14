@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { roundsToDeal } from './deal.ts'
+import { countNew } from './deck.ts'
 import type { Event } from './event.ts'
+import { mapPicks } from './map/map-picks.ts'
+import { keyOf } from './pick-key.ts'
 import type { Place } from './place.ts'
 import { sunTimes } from './sun.ts'
-import type { Choices } from './widen.ts'
+import { wideningsFor, type Choices } from './widen.ts'
 
 const here = { lat: -31.9478, lon: 115.8575 }
 // Thursday 10 Dec 2026, 1 pm in Perth
@@ -61,6 +64,66 @@ const dealt = (choices: Choices) =>
     .sort()
 
 describe('roundsToDeal', () => {
+  it('finds eight events from Armadale on Tuesday evening only at 25 km', () => {
+    const armadale = { lat: -32.153, lon: 116.015 }
+    const tuesday = new Date('2026-12-15T19:30:00+08:00')
+    const events = [18.7, 19, 20, 21, 22, 23, 24, 24.99, 25.01].map((km) => ({
+      ...gig,
+      id: `gig-${km}`,
+      name: `Show ${km}`,
+      start: '2026-12-15T20:00:00+08:00',
+      end: '2026-12-15T22:00:00+08:00',
+      lat: armadale.lat + km / 111.195,
+      lon: armadale.lon,
+    }))
+    const data = {
+      places: [],
+      events,
+      here: armadale,
+      now: tuesday,
+      sun: sunTimes(tuesday, armadale),
+      forecast: undefined,
+    }
+    const deck = (choices: Choices) => roundsToDeal(choices, data).flat()
+    for (const mode of ['walk', 'drive'] as const) {
+      const choices = { ...everything, mode, mood: 'whats on' } as const
+      const current = deck(choices)
+      expect(current).toEqual([])
+      const buttons = wideningsFor(choices, (wider) =>
+        countNew(deck(wider), current, keyOf),
+      )
+      expect(buttons).toMatchObject([{ widening: '25 km', count: 8 }])
+      const wider = buttons[0].choices
+      expect(deck(wider)).toEqual(events.slice(0, 8))
+      expect(mapPicks('picks', wider, data, new Set(), undefined)).toEqual(
+        deck(wider),
+      )
+    }
+  })
+
+  it("counts just the extra places at the end of Drive's deck", () => {
+    const choices: Choices = { ...everything, mode: 'drive', mood: 'fresh air' }
+    const parks = [0.01, 0.1, 0.2, 0.3].map((offset) =>
+      place(`park-${offset}`, 'park', here.lat + offset),
+    )
+    const deck = (wanted: Choices) =>
+      roundsToDeal(wanted, {
+        places: parks,
+        events: [],
+        here,
+        now,
+        sun,
+        forecast: undefined,
+      }).flat()
+    const current = deck(choices)
+    expect(current).toEqual(parks.slice(0, 2))
+    const buttons = wideningsFor(choices, (wider) =>
+      countNew(deck(wider), current, keyOf),
+    )
+    expect(buttons).toMatchObject([{ widening: '25 km', count: 1 }])
+    expect(deck(buttons[0].choices)).toEqual(parks.slice(0, 3))
+  })
+
   it('deals the events in with the places', () => {
     expect(dealt(everything)).toEqual(['bar', 'cafe', 'park', 'test:1'])
   })

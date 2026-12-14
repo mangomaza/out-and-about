@@ -26,6 +26,21 @@ describe('describeSwitches', () => {
     ).toBe('Driving · Tonight · Free only')
   })
 
+  it('shows the longer drive on Picks and Saved', () => {
+    const choices = {
+      mode: 'drive',
+      extendedDrive: true,
+      when: 'now',
+      freeOnly: false,
+    } as const
+    expect(line(describeSwitches(choices, wednesday))).toBe(
+      'Driving 25 km · Now · Any price',
+    )
+    expect(line(describeSwitches(choices, wednesday, true))).toBe(
+      'Driving 25 km · Now',
+    )
+  })
+
   it('adds With kids after the price when it is on', () => {
     const choices = {
       mode: 'walk',
