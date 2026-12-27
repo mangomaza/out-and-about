@@ -17,15 +17,15 @@
       "drive": 36
     },
     "cafe": {
-      "walk": 93,
+      "walk": 99,
       "drive": 0
     },
     "dessert": {
-      "walk": 213,
-      "drive": 8
+      "walk": 224,
+      "drive": 12
     },
     "bar": {
-      "walk": 169,
+      "walk": 172,
       "drive": 1
     },
     "museum": {
@@ -37,7 +37,7 @@
       "drive": 104
     },
     "restaurant": {
-      "walk": 118,
+      "walk": 119,
       "drive": 2
     },
     "art": {
